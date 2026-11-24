@@ -20,6 +20,7 @@ radar/
   fetch.py       HTTP 다운로드: 일시적 오류 재시도·조건부 요청(ETag). RSSSource 만 부른다
   feedparse.py   피드 바이트 → Announcement. 날짜·인코딩·HTML 정규화. 네트워크 접근 없음
   purplebook.py  FDA Purple Book 월간 CSV 의 변경 구역(N/R/U) → Announcement. sources.toml type = "purplebook"
+  ema.py         EMA 의약품 JSON 의 사건 날짜(의견·허가·철회 등) → Announcement. type = "ema_medicines"
   classify.py    유형 판정, 성분 매칭, 점수 계산, 담당·조치 매핑
   dedupe.py      id 키·제목+게시일 키 중복 제거 + 실행 간 상태(seen.json, 보존기간)
   health.py      피드 연속 0건·건수 급변 감지(<state>.health.json). 로직만, 렌더링 없음
@@ -32,6 +33,8 @@ config/watchlist.toml   팀이 직접 고치는 유일한 파일
 config/sources.toml     실제 피드 목록. 운영 담당이 고침. --source live 일 때만 읽음
 data/synthetic/feeds/   합성 공지 데이터
 scripts/make_synthetic_feeds.py
+scripts/tutorial_demo.py   docs/tutorial_output/ 재생성 (tests/test_tutorial.py 가 일치 확인)
+docs/TUTORIAL.md           사용자 튜토리얼. 출력 예시는 합성 데이터만
 tests/
 ```
 
