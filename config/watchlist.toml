@@ -24,3 +24,8 @@ other              = [1, "RA",       "FYI"]
 [thresholds]
 high = 9
 medium = 6
+
+[dedupe]
+# 이미 보낸 공지를 몇 일 동안 기억할지 (실행 간 중복 제거, --state 사용 시).
+# 피드가 보통 수 주 분량만 유지하므로 그보다 넉넉히 둔다.
+retention_days = 90
