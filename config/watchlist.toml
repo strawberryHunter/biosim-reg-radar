@@ -7,17 +7,17 @@ portfolio = ["adalimumab", "infliximab", "trastuzumab", "bevacizumab", "rituxima
 
 [molecules.aliases]
 # 영문 INN 외에 제목에 나올 수 있는 이름. 하나라도 맞으면 왼쪽 성분으로 일치 처리한다.
-# MFDS 공지는 한글 성분명을 쓴다. 제품명(브랜드)도 여기에 추가하면 된다.
-adalimumab  = ["아달리무맙"]
-infliximab  = ["인플릭시맙"]
-trastuzumab = ["트라스투주맙"]
-bevacizumab = ["베바시주맙"]
-rituximab   = ["리툭시맙"]
-ustekinumab = ["우스테키누맙"]
-denosumab   = ["데노수맙"]
-aflibercept = ["애플리버셉트", "아플리버셉트"]
-tocilizumab = ["토실리주맙"]
-omalizumab  = ["오말리주맙"]
+# MFDS 공지는 한글, PMDA 일본어 공지는 가타카나 성분명을 쓴다. 제품명(브랜드)도 여기에 추가하면 된다.
+adalimumab  = ["아달리무맙", "アダリムマブ"]
+infliximab  = ["인플릭시맙", "インフリキシマブ"]
+trastuzumab = ["트라스투주맙", "トラスツズマブ"]
+bevacizumab = ["베바시주맙", "ベバシズマブ"]
+rituximab   = ["리툭시맙", "リツキシマブ"]
+ustekinumab = ["우스테키누맙", "ウステキヌマブ"]
+denosumab   = ["데노수맙", "デノスマブ"]
+aflibercept = ["애플리버셉트", "아플리버셉트", "アフリベルセプト"]
+tocilizumab = ["토실리주맙", "トシリズマブ"]
+omalizumab  = ["오말리주맙", "オマリズマブ"]
 
 [regions]
 # Higher weight = market matters more right now.

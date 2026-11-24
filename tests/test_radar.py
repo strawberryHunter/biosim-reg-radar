@@ -74,9 +74,71 @@ def ann(title, region="US", summary=""):
     ("임상시험계획 허가 승인 (SYN-24 비교임상)", "other"),
     ("Product listing requirements updated for drug establishments", "other"),
     ("Price of GMP-grade reagents", "pricing"),
+    # 일본어 (PMDA 일본어 피드). 모두 지어낸 제목
+    ("バイオ後続品の品質・安全性・有効性確保のための指針（案）に関する意見募集", "guidance_draft"),
+    ("バイオシミラーの臨床試験に関するガイドライン改正案についてのパブリックコメント", "guidance_draft"),
+    ("医薬品製造販売承認申請に関する通知の一部改正（案）への意見の募集について", "guidance_draft"),
+    ("指針（案）説明資料の公表", "guidance_draft"),
+    ("バイオ後続品への切替えに関する考え方について", "interchangeability"),
+    ("バイオ後続品の品質・安全性・有効性確保のための指針の改正について", "guidance_final"),
+    ("免疫原性評価に関するガイドラインの制定について", "guidance_final"),
+    ("バイオ後続品に関する質疑応答集（Q&A）の発出について", "guidance_final"),
+    ("医薬品製造販売承認申請に関する通知の一部改正について", "guidance_final"),
+    ("承認申請書の記載方法に関する手引き", "guidance_final"),
+    ("トシリズマブ製剤の使用上の注意の改訂について", "safety"),
+    ("デノスマブ製剤の添付文書改訂のお知らせ", "safety"),
+    ("インフリキシマブ製剤 自主回収（クラスII）のお知らせ", "safety"),
+    ("安全性速報（ブルーレター）の発出について", "safety"),
+    ("オマリズマブ製剤の出荷停止について", "safety"),
+    ("アダリムマブ後続3の製造販売承認について", "approval"),
+    ("ウステキヌマブBSの承認取得", "approval"),
+    ("トラスツズマブ後続2 効能追加の承認について", "approval"),
+    ("薬事審議会 医薬品第二部会 審議結果（ベバシズマブ後続4）", "approval"),
+    ("製造販売承認の取消しについて（リツキシマブ後続1）", "approval"),
+    ("トラスツズマブ後続2 承認申請の取下げ", "approval"),
+    ("GMP適合性調査の結果について", "inspection"),
+    ("医薬品製造業者に対する業務停止命令（行政処分）", "inspection"),
+    ("海外製造所に対する実地調査の実施について", "inspection"),
+    ("アフリベルセプトBSの薬価収載について", "pricing"),
+    ("費用対効果評価の結果について（ウステキヌマブ）", "pricing"),
+    ("薬価基準の一部改正について", "pricing"),
+    ("バイオ後続品の保険適用について", "pricing"),
+    # 일본어 과잉 매칭 방지: 안내(案内)·시스템 전환·수거함·세미나·절차 안내·치험·수수료
+    ("医薬品の承認審査に関する業務の案内", "other"),
+    ("システム切替に伴うサービス停止のお知らせ", "other"),
+    ("使用済み医薬品の回収ボックス設置について", "other"),
+    ("医療機器の安全性に関するセミナー開催", "other"),
+    ("ガイドライン説明会の開催について", "other"),
+    ("治験計画届出の手続きについて", "other"),
+    ("審査手数料の改定について", "other"),
+    ("年末年始の業務について", "other"),
 ])
 def test_topic_rules(title, topic):
     assert detect_topic(title) == topic
+
+
+@pytest.mark.parametrize("title,expected", [
+    ("Follow-on biologic of adalimumab approved", True),
+    ("Biocomparable trastuzumab listed", True),
+    ("Guideline on similar biological medicinal products", True),
+    ("Subsequent entry biologic notice", True),
+    ("アダリムマブ後続5の承認について", True),
+    ("ウステキヌマブBSの承認取得", True),
+    ("バイオ後続品の保険適用について", True),
+    # 넓은 표현은 바이오시밀러로 보지 않는다
+    ("後続の手続きについて", False),
+    ("BS EN ISO standard update", False),
+    ("Monthly jobs report", False),
+])
+def test_biosimilar_synonyms(title, expected):
+    assert classify(ann(title), WL).biosimilar is expected
+
+
+def test_japanese_molecule_alias_raises_priority():
+    """PMDA 일본어 공지의 가타카나 성분명도 포트폴리오 일치로 본다."""
+    a = classify(ann("トシリズマブ製剤の使用上の注意の改訂について", region="JP"), WL)
+    assert a.molecules == ["tocilizumab"]
+    assert (a.topic, a.priority) == ("safety", "high")  # safety 5 + JP 2 + 성분 3 = 10
 
 
 def test_molecule_aliases_from_watchlist():
