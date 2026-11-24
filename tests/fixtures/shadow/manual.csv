@@ -1,0 +1,7 @@
+agency,published,title,url,expected_priority,expected_topic
+FDA,2026-12-01,Synthetic approval A for SYN-A,https://example.org/syn/a/,high,approval
+EMA,2026-12-01,Synthetic guideline B,https://example.org/syn/b,high,guidance_final
+mfds,2026-12-01,합성 공지 C 약가,http://example.org/syn/c/,high,pricing
+HC,2026-12-02,Synthetic notice X that the radar never saw,https://example.org/syn/x,medium,safety
+MFDS,2026-12-03,합성 공지 G — 안전성 정보,,high,safety
+TGA,2026-12-02,Synthetic interchangeability E,https://example.org/syn/e#top,high,interchangeability
