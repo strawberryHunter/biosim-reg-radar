@@ -9,12 +9,13 @@ import json
 import os
 import sys
 import urllib.request
-from datetime import date
+from datetime import datetime
 from pathlib import Path
 
 from .classify import classify, load_watchlist
 from .dedupe import SeenStore
 from .digest import to_html, to_markdown, to_slack
+from .feedparse import KST
 from .health import SourceHealth, health_path_for
 from .models import Announcement, DigestMeta
 from .sources import Collected, FixtureSource, collect, load_sources
@@ -22,6 +23,12 @@ from .summarize import summarize
 
 ROOT = Path(__file__).resolve().parents[1]
 EXIT_LIVE_FAILED = 2
+
+
+def today_kst() -> str:
+    """실행일 기본값. 독자 기준(KST) 날짜다. GitHub Actions 러너는 UTC 라 date.today() 를 쓰면
+    KST 아침 실행이 전날 날짜로 찍힌다."""
+    return datetime.now(KST).date().isoformat()
 
 
 class LiveRunError(RuntimeError):
@@ -103,7 +110,7 @@ def _parser() -> argparse.ArgumentParser:
     ap.add_argument("--out", default=ROOT / "reports", type=Path)
     ap.add_argument("--since", help="YYYY-MM-DD; only items published on/after this date")
     ap.add_argument("--state", type=Path, help="JSON file of already-sent items (enables cross-run dedupe)")
-    ap.add_argument("--date", default=date.today().isoformat())
+    ap.add_argument("--date", default=today_kst(), help="run date YYYY-MM-DD (default: today in KST)")
     ap.add_argument("--llm", action="store_true", help="add one-line Korean summaries (needs ANTHROPIC_API_KEY)")
     ap.add_argument("--post", action="store_true", help="post high-priority items to Slack webhook")
     return ap
