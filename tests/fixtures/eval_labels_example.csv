@@ -1,0 +1,11 @@
+agency,region,title,expected_topic
+FDA,US,Marketing authorisation granted for adalimumab biosimilar SYN-701,approval
+FDA,US,Interchangeable designation granted for denosumab biosimilar SYN-702,interchangeability
+EMA,EU,Draft reflection paper on switching studies for biosimilar products,guidance_draft
+EMA,EU,Synthetic notice about a new submission portal for biosimilar dossiers,other
+PMDA,JP,トシリズマブ製剤の使用上の注意の改訂について,safety
+PMDA,JP,アダリムマブ後続3の製造販売承認について,approval
+MFDS,KR,우스테키누맙 바이오시밀러 약가 산정 결과 고시,pricing
+MFDS,KR,합성 공지: 바이오시밀러 시판후 조사 결과 보고 기한 안내,safety
+HC,CA,Synthetic notice: labelling standard for biologics revised,guidance_final
+TGA,AU,Synthetic notice: annual report on review performance published,other
