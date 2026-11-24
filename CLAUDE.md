@@ -17,10 +17,11 @@
 radar/
   models.py      Announcement 데이터 구조. 로직 없음
   sources.py     피드 수집. FixtureSource(합성) / RSSSource(다운로드) / sources.toml 로드 / 기관별 실패 격리
+  fetch.py       HTTP 다운로드: 일시적 오류 재시도·조건부 요청(ETag). RSSSource 만 부른다
   feedparse.py   피드 바이트 → Announcement. 날짜·인코딩·HTML 정규화. 네트워크 접근 없음
   classify.py    유형 판정, 성분 매칭, 점수 계산, 담당·조치 매핑
   dedupe.py      id 키·제목+게시일 키 중복 제거 + 실행 간 상태(seen.json, 보존기간)
-  health.py      피드 연속 0건 감지(<state>.health.json). 로직만, 렌더링 없음
+  health.py      피드 연속 0건·건수 급변 감지(<state>.health.json). 로직만, 렌더링 없음
   summarize.py   선택적 LLM 한 줄 요약. 순위에 관여하지 않음
   evaluate.py    RA 라벨 CSV 로 분류기 정확도 측정. 결과는 화면에만, 라벨 파일은 eval/(gitignore)
   shadow.py      병행 운영 점검. items_*.json 과 RA 목록 대조, [cutover] 기준 충족 여부만 표시. 결정은 사람이

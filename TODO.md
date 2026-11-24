@@ -124,6 +124,25 @@
 - 공식 목록 https://www.tga.gov.au/news/subscribe-updates/rss-feeds 와 저작권 페이지가 조사 시점에 HTTP 503 (3회). 나중에 다시 확인
 - 검색 결과에만 보인 후보(공식 페이지에서 확인 안 됨): `https://www.tga.gov.au/feeds/alert.xml`(All alerts), `https://www.tga.gov.au/feeds/article/news.xml`(News)
 
+#### 공식 데이터 API·다운로드 후보 (RSS 보완용, 2026-11-24 조사)
+
+RSS 는 "공지" 를 주지만, 허가 목록·회수 기록 같은 **데이터** 는 기관이 따로 API·파일로 내놓는 경우가 많다.
+형식이 문서화되어 있어 RSS·HTML 보다 덜 깨진다. 다만 공지가 아니라 표(목록)라서, 쓰려면 **지난번 파일과 비교해 새로 생긴 행을 공지로 바꾸는 별도 Source** 가 필요하다 (아직 없음).
+각 항목은 문서 페이지만 읽었고 API 를 호출하지는 않았다.
+
+| 기관 | 채널 | 문서·위치 | 다루는 것 | 갱신 | 조건 (원문 발췌) |
+|---|---|---|---|---|---|
+| FDA | **Purple Book** 데이터 다운로드 (CSV/XLSX) | https://purplebooksearch.fda.gov/index.cfm?event=downloads | 허가된 생물의약품 전체, **바이오시밀러·상호교체 지정 포함** | 월 1회 | 페이지에 이용 조건 문구 없음 (확인 필요) |
+| FDA | openFDA API | https://open.fda.gov/apis/drug/ | 회수(`/drug/enforcement`, 주 1회), 라벨, Drugs@FDA, 공급 부족. 생물의약품 전용 엔드포인트는 없음 | 엔드포인트별 | "public domain" … "even for commercial purposes, all without asking permission." / 무료 API 키 필요 (키당 하루 120,000회) / 회수 데이터: "This data should not be used as a method to collect data to issue alerts to the public." |
+| EMA | 의약품 데이터 다운로드 (XLSX, 웹사이트 JSON) | https://www.ema.europa.eu/en/medicines/download-medicine-data | 허가 의약품, 철회 신청, 허가 후 절차, PSUSA, **DHPC**, **공급 부족** 등 | 매일 밤 자동 갱신 | 페이지에 별도 문구 없음 → EMA legal notice 적용으로 보임 (확인 필요). 바이오시밀러 표시 열 여부 미확인 |
+| Health Canada | Recalls and Safety Alerts 공개 데이터 (JSON/CSV, Atom) | https://open.canada.ca/data/en/dataset/d38de914-c94c-429b-8ab1-8776c31643e3 | 회수·안전성 경보 (의약품·생물의약품 범주 포함) | "Updated daily" (메타데이터 수정일은 2025-09-15 — 불일치, 확인 필요) | Open Government Licence – Canada (사이트 약관의 "상업적 재배포 금지" 보다 이 라이선스가 적용되는지 법무 확인) |
+| PMDA | 新医薬品の承認品目一覧 (연도별 PDF·Excel) | https://www.pmda.go.jp/review-services/drug-reviews/review-information/p-drugs/0010.html | 신약 승인 목록. 바이오시밀러 포함 여부 미확인 | 회계연도별 | API 없음. 사이트 정책의 자동 다운로드 금지 문구 적용 (위 PMDA 참고) |
+| MFDS | 공공데이터포털(data.go.kr) API | https://www.data.go.kr | 미확인 — 검색 화면이 스크립트라 데이터셋 페이지에 접근하지 못함 | 미확인 | 사람이 포털에서 "식품의약품안전처 의약품 허가" 로 검색해 확인 |
+| TGA | ARTG 데이터 | 미확인 — 사이트 503 | | | |
+
+- 바이오시밀러 모니터링에 가장 직접적인 것은 **FDA Purple Book**(바이오시밀러·상호교체 지정이 열로 들어 있음)이다. 이용 조건 문구를 먼저 확인한다
+- Health Canada 상세 의약품 DB(DPD) API 안내 페이지는 404 (주소가 바뀐 것으로 보임, 재조사)
+
 #### 전체 메모
 
 - **약가·급여 피드는 6개 기관 어디에도 없다.** 약가는 규제기관이 아니라 보험 당국이 정하는 곳이 많다(예: 한국 보건복지부·건강보험심사평가원, 일본 후생노동성). 필요하면 이들 기관을 별도 후보로 조사해야 한다 (확인 필요)
@@ -195,6 +214,15 @@
 - [x] 실패를 삼키지는 않는다 (CLAUDE.md 4항). 다이제스트 하단에 "수집 실패: PMDA (timeout)" 처럼 사실만 적는다.
 - [x] 모든 피드가 실패하면 종료 코드를 0이 아닌 값으로 반환한다. 빈 다이제스트가 "오늘은 공지 없음" 으로 오해되면 안 된다. → 종료 코드 2. 켜진 피드가 없을 때도 2
 - [x] **조용한 고장 감지:** 기관 하나가 연속 N일 0건이면 다이제스트에 표시한다. 피드 URL이나 형식이 바뀐 신호다. → "N일" 대신 "N회 연속 실행 0건", `stale_after_runs = 3` (DECISIONS.md, 확인 필요)
+
+## 2단계 보강 — 수집 견고성 (브랜치 `claude/fetch-robustness`)
+
+> 완료. 설정은 `config/sources.toml [settings]`.
+
+- [x] 일시적 오류 재시도: 연결 실패·시간 초과·DNS·HTTP 429/5xx 만, 기본 2회(5초 → 10초), Retry-After(초) 존중(상한 60초). 404·형식 오류는 재시도 안 함
+- [x] 조건부 요청: `--state` 가 있으면 ETag/Last-Modified 를 `<state>.http.json` 에 기억해 보냄. 304 는 "그대로" 로 처리(0건·실패로 세지 않음)
+- [x] 건수 급변 감지: 최근 원본 건수 중앙값의 5배 이상·1/5 이하면 다이제스트 "수집 상태" 에 표시
+- [ ] 공식 데이터 API·다운로드(위 0단계 표)용 Source: 지난번 파일과 비교해 새 행을 공지로 바꾸는 방식. 이용 조건 확인 후
 
 ## 3단계 — 분류기를 실제 표현에 맞추기
 
