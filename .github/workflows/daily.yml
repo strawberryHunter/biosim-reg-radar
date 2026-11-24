@@ -1,0 +1,25 @@
+name: daily-digest
+
+on:
+  schedule:
+    - cron: "37 22 * * 0-4"   # 07:37 KST, Mon-Fri
+  workflow_dispatch:
+
+jobs:
+  digest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Test
+        run: pip install pytest && python -m pytest -q
+      - name: Build digest (synthetic feeds)
+        run: python -m radar.cli --since "$(date -u -d '7 days ago' +%F)" --out reports
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: digest
+          path: reports/

@@ -1,0 +1,101 @@
+{
+  "agency": "HC",
+  "items": [
+    {
+      "id": "HC-2026-11-18-001",
+      "agency": "HC",
+      "region": "CA",
+      "language": "en",
+      "published": "2026-11-18",
+      "title": "Agency annual report on review performance published",
+      "summary": "[SYNTHETIC] Demo record for HC. Fictional notice about regulatory procedure; not a real announcement.",
+      "url": "https://example.org/hc/2026-11-18/001",
+      "synthetic": true,
+      "_label": "other"
+    },
+    {
+      "id": "HC-2026-11-17-002",
+      "agency": "HC",
+      "region": "CA",
+      "language": "en",
+      "published": "2026-11-17",
+      "title": "Marketing authorisation granted for trastuzumab biosimilar SYN-529 (Lumen Biosciences)",
+      "summary": "[SYNTHETIC] Demo record for HC. Fictional notice about trastuzumab; not a real announcement.",
+      "url": "https://example.org/hc/2026-11-17/002",
+      "synthetic": true,
+      "_label": "approval"
+    },
+    {
+      "id": "HC-2026-11-16-003",
+      "agency": "HC",
+      "region": "CA",
+      "language": "en",
+      "published": "2026-11-16",
+      "title": "GMP inspection outcome published for biologics fill-finish site (Contoso Biologics)",
+      "summary": "[SYNTHETIC] Demo record for HC. Fictional notice about regulatory procedure; not a real announcement.",
+      "url": "https://example.org/hc/2026-11-16/003",
+      "synthetic": true,
+      "_label": "inspection"
+    },
+    {
+      "id": "HC-2026-11-13-004",
+      "agency": "HC",
+      "region": "CA",
+      "language": "en",
+      "published": "2026-11-13",
+      "title": "GMP inspection outcome published for biologics fill-finish site (Northwind Bio)",
+      "summary": "[SYNTHETIC] Demo record for HC. Fictional notice about regulatory procedure; not a real announcement.",
+      "url": "https://example.org/hc/2026-11-13/004",
+      "synthetic": true,
+      "_label": "inspection"
+    },
+    {
+      "id": "HC-2026-11-13-005",
+      "agency": "HC",
+      "region": "CA",
+      "language": "en",
+      "published": "2026-11-13",
+      "title": "Safety communication: updated labeling for pembrolizumab products (class-wide)",
+      "summary": "[SYNTHETIC] Demo record for HC. Fictional notice about pembrolizumab; not a real announcement.",
+      "url": "https://example.org/hc/2026-11-13/005",
+      "synthetic": true,
+      "_label": "safety"
+    },
+    {
+      "id": "HC-2026-11-12-006",
+      "agency": "HC",
+      "region": "CA",
+      "language": "en",
+      "published": "2026-11-12",
+      "title": "Revised guideline on immunogenicity assessment of therapeutic proteins",
+      "summary": "[SYNTHETIC] Demo record for HC. Fictional notice about regulatory procedure; not a real announcement.",
+      "url": "https://example.org/hc/2026-11-12/006",
+      "synthetic": true,
+      "_label": "guidance_final"
+    },
+    {
+      "id": "HC-2026-11-11-007",
+      "agency": "HC",
+      "region": "CA",
+      "language": "en",
+      "published": "2026-11-11",
+      "title": "Warning letter issued to drug substance manufacturer (Contoso Biologics)",
+      "summary": "[SYNTHETIC] Demo record for HC. Fictional notice about regulatory procedure; not a real announcement.",
+      "url": "https://example.org/hc/2026-11-11/007",
+      "synthetic": true,
+      "_label": "inspection"
+    },
+    {
+      "id": "HC-2026-11-18-001-repost",
+      "agency": "HC",
+      "region": "CA",
+      "language": "en",
+      "published": "2026-11-18",
+      "title": "Agency annual report on review performance published",
+      "summary": "[SYNTHETIC] Demo record for HC. Fictional notice about regulatory procedure; not a real announcement.",
+      "url": "https://example.org/hc/2026-11-18/001",
+      "synthetic": true,
+      "_label": "other"
+    }
+  ]
+}

@@ -1,0 +1,89 @@
+{
+  "agency": "EMA",
+  "items": [
+    {
+      "id": "EMA-2026-11-24-001",
+      "agency": "EMA",
+      "region": "EU",
+      "language": "en",
+      "published": "2026-11-24",
+      "title": "New indication approved for tocilizumab biosimilar SYN-829",
+      "summary": "[SYNTHETIC] Demo record for EMA. Fictional notice about tocilizumab; not a real announcement.",
+      "url": "https://example.org/ema/2026-11-24/001",
+      "synthetic": true,
+      "_label": "approval"
+    },
+    {
+      "id": "EMA-2026-11-23-002",
+      "agency": "EMA",
+      "region": "EU",
+      "language": "en",
+      "published": "2026-11-23",
+      "title": "Marketing authorisation granted for omalizumab biosimilar SYN-310 (Tailspin Therapeutics)",
+      "summary": "[SYNTHETIC] Demo record for EMA. Fictional notice about omalizumab; not a real announcement.",
+      "url": "https://example.org/ema/2026-11-23/002",
+      "synthetic": true,
+      "_label": "approval"
+    },
+    {
+      "id": "EMA-2026-11-23-003",
+      "agency": "EMA",
+      "region": "EU",
+      "language": "en",
+      "published": "2026-11-23",
+      "title": "Warning letter issued to drug substance manufacturer (Fabrikam Pharma)",
+      "summary": "[SYNTHETIC] Demo record for EMA. Fictional notice about regulatory procedure; not a real announcement.",
+      "url": "https://example.org/ema/2026-11-23/003",
+      "synthetic": true,
+      "_label": "inspection"
+    },
+    {
+      "id": "EMA-2026-11-20-004",
+      "agency": "EMA",
+      "region": "EU",
+      "language": "en",
+      "published": "2026-11-20",
+      "title": "GMP inspection outcome published for biologics fill-finish site (Fabrikam Pharma)",
+      "summary": "[SYNTHETIC] Demo record for EMA. Fictional notice about regulatory procedure; not a real announcement.",
+      "url": "https://example.org/ema/2026-11-20/004",
+      "synthetic": true,
+      "_label": "inspection"
+    },
+    {
+      "id": "EMA-2026-11-13-005",
+      "agency": "EMA",
+      "region": "EU",
+      "language": "en",
+      "published": "2026-11-13",
+      "title": "Draft reflection paper on switching studies for biosimilar products",
+      "summary": "[SYNTHETIC] Demo record for EMA. Fictional notice about regulatory procedure; not a real announcement.",
+      "url": "https://example.org/ema/2026-11-13/005",
+      "synthetic": true,
+      "_label": "guidance_draft"
+    },
+    {
+      "id": "EMA-2026-11-13-006",
+      "agency": "EMA",
+      "region": "EU",
+      "language": "en",
+      "published": "2026-11-13",
+      "title": "Reimbursement decision for aflibercept biosimilars - listing effective next quarter",
+      "summary": "[SYNTHETIC] Demo record for EMA. Fictional notice about aflibercept; not a real announcement.",
+      "url": "https://example.org/ema/2026-11-13/006",
+      "synthetic": true,
+      "_label": "pricing"
+    },
+    {
+      "id": "EMA-2026-11-24-001-repost",
+      "agency": "EMA",
+      "region": "EU",
+      "language": "en",
+      "published": "2026-11-24",
+      "title": "New indication approved for tocilizumab biosimilar SYN-829",
+      "summary": "[SYNTHETIC] Demo record for EMA. Fictional notice about tocilizumab; not a real announcement.",
+      "url": "https://example.org/ema/2026-11-24/001",
+      "synthetic": true,
+      "_label": "approval"
+    }
+  ]
+}

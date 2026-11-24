@@ -1,0 +1,77 @@
+{
+  "agency": "TGA",
+  "items": [
+    {
+      "id": "TGA-2026-11-20-001",
+      "agency": "TGA",
+      "region": "AU",
+      "language": "en",
+      "published": "2026-11-20",
+      "title": "Interchangeable designation granted for infliximab biosimilar SYN-448",
+      "summary": "[SYNTHETIC] Demo record for TGA. Fictional notice about infliximab; not a real announcement.",
+      "url": "https://example.org/tga/2026-11-20/001",
+      "synthetic": true,
+      "_label": "interchangeability"
+    },
+    {
+      "id": "TGA-2026-11-16-002",
+      "agency": "TGA",
+      "region": "AU",
+      "language": "en",
+      "published": "2026-11-16",
+      "title": "Interchangeable designation granted for tocilizumab biosimilar SYN-203",
+      "summary": "[SYNTHETIC] Demo record for TGA. Fictional notice about tocilizumab; not a real announcement.",
+      "url": "https://example.org/tga/2026-11-16/002",
+      "synthetic": true,
+      "_label": "interchangeability"
+    },
+    {
+      "id": "TGA-2026-11-16-003",
+      "agency": "TGA",
+      "region": "AU",
+      "language": "en",
+      "published": "2026-11-16",
+      "title": "GMP inspection outcome published for biologics fill-finish site (Contoso Biologics)",
+      "summary": "[SYNTHETIC] Demo record for TGA. Fictional notice about regulatory procedure; not a real announcement.",
+      "url": "https://example.org/tga/2026-11-16/003",
+      "synthetic": true,
+      "_label": "inspection"
+    },
+    {
+      "id": "TGA-2026-11-13-004",
+      "agency": "TGA",
+      "region": "AU",
+      "language": "en",
+      "published": "2026-11-13",
+      "title": "Revised guideline on immunogenicity assessment of therapeutic proteins",
+      "summary": "[SYNTHETIC] Demo record for TGA. Fictional notice about regulatory procedure; not a real announcement.",
+      "url": "https://example.org/tga/2026-11-13/004",
+      "synthetic": true,
+      "_label": "guidance_final"
+    },
+    {
+      "id": "TGA-2026-11-13-005",
+      "agency": "TGA",
+      "region": "AU",
+      "language": "en",
+      "published": "2026-11-13",
+      "title": "Final guidance: quality considerations for demonstrating biosimilarity",
+      "summary": "[SYNTHETIC] Demo record for TGA. Fictional notice about regulatory procedure; not a real announcement.",
+      "url": "https://example.org/tga/2026-11-13/005",
+      "synthetic": true,
+      "_label": "guidance_final"
+    },
+    {
+      "id": "TGA-2026-11-20-001-repost",
+      "agency": "TGA",
+      "region": "AU",
+      "language": "en",
+      "published": "2026-11-20",
+      "title": "Interchangeable designation granted for infliximab biosimilar SYN-448",
+      "summary": "[SYNTHETIC] Demo record for TGA. Fictional notice about infliximab; not a real announcement.",
+      "url": "https://example.org/tga/2026-11-20/001",
+      "synthetic": true,
+      "_label": "interchangeability"
+    }
+  ]
+}

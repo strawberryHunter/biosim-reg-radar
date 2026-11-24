@@ -1,0 +1,101 @@
+{
+  "agency": "MFDS",
+  "items": [
+    {
+      "id": "MFDS-2026-11-24-001",
+      "agency": "MFDS",
+      "region": "KR",
+      "language": "ko",
+      "published": "2026-11-24",
+      "title": "trastuzumab 제제 허가사항 변경 지시 (안전성 정보 반영)",
+      "summary": "[SYNTHETIC] Demo record for MFDS. Fictional notice about trastuzumab; not a real announcement.",
+      "url": "https://example.org/mfds/2026-11-24/001",
+      "synthetic": true,
+      "_label": "safety"
+    },
+    {
+      "id": "MFDS-2026-11-24-002",
+      "agency": "MFDS",
+      "region": "KR",
+      "language": "ko",
+      "published": "2026-11-24",
+      "title": "바이오시밀러 동등성 평가 가이드라인 개정안 의견조회",
+      "summary": "[SYNTHETIC] Demo record for MFDS. Fictional notice about regulatory procedure; not a real announcement.",
+      "url": "https://example.org/mfds/2026-11-24/002",
+      "synthetic": true,
+      "_label": "guidance_draft"
+    },
+    {
+      "id": "MFDS-2026-11-20-003",
+      "agency": "MFDS",
+      "region": "KR",
+      "language": "ko",
+      "published": "2026-11-20",
+      "title": "ustekinumab 바이오시밀러 약가 산정 결과 고시",
+      "summary": "[SYNTHETIC] Demo record for MFDS. Fictional notice about ustekinumab; not a real announcement.",
+      "url": "https://example.org/mfds/2026-11-20/003",
+      "synthetic": true,
+      "_label": "pricing"
+    },
+    {
+      "id": "MFDS-2026-11-20-004",
+      "agency": "MFDS",
+      "region": "KR",
+      "language": "ko",
+      "published": "2026-11-20",
+      "title": "aflibercept 바이오시밀러 약가 산정 결과 고시",
+      "summary": "[SYNTHETIC] Demo record for MFDS. Fictional notice about aflibercept; not a real announcement.",
+      "url": "https://example.org/mfds/2026-11-20/004",
+      "synthetic": true,
+      "_label": "pricing"
+    },
+    {
+      "id": "MFDS-2026-11-17-005",
+      "agency": "MFDS",
+      "region": "KR",
+      "language": "ko",
+      "published": "2026-11-17",
+      "title": "insulin glargine 제제 허가사항 변경 지시 (안전성 정보 반영)",
+      "summary": "[SYNTHETIC] Demo record for MFDS. Fictional notice about insulin glargine; not a real announcement.",
+      "url": "https://example.org/mfds/2026-11-17/005",
+      "synthetic": true,
+      "_label": "safety"
+    },
+    {
+      "id": "MFDS-2026-11-13-006",
+      "agency": "MFDS",
+      "region": "KR",
+      "language": "ko",
+      "published": "2026-11-13",
+      "title": "바이오의약품 제조소 GMP 실태조사 결과 공개",
+      "summary": "[SYNTHETIC] Demo record for MFDS. Fictional notice about regulatory procedure; not a real announcement.",
+      "url": "https://example.org/mfds/2026-11-13/006",
+      "synthetic": true,
+      "_label": "inspection"
+    },
+    {
+      "id": "MFDS-2026-11-12-007",
+      "agency": "MFDS",
+      "region": "KR",
+      "language": "ko",
+      "published": "2026-11-12",
+      "title": "바이오의약품 제조소 GMP 실태조사 결과 공개",
+      "summary": "[SYNTHETIC] Demo record for MFDS. Fictional notice about regulatory procedure; not a real announcement.",
+      "url": "https://example.org/mfds/2026-11-12/007",
+      "synthetic": true,
+      "_label": "inspection"
+    },
+    {
+      "id": "MFDS-2026-11-24-001-repost",
+      "agency": "MFDS",
+      "region": "KR",
+      "language": "ko",
+      "published": "2026-11-24",
+      "title": "trastuzumab 제제 허가사항 변경 지시 (안전성 정보 반영)",
+      "summary": "[SYNTHETIC] Demo record for MFDS. Fictional notice about trastuzumab; not a real announcement.",
+      "url": "https://example.org/mfds/2026-11-24/001",
+      "synthetic": true,
+      "_label": "safety"
+    }
+  ]
+}

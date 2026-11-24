@@ -1,0 +1,89 @@
+{
+  "agency": "PMDA",
+  "items": [
+    {
+      "id": "PMDA-2026-11-24-001",
+      "agency": "PMDA",
+      "region": "JP",
+      "language": "en",
+      "published": "2026-11-24",
+      "title": "Final guidance: quality considerations for demonstrating biosimilarity",
+      "summary": "[SYNTHETIC] Demo record for PMDA. Fictional notice about regulatory procedure; not a real announcement.",
+      "url": "https://example.org/pmda/2026-11-24/001",
+      "synthetic": true,
+      "_label": "guidance_final"
+    },
+    {
+      "id": "PMDA-2026-11-23-002",
+      "agency": "PMDA",
+      "region": "JP",
+      "language": "en",
+      "published": "2026-11-23",
+      "title": "Marketing authorisation granted for bevacizumab biosimilar SYN-886 (Fabrikam Pharma)",
+      "summary": "[SYNTHETIC] Demo record for PMDA. Fictional notice about bevacizumab; not a real announcement.",
+      "url": "https://example.org/pmda/2026-11-23/002",
+      "synthetic": true,
+      "_label": "approval"
+    },
+    {
+      "id": "PMDA-2026-11-18-003",
+      "agency": "PMDA",
+      "region": "JP",
+      "language": "en",
+      "published": "2026-11-18",
+      "title": "Revised guideline on immunogenicity assessment of therapeutic proteins",
+      "summary": "[SYNTHETIC] Demo record for PMDA. Fictional notice about regulatory procedure; not a real announcement.",
+      "url": "https://example.org/pmda/2026-11-18/003",
+      "synthetic": true,
+      "_label": "guidance_final"
+    },
+    {
+      "id": "PMDA-2026-11-17-004",
+      "agency": "PMDA",
+      "region": "JP",
+      "language": "en",
+      "published": "2026-11-17",
+      "title": "Revised guideline on immunogenicity assessment of therapeutic proteins",
+      "summary": "[SYNTHETIC] Demo record for PMDA. Fictional notice about regulatory procedure; not a real announcement.",
+      "url": "https://example.org/pmda/2026-11-17/004",
+      "synthetic": true,
+      "_label": "guidance_final"
+    },
+    {
+      "id": "PMDA-2026-11-16-005",
+      "agency": "PMDA",
+      "region": "JP",
+      "language": "en",
+      "published": "2026-11-16",
+      "title": "Agency annual report on review performance published",
+      "summary": "[SYNTHETIC] Demo record for PMDA. Fictional notice about regulatory procedure; not a real announcement.",
+      "url": "https://example.org/pmda/2026-11-16/005",
+      "synthetic": true,
+      "_label": "other"
+    },
+    {
+      "id": "PMDA-2026-11-13-006",
+      "agency": "PMDA",
+      "region": "JP",
+      "language": "en",
+      "published": "2026-11-13",
+      "title": "Warning letter issued to drug substance manufacturer (Contoso Biologics)",
+      "summary": "[SYNTHETIC] Demo record for PMDA. Fictional notice about regulatory procedure; not a real announcement.",
+      "url": "https://example.org/pmda/2026-11-13/006",
+      "synthetic": true,
+      "_label": "inspection"
+    },
+    {
+      "id": "PMDA-2026-11-24-001-repost",
+      "agency": "PMDA",
+      "region": "JP",
+      "language": "en",
+      "published": "2026-11-24",
+      "title": "Final guidance: quality considerations for demonstrating biosimilarity",
+      "summary": "[SYNTHETIC] Demo record for PMDA. Fictional notice about regulatory procedure; not a real announcement.",
+      "url": "https://example.org/pmda/2026-11-24/001",
+      "synthetic": true,
+      "_label": "guidance_final"
+    }
+  ]
+}

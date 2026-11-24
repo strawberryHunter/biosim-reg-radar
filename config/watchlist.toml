@@ -1,0 +1,26 @@
+# What the team cares about. Edit this file; no code change needed.
+
+[molecules]
+# Molecules in the (fictional) portfolio. A match raises the priority.
+portfolio = ["adalimumab", "infliximab", "trastuzumab", "bevacizumab", "rituximab",
+             "ustekinumab", "denosumab", "aflibercept", "tocilizumab", "omalizumab"]
+
+[regions]
+# Higher weight = market matters more right now.
+weights = { US = 3, EU = 3, KR = 2, JP = 2, CA = 1, AU = 1 }
+
+[topics]
+# topic -> [weight, owner team, suggested action]
+approval           = [3, "RA / BD",  "Check competitor launch timing and label differences"]
+interchangeability = [4, "RA / BD",  "Review impact on substitution strategy"]
+guidance_draft     = [4, "RA",       "Assess impact; decide whether to submit comments before deadline"]
+guidance_final     = [4, "RA / QA",  "Gap-assess current dossiers and SOPs against final text"]
+safety             = [5, "PV / RA",  "Check whether class labeling change applies to our products"]
+inspection         = [3, "QA",       "Read observations; compare with own site practices"]
+pricing            = [3, "BD / Market Access", "Update pricing model for affected market"]
+consultation       = [2, "RA",       "Note deadline; decide on participation"]
+other              = [1, "RA",       "FYI"]
+
+[thresholds]
+high = 9
+medium = 6

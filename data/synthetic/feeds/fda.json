@@ -1,0 +1,149 @@
+{
+  "agency": "FDA",
+  "items": [
+    {
+      "id": "FDA-2026-11-24-001",
+      "agency": "FDA",
+      "region": "US",
+      "language": "en",
+      "published": "2026-11-24",
+      "title": "Interchangeable designation granted for denosumab biosimilar SYN-766",
+      "summary": "[SYNTHETIC] Demo record for FDA. Fictional notice about denosumab; not a real announcement.",
+      "url": "https://example.org/fda/2026-11-24/001",
+      "synthetic": true,
+      "_label": "interchangeability"
+    },
+    {
+      "id": "FDA-2026-11-20-002",
+      "agency": "FDA",
+      "region": "US",
+      "language": "en",
+      "published": "2026-11-20",
+      "title": "New indication approved for ustekinumab biosimilar SYN-696",
+      "summary": "[SYNTHETIC] Demo record for FDA. Fictional notice about ustekinumab; not a real announcement.",
+      "url": "https://example.org/fda/2026-11-20/002",
+      "synthetic": true,
+      "_label": "approval"
+    },
+    {
+      "id": "FDA-2026-11-20-003",
+      "agency": "FDA",
+      "region": "US",
+      "language": "en",
+      "published": "2026-11-20",
+      "title": "Updated fee schedule for scientific advice meetings",
+      "summary": "[SYNTHETIC] Demo record for FDA. Fictional notice about regulatory procedure; not a real announcement.",
+      "url": "https://example.org/fda/2026-11-20/003",
+      "synthetic": true,
+      "_label": "other"
+    },
+    {
+      "id": "FDA-2026-11-18-004",
+      "agency": "FDA",
+      "region": "US",
+      "language": "en",
+      "published": "2026-11-18",
+      "title": "Revised guideline on immunogenicity assessment of therapeutic proteins",
+      "summary": "[SYNTHETIC] Demo record for FDA. Fictional notice about regulatory procedure; not a real announcement.",
+      "url": "https://example.org/fda/2026-11-18/004",
+      "synthetic": true,
+      "_label": "guidance_final"
+    },
+    {
+      "id": "FDA-2026-11-17-005",
+      "agency": "FDA",
+      "region": "US",
+      "language": "en",
+      "published": "2026-11-17",
+      "title": "Revised guideline on immunogenicity assessment of therapeutic proteins",
+      "summary": "[SYNTHETIC] Demo record for FDA. Fictional notice about regulatory procedure; not a real announcement.",
+      "url": "https://example.org/fda/2026-11-17/005",
+      "synthetic": true,
+      "_label": "guidance_final"
+    },
+    {
+      "id": "FDA-2026-11-17-006",
+      "agency": "FDA",
+      "region": "US",
+      "language": "en",
+      "published": "2026-11-17",
+      "title": "New indication approved for bevacizumab biosimilar SYN-745",
+      "summary": "[SYNTHETIC] Demo record for FDA. Fictional notice about bevacizumab; not a real announcement.",
+      "url": "https://example.org/fda/2026-11-17/006",
+      "synthetic": true,
+      "_label": "approval"
+    },
+    {
+      "id": "FDA-2026-11-13-007",
+      "agency": "FDA",
+      "region": "US",
+      "language": "en",
+      "published": "2026-11-13",
+      "title": "GMP inspection outcome published for biologics fill-finish site (Contoso Biologics)",
+      "summary": "[SYNTHETIC] Demo record for FDA. Fictional notice about regulatory procedure; not a real announcement.",
+      "url": "https://example.org/fda/2026-11-13/007",
+      "synthetic": true,
+      "_label": "inspection"
+    },
+    {
+      "id": "FDA-2026-11-13-008",
+      "agency": "FDA",
+      "region": "US",
+      "language": "en",
+      "published": "2026-11-13",
+      "title": "Marketing authorisation granted for tocilizumab biosimilar SYN-979 (Contoso Biologics)",
+      "summary": "[SYNTHETIC] Demo record for FDA. Fictional notice about tocilizumab; not a real announcement.",
+      "url": "https://example.org/fda/2026-11-13/008",
+      "synthetic": true,
+      "_label": "approval"
+    },
+    {
+      "id": "FDA-2026-11-12-009",
+      "agency": "FDA",
+      "region": "US",
+      "language": "en",
+      "published": "2026-11-12",
+      "title": "Revised guideline on immunogenicity assessment of therapeutic proteins",
+      "summary": "[SYNTHETIC] Demo record for FDA. Fictional notice about regulatory procedure; not a real announcement.",
+      "url": "https://example.org/fda/2026-11-12/009",
+      "synthetic": true,
+      "_label": "guidance_final"
+    },
+    {
+      "id": "FDA-2026-11-11-010",
+      "agency": "FDA",
+      "region": "US",
+      "language": "en",
+      "published": "2026-11-11",
+      "title": "Draft reflection paper on switching studies for biosimilar products",
+      "summary": "[SYNTHETIC] Demo record for FDA. Fictional notice about regulatory procedure; not a real announcement.",
+      "url": "https://example.org/fda/2026-11-11/010",
+      "synthetic": true,
+      "_label": "guidance_draft"
+    },
+    {
+      "id": "FDA-2026-11-11-011",
+      "agency": "FDA",
+      "region": "US",
+      "language": "en",
+      "published": "2026-11-11",
+      "title": "New indication approved for omalizumab biosimilar SYN-684",
+      "summary": "[SYNTHETIC] Demo record for FDA. Fictional notice about omalizumab; not a real announcement.",
+      "url": "https://example.org/fda/2026-11-11/011",
+      "synthetic": true,
+      "_label": "approval"
+    },
+    {
+      "id": "FDA-2026-11-24-001-repost",
+      "agency": "FDA",
+      "region": "US",
+      "language": "en",
+      "published": "2026-11-24",
+      "title": "Interchangeable designation granted for denosumab biosimilar SYN-766",
+      "summary": "[SYNTHETIC] Demo record for FDA. Fictional notice about denosumab; not a real announcement.",
+      "url": "https://example.org/fda/2026-11-24/001",
+      "synthetic": true,
+      "_label": "interchangeability"
+    }
+  ]
+}

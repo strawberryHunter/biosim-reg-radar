@@ -1,0 +1,90 @@
+# biosim-reg-radar
+
+바이오시밀러를 여러 국가에서 허가받는 회사의 RA·사업개발 팀을 위한 **규제기관 공지 모니터링 봇**입니다.
+매일 아침 각국 규제기관 발표를 모아 분류하고, 우리 포트폴리오와 관련 있는 것부터 담당 팀과 권장 조치를 붙여 다이제스트로 보냅니다.
+
+> **이 저장소의 모든 데이터는 합성(가짜) 데이터입니다.** 기관 코드(FDA, EMA, MFDS 등)는 라우팅 라벨로만 쓰였고,
+> 제목·제품 코드(`SYN-xxx`)·회사명·URL은 모두 지어낸 것입니다. 실제 공지가 아닙니다.
+
+## 하는 일
+
+```
+수집(sources) → 중복 제거(dedupe) → 분류·점수(classify) → 다이제스트(digest) → Slack 알림
+```
+
+| 단계 | 내용 |
+|---|---|
+| 수집 | 기관별 피드를 읽음. 데모는 `data/synthetic/feeds/*.json`, 실제 운영은 `RSSSource`로 교체 |
+| 중복 제거 | 재게시 공지와 지난 실행에서 이미 보낸 공지를 제외 (`--state`) |
+| 분류 | 허가·상호교체·가이드라인(초안/최종)·안전성·실사·약가·의견수렴 7개 유형, 한/영 규칙 |
+| 점수 | 유형 가중치 + 시장 가중치 + 포트폴리오 성분 일치(+3) + 바이오시밀러 언급(+2) |
+| 출력 | Markdown·HTML 다이제스트, Slack 메시지(높음 우선순위만) |
+
+분류와 점수는 **규칙 기반**이라 RA 담당자가 "왜 이 공지가 위에 있는지"를 그대로 따라갈 수 있습니다.
+LLM은 선택 사항으로, 한 줄 한국어 요약에만 쓰고 순위에는 관여하지 않습니다.
+
+## 빠르게 실행
+
+```bash
+python -m radar.cli --since 2026-11-18 --date 2026-11-24 --out reports
+```
+
+결과 예시는 [`sample_output/`](sample_output/)에 있습니다.
+
+| 옵션 | 설명 |
+|---|---|
+| `--since YYYY-MM-DD` | 이 날짜 이후 게시분만 |
+| `--state seen.json` | 실행 간 중복 제거 (이미 보낸 공지 기억) |
+| `--llm` | 한 줄 요약 추가 (`ANTHROPIC_API_KEY` 필요, 공개 공지 텍스트만 전송) |
+| `--post` | Slack 전송 (`SLACK_WEBHOOK_URL` 필요, 없으면 dry run) |
+
+## 팀이 직접 고치는 곳
+
+코드를 건드리지 않고 [`config/watchlist.toml`](config/watchlist.toml)만 수정합니다.
+
+- `molecules.portfolio` — 관심 성분 목록
+- `regions.weights` — 시장별 중요도
+- `topics` — 유형별 가중치, 담당 팀, 권장 조치 문구
+- `thresholds` — 높음/보통 기준 점수
+
+## 합성 데이터 다시 만들기
+
+```bash
+python scripts/make_synthetic_feeds.py --end 2026-11-24 --days 14 --seed 7
+```
+
+6개 기관 × 2주, 평일 기준. 기관마다 재게시 1건을 일부러 넣어 중복 제거를 검증합니다.
+각 레코드의 `_label`은 테스트용 정답 라벨입니다.
+
+## 테스트
+
+```bash
+pip install pytest
+python -m pytest -q
+```
+
+분류 규칙이 합성 데이터 정답 라벨과 모두 일치하는지, 실행 간 중복 제거, 전체 파이프라인 출력을 확인합니다.
+
+## 실제 운영으로 옮길 때
+
+- 각 기관 사이트의 이용 약관과 RSS/API 제공 여부를 먼저 확인
+- `RSSSource`는 RSS 2.0 최소 구현. 기관별로 HTML 파싱이 필요한 곳은 별도 Source 클래스 추가
+- 사내 문서는 절대 `--llm` 경로로 보내지 않음 (공개 공지 텍스트만 대상)
+- `.github/workflows/daily.yml`은 평일 아침 실행 예시
+
+## 구조
+
+```
+radar/
+  models.py      공지 데이터 구조
+  sources.py     FixtureSource(데모), RSSSource(운영 예시)
+  classify.py    유형·성분 탐지, 점수, 담당/조치 매핑
+  dedupe.py      지문(fingerprint) 기반 중복 제거
+  summarize.py   선택적 LLM 한 줄 요약
+  digest.py      Markdown / HTML / Slack 렌더링
+  cli.py         실행 진입점
+config/watchlist.toml
+data/synthetic/feeds/
+scripts/make_synthetic_feeds.py
+tests/
+```
