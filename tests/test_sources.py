@@ -163,3 +163,17 @@ def test_default_cli_path_is_still_synthetic(tmp_path):
                 "2026-11-18", None, TODAY)
     assert items and all(a.url.startswith("https://example.org/") for a in items)
     assert not any(a.date_estimated for a in items)
+
+
+# ---------- 날짜를 못 읽은 항목의 다이제스트 표시 ----------
+
+def test_digest_marks_estimated_dates():
+    from radar.classify import classify, load_watchlist
+    from radar.digest import to_html, to_markdown
+
+    wl = load_watchlist(ROOT / "config/watchlist.toml")
+    items = [classify(a, wl) for a in parse("bad_dates.xml")]
+    md, page = to_markdown(items, TODAY), to_html(items, TODAY)
+    assert md.count("(수집일 기준)") == 2
+    assert page.count("(수집일 기준)") == 2
+    assert "2026-11-19 (수집일 기준)" not in md
