@@ -32,6 +32,8 @@ language = "ko"
 url = ""
 enabled = false
 
+# PMDA 는 영문판(language = "en")과 일본어 원문(language = "ja") 모두 분류할 수 있다.
+# 일본어 원문이 영문판보다 먼저 올라오는지는 0단계에서 확인한다 (TODO D3).
 [[sources]]
 agency = "PMDA"
 region = "JP"

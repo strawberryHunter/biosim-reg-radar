@@ -53,10 +53,11 @@ python -m radar.cli --since 2026-11-18 --date 2026-11-24 --out reports
 코드를 건드리지 않고 [`config/watchlist.toml`](config/watchlist.toml)만 수정합니다.
 
 - `molecules.portfolio` — 관심 성분 목록
-- `molecules.aliases` — 성분별 다른 이름(한글 성분명, 제품명). 제목에 하나라도 있으면 해당 성분으로 일치
+- `molecules.aliases` — 성분별 다른 이름(한글·일본어 성분명, 제품명). 제목에 하나라도 있으면 해당 성분으로 일치
 - `regions.weights` — 시장별 중요도
 - `topics` — 유형별 가중치, 담당 팀, 권장 조치 문구
 - `thresholds` — 높음/보통 기준 점수
+- `digest.low_items_max` — Markdown 다이제스트 "참고 (낮음)" 에 적을 최대 건수 (넘으면 "외 N건", HTML 에는 전체)
 - `dedupe.retention_days` — 이미 보낸 공지를 기억하는 기간(일, `--state` 사용 시)
 
 ## 합성 데이터 다시 만들기
@@ -83,6 +84,19 @@ python -m pytest -q
 - `RSSSource`는 RSS 2.0·RSS 1.0·Atom 을 읽음. 기관별로 HTML 파싱이 필요한 곳은 별도 Source 클래스 추가
 - 사내 문서는 절대 `--llm` 경로로 보내지 않음 (공개 공지 텍스트만 대상)
 - 전환 계획 전체는 [`TODO.md`](TODO.md), 작업 중 내린 판단은 [`DECISIONS.md`](DECISIONS.md)
+
+## 분류기 정확도 재기
+
+실제 공지 제목에 RA 담당자가 유형을 붙인 CSV(`agency,region,title,expected_topic`)를
+저장소 밖 `eval/` 폴더(gitignore)에 두고 실행합니다. 결과는 화면에만 나오고 파일로 저장되지 않습니다.
+
+```bash
+python -m radar.evaluate --labels eval/labels.csv                # 유형별 맞힘·놓침·잘못 잡힘 표
+python -m radar.evaluate --labels eval/labels.csv --show-titles  # 틀린 제목까지 (화면 확인용)
+```
+
+형식 예시는 [`tests/fixtures/eval_labels_example.csv`](tests/fixtures/eval_labels_example.csv)(합성)입니다.
+실제 제목은 커밋하지 말고, 수치와 "빠진 표현 패턴" 만 기록합니다.
 
 ## 매일 실행 (GitHub Actions)
 
@@ -118,6 +132,7 @@ radar/
   dedupe.py      id 키·제목+게시일 키 기반 중복 제거, seen.json 보존기간 정리
   health.py      피드 연속 0건(조용한 고장) 감지
   summarize.py   선택적 LLM 한 줄 요약
+  evaluate.py    RA 라벨 CSV 로 분류기 정확도 측정 (결과는 화면에만)
   digest.py      Markdown / HTML / Slack 렌더링
   cli.py         실행 진입점
 config/watchlist.toml   RA 팀 조정 항목

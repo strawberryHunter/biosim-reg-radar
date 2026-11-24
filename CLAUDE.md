@@ -22,6 +22,7 @@ radar/
   dedupe.py      id 키·제목+게시일 키 중복 제거 + 실행 간 상태(seen.json, 보존기간)
   health.py      피드 연속 0건 감지(<state>.health.json). 로직만, 렌더링 없음
   summarize.py   선택적 LLM 한 줄 요약. 순위에 관여하지 않음
+  evaluate.py    RA 라벨 CSV 로 분류기 정확도 측정. 결과는 화면에만, 라벨 파일은 eval/(gitignore)
   digest.py      Markdown / HTML / Slack 렌더링
   cli.py         실행 진입점
 config/watchlist.toml   팀이 직접 고치는 유일한 파일
