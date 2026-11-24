@@ -14,6 +14,7 @@ backoff_seconds = 5         # 첫 재시도 전 대기(초). 이후 두 배씩 (
 retry_after_max_seconds = 60  # 서버가 Retry-After 로 기다리라고 할 때 최대 대기(초)
 volume_change_factor = 5    # 피드 원본 건수가 최근 중앙값의 5배 이상이거나 1/5 이하면 "건수 급변" 표시
 volume_min_history = 5      # 건수 급변을 판단하기 전에 필요한 최근 기록 수
+data_lookback_days = 14     # 표 형식 데이터(EMA 의약품 JSON)에서 최근 며칠 안의 사건만 공지로 만들지
 # --state 를 주면 지난번 응답의 ETag/Last-Modified 를 <state>.http.json 에 기억해 조건부 요청을 보낸다.
 # 바뀐 것이 없으면 서버가 본문을 보내지 않는다(304). 304 는 "0건" 이 아니라 "그대로" 로 센다.
 
@@ -72,6 +73,21 @@ enabled = false
 type = "purplebook"
 agency = "FDA"
 region = "US"
+language = "en"
+url = ""
+enabled = false
+
+# EMA 의약품 데이터 (중앙허가 의약품 전체 표, JSON, 하루 두 번 갱신). type = "ema_medicines".
+# 의약품마다 CHMP 의견·허가·신청 철회·거부·허가 종료·정지 날짜가 있어서, 최근 data_lookback_days 일 안의
+# 사건을 그 날짜를 게시일로 하는 공지로 만든다. 사람용 의약품만, 바이오시밀러는 제목에 "biosimilar" 표시.
+# 2026-11 조사 때 확인한 주소:
+#   https://www.ema.europa.eu/en/documents/report/medicines-output-medicines_json-report_en.json
+# EMA 안내: "These data files specifically target use via automated systems." 출처 표시 조건은 EMA legal notice.
+# 사람이 약관을 확인한 뒤 url 을 넣고 켠다 (TODO.md 0단계).
+[[sources]]
+type = "ema_medicines"
+agency = "EMA"
+region = "EU"
 language = "en"
 url = ""
 enabled = false
