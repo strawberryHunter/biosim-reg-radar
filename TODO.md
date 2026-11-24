@@ -113,17 +113,19 @@ PR #1에서 일부를 보강했지만 실제 데이터로 측정한 적은 없�
 
 ## 4단계 — 운영 실행 (`.github/workflows/daily.yml`)
 
+> 4단계 완료 (브랜치 `claude/daily-workflow`). 함께 고친 것: 실행일 기본값이 러너(UTC) 날짜라 KST 아침 실행이 전날로 찍히던 문제.
+
 지금 워크플로 상태:
 
-- [ ] `--state` 가 없다. 실행 간 중복 제거가 꺼져 있어서 `--since 7일 전` 범위의 공지가 최대 7일 동안 매일 반복된다.
-- [ ] `--post` 가 없다. Slack 발송이 실제로 일어나지 않는다.
-- [ ] **`seen.json` 보관 위치 결정 필요.** GitHub Actions 러너는 실행마다 새로 만들어지고, CLAUDE.md는 DB 도입을 금지한다.
+- [x] `--state` 가 없다. 실행 간 중복 제거가 꺼져 있어서 `--since 7일 전` 범위의 공지가 최대 7일 동안 매일 반복된다. → `scripts/daily.sh` 가 항상 `--state .radar-state/seen-<모드>.json` 사용
+- [x] `--post` 가 없다. Slack 발송이 실제로 일어나지 않는다. → 저장소 변수 `RADAR_POST=true` 일 때만 `--post` (기본 꺼짐)
+- [x] **`seen.json` 보관 위치 결정 필요.** GitHub Actions 러너는 실행마다 새로 만들어지고, CLAUDE.md는 DB 도입을 금지한다. → **후보 1 `actions/cache`** 로 결정 (DECISIONS.md, 확인 필요)
   - 후보 1: `actions/cache` 로 유지한다. 단, 캐시가 사라지면 그날 다이제스트에 모든 공지가 "신규" 로 다시 나온다.
   - 후보 2: 별도 브랜치에 커밋한다.
   - 후보 3: 사내 서버에서 cron으로 실행한다.
   - 각 방식이 실패했을 때의 동작(전부 재발송 / 누락)을 비교해서 고른다. 누락보다는 재발송이 낫다.
-- [ ] `--source live` 와 `--post` 는 2주 병행 운영(5단계)이 끝난 뒤에 켠다.
-- [ ] `--llm` 을 켜면 `ANTHROPIC_API_KEY` 를 저장소 secret으로 설정한다. 보내는 것은 공개 공지 텍스트뿐이다.
+- [x] `--source live` 와 `--post` 는 2주 병행 운영(5단계)이 끝난 뒤에 켠다. → 기본값 synthetic·발송 안 함. 저장소 변수 `RADAR_SOURCE`·`RADAR_POST` 로 코드 수정 없이 전환
+- [x] `--llm` 을 켜면 `ANTHROPIC_API_KEY` 를 저장소 secret으로 설정한다. 보내는 것은 공개 공지 텍스트뿐이다. → 시크릿이 있으면 자동으로 `--llm`
 
 ## 5단계 — 병행 운영과 전환 판단
 
@@ -146,5 +148,5 @@ PR #1에서 일부를 보강했지만 실제 데이터로 측정한 적은 없�
 | D3 | PMDA 일본어 원문 대 영문판 | RA |
 | D4 | 날짜 기준 시간대 (KST 대 현지) | RA |
 | D5 | 낮음 항목 표시 상한 | RA |
-| D6 | `seen.json` 보관 방식 | 개발 |
+| D6 | ~~`seen.json` 보관 방식~~ → `actions/cache` 로 결정 (DECISIONS.md) | 개발 |
 | D7 | 병행 운영 후 전환 기준 | RA 팀장 |
