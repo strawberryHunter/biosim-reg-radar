@@ -44,16 +44,18 @@ def _pipeline(items: list[Announcement], wl: dict, out: Path, since: str | None,
     store = SeenStore(state, retention_days=retention, today=run_date)
     items = [classify(a, wl) for a in store.filter_new(items)]
     summaries = summarize(items) if use_llm else {}
-    _write_reports(items, out, run_date, summaries, meta)
+    low_max = wl.get("digest", {}).get("low_items_max")
+    _write_reports(items, out, run_date, summaries, meta, low_max)
     if state:
         store.commit()
     return items
 
 
 def _write_reports(items: list[Announcement], out: Path, run_date: str,
-                   summaries: dict[str, str], meta: DigestMeta) -> None:
+                   summaries: dict[str, str], meta: DigestMeta, low_max: int | None = None) -> None:
     out.mkdir(parents=True, exist_ok=True)
-    (out / f"digest_{run_date}.md").write_text(to_markdown(items, run_date, summaries, meta), encoding="utf-8")
+    md = to_markdown(items, run_date, summaries, meta, low_max)
+    (out / f"digest_{run_date}.md").write_text(md, encoding="utf-8")
     (out / f"digest_{run_date}.html").write_text(to_html(items, run_date, meta), encoding="utf-8")
     slack = json.dumps(to_slack(items, run_date, meta), ensure_ascii=False, indent=2)
     (out / f"slack_{run_date}.json").write_text(slack, encoding="utf-8")
