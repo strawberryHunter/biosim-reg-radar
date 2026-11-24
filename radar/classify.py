@@ -60,15 +60,19 @@ def detect_topic(text: str) -> str:
     return "other"
 
 
-def detect_molecules(text: str, portfolio: list[str]) -> list[str]:
+def detect_molecules(text: str, portfolio: list[str], aliases: dict[str, list[str]] | None = None) -> list[str]:
+    """제목에 포트폴리오 성분(영문 INN 또는 watchlist 의 별칭)이 있으면 영문 INN 으로 돌려준다."""
+    aliases = aliases or {}
     low = text.lower()
-    return [m for m in portfolio if m.lower() in low]
+    return [m for m in portfolio
+            if any(name.lower() in low for name in [m, *aliases.get(m, [])])]
 
 
 def classify(a: Announcement, wl: dict) -> Announcement:
     text = f"{a.title} {a.summary}"
     a.topic = detect_topic(a.title) if detect_topic(a.title) != "other" else detect_topic(text)
-    a.molecules = detect_molecules(a.title, wl["molecules"]["portfolio"])
+    mol_cfg = wl["molecules"]
+    a.molecules = detect_molecules(a.title, mol_cfg["portfolio"], mol_cfg.get("aliases"))
     a.biosimilar = bool(BIOSIMILAR_RE.search(text))
 
     t_weight, owner, action = wl["topics"].get(a.topic, wl["topics"]["other"])

@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from radar.classify import classify, detect_topic, load_watchlist
+from radar.classify import classify, detect_molecules, detect_topic, load_watchlist
 from radar.cli import run
 from radar.dedupe import SeenStore
 from radar.models import Announcement
@@ -77,6 +77,19 @@ def ann(title, region="US", summary=""):
 ])
 def test_topic_rules(title, topic):
     assert detect_topic(title) == topic
+
+
+def test_molecule_aliases_from_watchlist():
+    """watchlist 의 한글 별칭이 맞으면 영문 INN 으로 일치 처리한다."""
+    a = classify(ann("트라스투주맙 제제 사용상의 주의사항 변경", region="KR"), WL)
+    assert a.molecules == ["trastuzumab"]
+    assert a.topic == "safety"
+    assert a.priority == "high"  # safety 5 + KR 2 + 성분 3 = 10
+
+
+def test_detect_molecules_without_aliases_is_unchanged():
+    assert detect_molecules("아달리무맙 허가", ["adalimumab"]) == []
+    assert detect_molecules("adalimumab approved", ["adalimumab"]) == ["adalimumab"]
 
 
 def test_portfolio_molecule_raises_priority():
