@@ -12,17 +12,37 @@ from pathlib import Path
 
 from .models import Announcement
 
-# Ordered: first match wins. Korean and English patterns side by side.
-# Draft documents go first: the action ("comment before the deadline") is the
-# same whatever the subject, e.g. a draft paper on switching studies.
+# 위에서부터 먼저 맞는 규칙이 이긴다. 한글·영문 패턴을 같은 줄에 둔다.
+# 같은 유형이 여러 줄에 나올 수 있다 (좁은 예외 규칙을 앞에 두기 위해).
 TOPIC_RULES: list[tuple[str, str]] = [
-    ("guidance_draft", r"draft (guidance|reflection|guideline)|comments open|consultation on .*guid|개정안|의견조회"),
+    # 초안 문서가 맨 앞: 주제와 무관하게 조치가 "기한 내 의견 제출" 이다 (예: 교체투여 연구 초안).
+    # MFDS 는 초안을 행정예고·입법예고·고시안 형태로 낸다.
+    ("guidance_draft", r"draft (guidance|reflection|guideline)|guid(ance|eline)\b.*\bdraft\b"
+                       r"|comments open|consultation on .*guid"
+                       r"|concept paper|request for comments?"
+                       r"|개정안|제정안|고시안|개정령안|의견조회|행정예고|입법예고"),
     ("interchangeability", r"interchangeab|switching stud|상호교체"),
-    ("safety", r"safety|recall|labell?ing|허가사항 변경|안전성|회수"),
-    ("guidance_final", r"final guidance|revised guideline|guideline.*(final|revised)|최종 개정|가이드라인 .*공고"),
-    ("approval", r"authori[sz]ation granted|approved|approval|품목허가|허가 승인"),
-    ("inspection", r"inspection|warning letter|gmp|실태조사"),
-    ("pricing", r"reimburse|pricing|price|listing|약가"),
+    # 최종 가이던스를 safety 보다 위로 올림: 제목에 safety·labeling 이 들어간 가이던스 문서가
+    # PV 로 가지 않고 RA/QA 의 갭 평가로 가도록. "안내서 개정" 단독은 행정 안내라 제외하고 "민원인 안내서" 만 잡는다.
+    ("guidance_final", r"final guidance|guidance for industry|revised guideline|guideline.*(final|revised|adopted)"
+                       r"|최종 개정|가이드라인 .*공고|가이드라인\s*(제정|개정)(?!안)|민원인\s*안내서|일부개정고시(?!안)"),
+    # 적응증 추가 승인은 라벨 변경을 동반하지만 조치는 허가 쪽이라 safety 보다 앞에 둔다.
+    ("approval", r"approv\w*.*\bindication\b"),
+    # GMP 인증서 회수는 제품 회수(recall)가 아니라 실사 결과다.
+    ("inspection", r"\bgmp certificat"),
+    ("safety", r"safety|\brecall|labell?ing|boxed warning|new warnings?\b|\bprac\b|\bdhpc\b"
+               r"|dear health ?care professional|\brems\b"
+               r"|허가사항 변경|사용상의\s*주의사항|판매\s*중지|사용\s*중지|안전성|회수"),
+    # 임상시험 승인·수수료 공지는 "approved" 가 들어가도 제품 허가가 아니다. approval 보다 앞에 둔다.
+    ("other", r"\bIND\b|임상시험계획|fee schedule|수수료"),
+    ("approval", r"authori[sz]ation granted|approved|approval|positive opinion|negative opinion"
+                 r"|complete response letter|withdrawal of (the )?(marketing authori[sz]ation )?application|refus(al|ed)"
+                 r"|품목허가|허가\s*(승인|취소)|(바이오시밀러|동등생물의약품)\s*허가"),
+    ("inspection", r"inspection|warning letter|\bgmp (non-?complian|certificat)|form 483"
+                   r"|실태조사|행정처분|업무정지"),
+    # listing 단독은 "제품 등록(listing) 요건" 같은 행정 공지에도 걸려서 뺐다. 약가 등재는 reimburse·PBS 로 잡는다.
+    ("pricing", r"reimburse|\bpric(e|es|ing)\b|\bpbac\b|\bpbs\b|health technology assessment|\bhta\b"
+                r"|약가|요양급여|급여\s*등재|상한금액"),
     ("consultation", r"consultation|의견 수렴"),
 ]
 BIOSIMILAR_RE = re.compile(r"biosimilar|바이오시밀러|동등생물의약품", re.I)
