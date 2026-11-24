@@ -39,3 +39,4 @@ class DigestMeta:
     agencies: list[str] = field(default_factory=list)          # live: 켜진 피드의 기관
     failures: dict[str, str] = field(default_factory=dict)     # 기관 → 실패 사유
     stale: dict[str, int] = field(default_factory=dict)        # 기관 → 연속 0건 실행 횟수
+    volume: dict[str, tuple[int, float]] = field(default_factory=dict)  # 기관 → (이번 원본 건수, 최근 중앙값)

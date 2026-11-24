@@ -9,6 +9,13 @@ timeout_seconds = 20        # 피드 하나당 요청 제한 시간(초)
 delay_seconds = 2           # 피드 사이 간격(초). 기관 서버에 부담을 주지 않기 위함
 user_agent = "biosim-reg-radar/0.1"   # 일반 도구 이름만. 개인 정보·연락처를 넣지 않는다
 stale_after_runs = 3        # 피드가 이 횟수만큼 연속으로 0건이면 다이제스트에 표시 (--state 사용 시)
+retries = 2                 # 연결 실패·시간 초과·HTTP 429/5xx 일 때 추가로 다시 시도할 횟수 (404 등은 다시 하지 않음)
+backoff_seconds = 5         # 첫 재시도 전 대기(초). 이후 두 배씩 (5 → 10)
+retry_after_max_seconds = 60  # 서버가 Retry-After 로 기다리라고 할 때 최대 대기(초)
+volume_change_factor = 5    # 피드 원본 건수가 최근 중앙값의 5배 이상이거나 1/5 이하면 "건수 급변" 표시
+volume_min_history = 5      # 건수 급변을 판단하기 전에 필요한 최근 기록 수
+# --state 를 주면 지난번 응답의 ETag/Last-Modified 를 <state>.http.json 에 기억해 조건부 요청을 보낸다.
+# 바뀐 것이 없으면 서버가 본문을 보내지 않는다(304). 304 는 "0건" 이 아니라 "그대로" 로 센다.
 
 # 한 기관에 피드가 여러 개면 [[sources]] 를 여러 번 쓴다. url 은 http(s):// 만 쓴다.
 [[sources]]

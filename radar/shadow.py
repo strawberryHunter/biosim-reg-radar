@@ -131,7 +131,7 @@ class Review:
     unjudged_high: int = 0
     false_high_candidates: list[str] = field(default_factory=list)  # 판정 없을 때: RA 목록에 없는 높음 제목
     per_day: list[tuple[str, int, int]] = field(default_factory=list)  # (날짜, 높음, 보통)
-    collection: list[tuple[str, dict, dict]] = field(default_factory=list)  # (날짜, 실패, 연속 0건)
+    collection: list[tuple[str, dict, dict, dict]] = field(default_factory=list)  # (날짜, 실패, 연속 0건, 건수 급변)
 
 
 def _compare_manual(rep: Review, manual: list[dict], idx: dict[str, dict]) -> None:
@@ -178,8 +178,9 @@ def _volume_and_collection(rep: Review, runs: list[dict]) -> None:
     for run in runs:
         prios = [i["priority"] for i in run["items"]]
         rep.per_day.append((run["run_date"], prios.count("high"), prios.count("medium")))
-        if run.get("failures") or run.get("stale"):
-            rep.collection.append((run["run_date"], run.get("failures", {}), run.get("stale", {})))
+        if run.get("failures") or run.get("stale") or run.get("volume"):
+            stale = dict(run.get("stale", {}))
+            rep.collection.append((run["run_date"], run.get("failures", {}), stale, run.get("volume", {})))
 
 
 def review_runs(runs: list[dict], manual: list[dict], review: dict[str, str] | None = None) -> Review:
@@ -269,11 +270,12 @@ def _volume_section(rep: Review) -> list[str]:
 
 def _collection_section(rep: Review) -> list[str]:
     if not rep.collection:
-        return ["## 수집 상태", "", "수집 실패·연속 0건 없음", ""]
+        return ["## 수집 상태", "", "수집 실패·연속 0건·건수 급변 없음", ""]
     lines = ["## 수집 상태", ""]
-    for day, failures, stale in rep.collection:
+    for day, failures, stale, volume in rep.collection:
         parts = [f"실패 {a} ({why})" for a, why in sorted(failures.items())]
         parts += [f"0건 {n}회 연속 {a}" for a, n in sorted(stale.items())]
+        parts += [f"건수 급변 {a} {v['count']}건 (중앙값 {v['median']:g})" for a, v in sorted(volume.items())]
         lines.append(f"- {day}: " + ", ".join(parts))
     return lines + [""]
 

@@ -19,9 +19,10 @@ def notice(meta: DigestMeta) -> str:
 
 
 def status_lines(meta: DigestMeta) -> list[str]:
-    """수집 상태(실패·연속 0건)를 사실만 한 줄씩. 문제가 없으면 빈 목록."""
+    """수집 상태(실패·연속 0건·건수 급변)를 사실만 한 줄씩. 문제가 없으면 빈 목록."""
     lines = [f"수집 실패: {a} ({why})" for a, why in sorted(meta.failures.items())]
     lines += [f"피드 0건 {n}회 연속: {a}" for a, n in sorted(meta.stale.items())]
+    lines += [f"피드 건수 급변: {a} {n}건 (최근 중앙값 {mid:g}건)" for a, (n, mid) in sorted(meta.volume.items())]
     return lines
 
 
@@ -142,5 +143,6 @@ def to_items_json(items: list[Announcement], run_date: str, meta: DigestMeta | N
         "agencies": meta.agencies,
         "failures": meta.failures,
         "stale": meta.stale,
+        "volume": {a: {"count": n, "median": mid} for a, (n, mid) in meta.volume.items()},
         "items": [{k: getattr(a, k) for k in ITEM_FIELDS} for a in sort_items(items)],
     }

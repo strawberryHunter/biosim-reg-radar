@@ -18,6 +18,7 @@ from typing import Callable, Iterable, Protocol
 from urllib.parse import urlsplit
 
 from .feedparse import parse_feed
+from .fetch import RetryPolicy, ValidatorCache, download
 from .models import Announcement
 
 DEFAULT_USER_AGENT = "biosim-reg-radar/0.1"
@@ -51,22 +52,30 @@ class RSSSource:
     """
 
     def __init__(self, agency: str, region: str, url: str, language: str = "en",
-                 timeout: float = 20, user_agent: str = DEFAULT_USER_AGENT):
+                 timeout: float = 20, user_agent: str = DEFAULT_USER_AGENT,
+                 policy: RetryPolicy | None = None, cache: ValidatorCache | None = None,
+                 sleep: Callable[[float], None] = time.sleep, opener: Callable = urllib.request.urlopen):
         self.agency, self.region, self.url, self.language = agency, region, url, language
         self.timeout, self.user_agent = timeout, user_agent
+        self.policy, self.cache = policy or RetryPolicy(), cache or ValidatorCache(None)
+        self.sleep, self.opener = sleep, opener
+        self.last_status = ""  # 마지막 fetch 결과: "ok" | "not_modified"
 
     def request(self) -> urllib.request.Request:
         return urllib.request.Request(self.url, headers={"User-Agent": self.user_agent})
 
-    def _download(self) -> tuple[bytes, str | None]:
-        """본문 바이트와 Content-Type 헤더의 charset(있으면)을 돌려준다."""
-        with urllib.request.urlopen(self.request(), timeout=self.timeout) as r:  # noqa: S310
-            return r.read(), r.headers.get_content_charset()
-
     def fetch(self, fetched_on: str | None = None) -> list[Announcement]:
-        data, charset = self._download()
-        return parse_feed(data, self.agency, self.region, self.language,
-                          fetched_on=fetched_on, charset_hint=charset)
+        """피드를 받아 파싱한다. 지난번 이후 바뀐 것이 없으면(304) 빈 목록, last_status="not_modified"."""
+        resp = download(self.url, timeout=self.timeout, user_agent=self.user_agent,
+                        validators=self.cache.get(self.url), policy=self.policy,
+                        sleep=self.sleep, opener=self.opener)
+        self.last_status = resp.status
+        if resp.status == "not_modified":
+            return []
+        items = parse_feed(resp.body, self.agency, self.region, self.language,
+                           fetched_on=fetched_on, charset_hint=resp.charset)
+        self.cache.remember(self.url, resp)  # 파싱까지 성공했을 때만 기억한다
+        return items
 
 
 # ---------- 실제 피드 설정 (config/sources.toml) ----------
@@ -77,6 +86,14 @@ class LiveSettings:
     delay_seconds: float = 2
     user_agent: str = DEFAULT_USER_AGENT
     stale_after_runs: int = 3
+    retries: int = 2
+    backoff_seconds: float = 5
+    retry_after_max_seconds: float = 60
+    volume_change_factor: float = 5
+    volume_min_history: int = 5
+
+    def policy(self) -> RetryPolicy:
+        return RetryPolicy(self.retries, self.backoff_seconds, self.retry_after_max_seconds)
 
 
 def _check_source(i: int, s: dict) -> None:
@@ -88,8 +105,8 @@ def _check_source(i: int, s: dict) -> None:
         raise ValueError(f"sources.toml [[sources]] #{i + 1} ({s['agency']}): enabled but url is empty or not http(s)/file")
 
 
-def load_sources(path: str | Path) -> tuple[LiveSettings, list[RSSSource]]:
-    """sources.toml 을 읽어 설정과 **켜진** 피드만 돌려준다."""
+def load_sources(path: str | Path, cache: ValidatorCache | None = None) -> tuple[LiveSettings, list[RSSSource]]:
+    """sources.toml 을 읽어 설정과 **켜진** 피드만 돌려준다. cache 는 조건부 요청용 ETag 저장소."""
     with open(path, "rb") as f:
         cfg = tomllib.load(f)
     settings = LiveSettings(**cfg.get("settings", {}))
@@ -97,7 +114,8 @@ def load_sources(path: str | Path) -> tuple[LiveSettings, list[RSSSource]]:
     for i, s in enumerate(entries):
         _check_source(i, s)
     sources = [RSSSource(s["agency"], s["region"], s["url"], s["language"],
-                         timeout=settings.timeout_seconds, user_agent=settings.user_agent)
+                         timeout=settings.timeout_seconds, user_agent=settings.user_agent,
+                         policy=settings.policy(), cache=cache)
                for s in entries if s["enabled"]]
     return settings, sources
 
@@ -109,10 +127,11 @@ class Collected:
     items: list[Announcement] = field(default_factory=list)
     counts: dict[str, int] = field(default_factory=dict)      # 기관별 피드 원본 건수 (성공한 피드만)
     failures: dict[str, str] = field(default_factory=dict)    # 기관별 실패 사유
+    unchanged: set[str] = field(default_factory=set)          # 지난번 이후 바뀐 것이 없는(304) 기관
 
     @property
     def all_failed(self) -> bool:
-        return not self.counts and bool(self.failures)
+        return not self.counts and not self.unchanged and bool(self.failures)
 
 
 def _reason(e: Exception) -> str:
@@ -136,6 +155,10 @@ def collect(sources: list[RSSSource], delay_seconds: float, fetched_on: str,
         except FETCH_ERRORS as e:
             prev = out.failures.get(src.agency)
             out.failures[src.agency] = f"{prev}; {_reason(e)}" if prev else _reason(e)
+            continue
+        if src.last_status == "not_modified":
+            # 304 는 "0건" 이 아니라 "그대로" 다. 연속 0건 감지·건수 급변 계산에 넣지 않는다.
+            out.unchanged.add(src.agency)
             continue
         out.items.extend(got)
         out.counts[src.agency] = out.counts.get(src.agency, 0) + len(got)
