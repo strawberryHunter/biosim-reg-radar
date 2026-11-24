@@ -33,10 +33,20 @@ python -m radar.cli --since 2026-11-18 --date 2026-11-24 --out reports
 
 | 옵션 | 설명 |
 |---|---|
+| `--source synthetic\|live` | 기본 `synthetic`(합성 데이터). `live` 는 `config/sources.toml` 의 켜진 피드만 읽음 |
+| `--sources 경로` | `live` 일 때 피드 목록 파일 (기본 `config/sources.toml`) |
 | `--since YYYY-MM-DD` | 이 날짜 이후 게시분만 |
-| `--state seen.json` | 실행 간 중복 제거 (이미 보낸 공지 기억) |
+| `--state seen.json` | 실행 간 중복 제거 (이미 보낸 공지 기억). `live` 에서는 옆에 `seen.health.json`(피드 연속 0건 기록)도 씀 |
 | `--llm` | 한 줄 요약 추가 (`ANTHROPIC_API_KEY` 필요, 공개 공지 텍스트만 전송) |
 | `--post` | Slack 전송 (`SLACK_WEBHOOK_URL` 필요, 없으면 dry run) |
+
+`--source live` 는 기관 하나가 실패해도 나머지로 다이제스트를 만들고, 하단 "수집 상태" 에 실패 기관과
+연속 0건 피드를 적습니다. 켜진 피드가 없거나 전부 실패하면 종료 코드 2 로 끝납니다.
+
+## 운영 담당이 고치는 곳
+
+[`config/sources.toml`](config/sources.toml) — 실제 피드 목록(기관·지역·언어·URL·사용 여부)과 요청 제한 시간·간격·User-Agent·연속 0건 임계값.
+**각 기관의 이용 약관을 확인하기 전에는 URL 을 채우거나 `enabled` 를 켜지 않습니다.** 지금은 전부 꺼져 있습니다.
 
 ## 팀이 직접 고치는 곳
 
@@ -78,14 +88,16 @@ python -m pytest -q
 ```
 radar/
   models.py      공지 데이터 구조
-  sources.py     FixtureSource(데모), RSSSource(운영 예시, 다운로드만)
+  sources.py     FixtureSource(데모), RSSSource(다운로드), sources.toml 로드, 기관별 실패 격리 수집
   feedparse.py   RSS 2.0/1.0·Atom 파싱, 날짜(KST)·인코딩·HTML 정규화. 네트워크 없음
   classify.py    유형·성분 탐지, 점수, 담당/조치 매핑
   dedupe.py      id 키·제목+게시일 키 기반 중복 제거, seen.json 보존기간 정리
+  health.py      피드 연속 0건(조용한 고장) 감지
   summarize.py   선택적 LLM 한 줄 요약
   digest.py      Markdown / HTML / Slack 렌더링
   cli.py         실행 진입점
-config/watchlist.toml
+config/watchlist.toml   RA 팀 조정 항목
+config/sources.toml     실제 피드 목록 (운영 담당)
 data/synthetic/feeds/
 scripts/make_synthetic_feeds.py
 tests/
