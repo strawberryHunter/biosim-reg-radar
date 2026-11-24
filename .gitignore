@@ -5,3 +5,4 @@ reports/
 seen.json
 .env
 *.health.json
+.radar-state/
