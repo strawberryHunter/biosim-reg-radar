@@ -1,17 +1,17 @@
 """Feed sources.
 
 FixtureSource reads the synthetic JSON files in data/synthetic/feeds.
-RSSSource shows how a real feed would plug in; it is not used by the demo
+RSSSource shows how a real feed would plug in (parsing lives in feedparse.py); it is not used by the demo
 and each agency's terms of use should be checked before enabling it.
 """
 from __future__ import annotations
 
 import json
 import urllib.request
-import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Iterable, Protocol
 
+from .feedparse import parse_feed
 from .models import Announcement
 
 
@@ -32,27 +32,21 @@ class FixtureSource:
 
 
 class RSSSource:
-    """Minimal RSS 2.0 reader (stdlib only)."""
+    """RSS 2.0 / RSS 1.0 / Atom 피드 수집 (표준 라이브러리만). 파싱은 feedparse 가 맡는다.
 
-    def __init__(self, agency: str, region: str, url: str, language: str = "en"):
+    데모와 테스트의 기본 경로에서는 쓰지 않는다. 테스트는 file:// URL 로만 돌린다.
+    """
+
+    def __init__(self, agency: str, region: str, url: str, language: str = "en", timeout: float = 20):
         self.agency, self.region, self.url, self.language = agency, region, url, language
+        self.timeout = timeout
 
-    def fetch(self) -> list[Announcement]:
-        with urllib.request.urlopen(self.url, timeout=20) as r:  # noqa: S310
-            root = ET.fromstring(r.read())
-        items = []
-        for i, it in enumerate(root.iter("item")):
-            link = (it.findtext("link") or "").strip()
-            items.append(
-                Announcement(
-                    id=link or f"{self.agency}-{i}",
-                    agency=self.agency,
-                    region=self.region,
-                    published=(it.findtext("pubDate") or "")[:16],
-                    title=(it.findtext("title") or "").strip(),
-                    summary=(it.findtext("description") or "").strip()[:500],
-                    url=link,
-                    language=self.language,
-                )
-            )
-        return items
+    def _download(self) -> tuple[bytes, str | None]:
+        """본문 바이트와 Content-Type 헤더의 charset(있으면)을 돌려준다."""
+        with urllib.request.urlopen(self.url, timeout=self.timeout) as r:  # noqa: S310
+            return r.read(), r.headers.get_content_charset()
+
+    def fetch(self, fetched_on: str | None = None) -> list[Announcement]:
+        data, charset = self._download()
+        return parse_feed(data, self.agency, self.region, self.language,
+                          fetched_on=fetched_on, charset_hint=charset)
