@@ -38,35 +38,37 @@
 
 ## 1단계 — 파서 보강 (오프라인, 합성 XML로 테스트)
 
+> 1단계 완료 (브랜치 `claude/rss-parser-hardening`). 판단 기록은 `DECISIONS.md`.
+
 현재 `radar/sources.py` 의 `RSSSource` 는 예시 수준이다. 실제 피드에 붙이면 아래 문제가 생긴다.
 
 ### 1-1. 날짜 형식 ⚠ 가장 먼저
-- [ ] `pubDate[:16]` 를 쓰면 `"Mon, 24 Nov 2026"` 형식이 저장된다. `cli.run()` 의 `a.published >= since` 는 문자열 비교라서 `'M' > '2'` 가 되고, 결과는 항상 True다. **`--since` 필터가 에러 없이 꺼진다.**
-- [ ] `email.utils.parsedate_to_datetime()`(RSS)과 `datetime.fromisoformat()`(Atom)으로 파싱해서 `YYYY-MM-DD` 로 정규화한다.
-- [ ] 시간대 기준을 정한다. 공지 날짜를 KST 기준으로 볼지 기관 현지 시각으로 볼지 결정한다. 미국 오후 공지가 한국 다음 날 아침에 들어오는 경계 사례도 다룬다.
-- [ ] 날짜를 파싱하지 못한 항목은 버리지 않는다. 수집 날짜로 대체하고 다이제스트에 "날짜 불명" 표시를 남긴다.
+- [x] `pubDate[:16]` 를 쓰면 `"Mon, 24 Nov 2026"` 형식이 저장된다. `cli.run()` 의 `a.published >= since` 는 문자열 비교라서 `'M' > '2'` 가 되고, 결과는 항상 True다. **`--since` 필터가 에러 없이 꺼진다.**
+- [x] `email.utils.parsedate_to_datetime()`(RSS)과 `datetime.fromisoformat()`(Atom)으로 파싱해서 `YYYY-MM-DD` 로 정규화한다.
+- [x] 시간대 기준을 정한다. 공지 날짜를 KST 기준으로 볼지 기관 현지 시각으로 볼지 결정한다. 미국 오후 공지가 한국 다음 날 아침에 들어오는 경계 사례도 다룬다. → KST 로 구현 (DECISIONS.md, 확인 필요 D4)
+- [x] 날짜를 파싱하지 못한 항목은 버리지 않는다. 수집 날짜로 대체하고 다이제스트에 "날짜 불명" 표시를 남긴다. → 표시 문구는 "(수집일 기준)"
 
 ### 1-2. 형식 지원
-- [ ] Atom(`<entry>`, `<updated>`, `<link href>`)을 지원한다. 지금은 RSS 2.0의 `<item>` 만 읽는다.
-- [ ] XML 네임스페이스(`dc:date` 등)를 처리한다.
-- [ ] `description` 의 HTML 태그와 엔티티를 제거한다(`html.unescape` + 태그 제거). 지금은 태그가 섞인 채로 `summary` 와 분류 대상 텍스트에 들어간다.
-- [ ] 인코딩을 처리한다. 국내 기관 피드는 EUC-KR일 수 있다. XML 선언의 인코딩을 따르게 하고, 깨진 경우를 테스트한다.
+- [x] Atom(`<entry>`, `<updated>`, `<link href>`)을 지원한다. 지금은 RSS 2.0의 `<item>` 만 읽는다.
+- [x] XML 네임스페이스(`dc:date` 등)를 처리한다.
+- [x] `description` 의 HTML 태그와 엔티티를 제거한다(`html.unescape` + 태그 제거). 지금은 태그가 섞인 채로 `summary` 와 분류 대상 텍스트에 들어간다.
+- [x] 인코딩을 처리한다. 국내 기관 피드는 EUC-KR일 수 있다. XML 선언의 인코딩을 따르게 하고, 깨진 경우를 테스트한다.
 
 ### 1-3. 식별자
-- [ ] `id` 우선순위를 `guid` → `link` → `기관+제목+날짜` 순으로 정한다.
-- [ ] 같은 기관이 피드를 여러 개 두면 같은 공지가 여러 피드에 중복으로 실릴 수 있다. 1-4의 중복 제거로 처리한다.
+- [x] `id` 우선순위를 `guid` → `link` → `기관+제목+날짜` 순으로 정한다. → `guid` → Atom `id` → `link` → 해시
+- [x] 같은 기관이 피드를 여러 개 두면 같은 공지가 여러 피드에 중복으로 실릴 수 있다. 1-4의 중복 제거로 처리한다.
 
 ### 1-4. 중복 제거 (`radar/dedupe.py`)
-- [ ] 지금 지문은 `기관 + 정규화한 제목` 이다. 그래서 "Recall notice: …", "연차 보고서" 처럼 매번 같은 제목으로 나오는 **새 공지가 `seen.json` 에 걸려 영구히 빠진다.**
-- [ ] 지문에 `guid`/`link` 를 우선 쓰고, 둘 다 없을 때만 제목 지문으로 대체한다.
-- [ ] 재게시를 잡는 기존 동작(같은 날 같은 제목)은 유지한다. 테스트 `test_dedupe_within_batch_and_across_runs` 를 통과해야 한다.
-- [ ] `seen.json` 이 무한히 커지지 않게 지문에 날짜를 붙이고 N일(예: 90일)이 지나면 정리한다. N은 `watchlist.toml` 에 둔다.
-- [ ] 기존 `seen.json` 의 형식(지문 문자열 목록)을 새 형식으로 옮기는 방법을 정한다.
+- [x] 지금 지문은 `기관 + 정규화한 제목` 이다. 그래서 "Recall notice: …", "연차 보고서" 처럼 매번 같은 제목으로 나오는 **새 공지가 `seen.json` 에 걸려 영구히 빠진다.**
+- [x] 지문에 `guid`/`link` 를 우선 쓰고, 둘 다 없을 때만 제목 지문으로 대체한다. → id 키와 제목+게시일 키 둘 중 하나라도 보면 중복으로 구현 (DECISIONS.md)
+- [x] 재게시를 잡는 기존 동작(같은 날 같은 제목)은 유지한다. 테스트 `test_dedupe_within_batch_and_across_runs` 를 통과해야 한다.
+- [x] `seen.json` 이 무한히 커지지 않게 지문에 날짜를 붙이고 N일(예: 90일)이 지나면 정리한다. N은 `watchlist.toml` 에 둔다.
+- [x] 기존 `seen.json` 의 형식(지문 문자열 목록)을 새 형식으로 옮기는 방법을 정한다.
 
 ### 1-5. 테스트
-- [ ] `tests/fixtures/` 에 **합성** RSS 2.0, Atom, EUC-KR, HTML 섞인 description, 날짜 형식 이상 사례 XML을 만든다. 실제 피드 내용을 복사하지 않는다.
-- [ ] `RSSSource` 가 URL 대신 파일 경로나 바이트를 받을 수 있게 해서 네트워크 없이 테스트한다.
-- [ ] 날짜 정규화, `--since` 필터, guid 기반 중복 제거, HTML 제거를 각각 단위 테스트로 만든다.
+- [x] `tests/fixtures/` 에 **합성** RSS 2.0, Atom, EUC-KR, HTML 섞인 description, 날짜 형식 이상 사례 XML을 만든다. 실제 피드 내용을 복사하지 않는다.
+- [x] `RSSSource` 가 URL 대신 파일 경로나 바이트를 받을 수 있게 해서 네트워크 없이 테스트한다. → 파싱을 `radar/feedparse.parse_feed(bytes)` 로 분리, `RSSSource` 는 `file://` 로 테스트
+- [x] 날짜 정규화, `--since` 필터, guid 기반 중복 제거, HTML 제거를 각각 단위 테스트로 만든다.
 
 ## 2단계 — 설정과 실행 옵션
 
