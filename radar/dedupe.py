@@ -27,9 +27,13 @@ def id_key(a: Announcement) -> str:
     return "id:" + _digest(f"{a.agency}|{a.id}")
 
 
+def normalize_title(title: str) -> str:
+    """대소문자·문장부호·공백 차이를 없앤 제목. 중복 판정과 병행 운영 대조에 같이 쓴다."""
+    return re.sub(r"\W+", " ", title.lower()).strip()
+
+
 def title_key(a: Announcement) -> str:
-    norm = re.sub(r"\W+", " ", a.title.lower()).strip()
-    return "title:" + _digest(f"{a.agency}|{norm}|{a.published}")
+    return "title:" + _digest(f"{a.agency}|{normalize_title(a.title)}|{a.published}")
 
 
 def keys(a: Announcement) -> tuple[str, str]:
