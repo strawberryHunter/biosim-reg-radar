@@ -51,6 +51,8 @@ def test_unparseable_date_falls_back_to_fetch_date_and_is_flagged():
 
 def test_published_is_always_iso():
     for f in FX.glob("*.xml"):
+        if f.name == "broken.xml":  # 실패 격리 테스트용으로 일부러 깨뜨린 파일
+            continue
         hint = "euc-kr" if "no_decl" in f.name else None
         for a in parse(f.name, charset_hint=hint):
             assert normalize_date(a.published) == a.published, (f.name, a.published)

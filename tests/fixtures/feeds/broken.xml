@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 합성 테스트 데이터: 일부러 깨진 XML -->
+<rss version="2.0"><channel><title>Synthetic broken feed</title><item><title>unterminated

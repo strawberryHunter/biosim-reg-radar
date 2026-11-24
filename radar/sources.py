@@ -7,12 +7,25 @@ and each agency's terms of use should be checked before enabling it.
 from __future__ import annotations
 
 import json
+import time
+import tomllib
+import urllib.error
 import urllib.request
+import xml.etree.ElementTree as ET
+from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Iterable, Protocol
+from typing import Callable, Iterable, Protocol
+from urllib.parse import urlsplit
 
 from .feedparse import parse_feed
 from .models import Announcement
+
+DEFAULT_USER_AGENT = "biosim-reg-radar/0.1"
+SOURCE_KEYS = ("agency", "region", "language", "url", "enabled")
+# file 은 테스트(로컬 fixture)용. 운영 설정에는 http(s) 만 쓴다.
+ALLOWED_SCHEMES = {"http", "https", "file"}
+# 기관 하나의 실패로 간주해 기록하고 다음 기관으로 넘어가는 예외. 그 밖의 예외(코드 버그)는 그대로 올린다.
+FETCH_ERRORS = (urllib.error.URLError, TimeoutError, OSError, ET.ParseError, UnicodeDecodeError, LookupError, ValueError)
 
 
 class Source(Protocol):
@@ -37,16 +50,93 @@ class RSSSource:
     데모와 테스트의 기본 경로에서는 쓰지 않는다. 테스트는 file:// URL 로만 돌린다.
     """
 
-    def __init__(self, agency: str, region: str, url: str, language: str = "en", timeout: float = 20):
+    def __init__(self, agency: str, region: str, url: str, language: str = "en",
+                 timeout: float = 20, user_agent: str = DEFAULT_USER_AGENT):
         self.agency, self.region, self.url, self.language = agency, region, url, language
-        self.timeout = timeout
+        self.timeout, self.user_agent = timeout, user_agent
+
+    def request(self) -> urllib.request.Request:
+        return urllib.request.Request(self.url, headers={"User-Agent": self.user_agent})
 
     def _download(self) -> tuple[bytes, str | None]:
         """본문 바이트와 Content-Type 헤더의 charset(있으면)을 돌려준다."""
-        with urllib.request.urlopen(self.url, timeout=self.timeout) as r:  # noqa: S310
+        with urllib.request.urlopen(self.request(), timeout=self.timeout) as r:  # noqa: S310
             return r.read(), r.headers.get_content_charset()
 
     def fetch(self, fetched_on: str | None = None) -> list[Announcement]:
         data, charset = self._download()
         return parse_feed(data, self.agency, self.region, self.language,
                           fetched_on=fetched_on, charset_hint=charset)
+
+
+# ---------- 실제 피드 설정 (config/sources.toml) ----------
+
+@dataclass
+class LiveSettings:
+    timeout_seconds: float = 20
+    delay_seconds: float = 2
+    user_agent: str = DEFAULT_USER_AGENT
+    stale_after_runs: int = 3
+
+
+def _check_source(i: int, s: dict) -> None:
+    """설정 한 줄을 검사한다. 잘못되면 몇 번째 [[sources]] 인지 알려 주는 ValueError."""
+    missing = [k for k in SOURCE_KEYS if k not in s]
+    if missing:
+        raise ValueError(f"sources.toml [[sources]] #{i + 1}: missing {missing}")
+    if s.get("enabled") and urlsplit(s["url"]).scheme not in ALLOWED_SCHEMES:
+        raise ValueError(f"sources.toml [[sources]] #{i + 1} ({s['agency']}): enabled but url is empty or not http(s)/file")
+
+
+def load_sources(path: str | Path) -> tuple[LiveSettings, list[RSSSource]]:
+    """sources.toml 을 읽어 설정과 **켜진** 피드만 돌려준다."""
+    with open(path, "rb") as f:
+        cfg = tomllib.load(f)
+    settings = LiveSettings(**cfg.get("settings", {}))
+    entries = cfg.get("sources", [])
+    for i, s in enumerate(entries):
+        _check_source(i, s)
+    sources = [RSSSource(s["agency"], s["region"], s["url"], s["language"],
+                         timeout=settings.timeout_seconds, user_agent=settings.user_agent)
+               for s in entries if s["enabled"]]
+    return settings, sources
+
+
+# ---------- 수집 (기관 단위 실패 격리) ----------
+
+@dataclass
+class Collected:
+    items: list[Announcement] = field(default_factory=list)
+    counts: dict[str, int] = field(default_factory=dict)      # 기관별 피드 원본 건수 (성공한 피드만)
+    failures: dict[str, str] = field(default_factory=dict)    # 기관별 실패 사유
+
+    @property
+    def all_failed(self) -> bool:
+        return not self.counts and bool(self.failures)
+
+
+def _reason(e: Exception) -> str:
+    """다이제스트에 적을 짧은 실패 사유. 사실만 적는다."""
+    if isinstance(e, TimeoutError) or "timed out" in str(e):
+        return "timeout"
+    if isinstance(e, urllib.error.HTTPError):
+        return f"HTTP {e.code}"
+    return f"{type(e).__name__}: {e}"[:120]
+
+
+def collect(sources: list[RSSSource], delay_seconds: float, fetched_on: str,
+            sleep: Callable[[float], None] = time.sleep) -> Collected:
+    """피드를 차례로 읽는다. 한 피드가 실패해도 나머지는 계속 읽고, 실패 사유를 기록한다."""
+    out = Collected()
+    for i, src in enumerate(sources):
+        if i:
+            sleep(delay_seconds)
+        try:
+            got = src.fetch(fetched_on=fetched_on)
+        except FETCH_ERRORS as e:
+            prev = out.failures.get(src.agency)
+            out.failures[src.agency] = f"{prev}; {_reason(e)}" if prev else _reason(e)
+            continue
+        out.items.extend(got)
+        out.counts[src.agency] = out.counts.get(src.agency, 0) + len(got)
+    return out
