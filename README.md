@@ -108,8 +108,8 @@ python -m radar.evaluate --labels eval/labels.csv --show-titles  # 틀린 제목
 
 | 이름 | 종류 | 기본 | 의미 |
 |---|---|---|---|
-| `RADAR_SOURCE` | 변수 | `synthetic` | `live` 로 바꾸면 `config/sources.toml` 의 실제 피드 (TODO 5단계 병행 운영 이후) |
-| `RADAR_POST` | 변수 | 없음 | `true` 일 때만 Slack 발송 (5단계 이후) |
+| `RADAR_SOURCE` | 변수 | `synthetic` | `live` 로 바꾸면 `config/sources.toml` 의 실제 피드 (0단계 후, 병행 운영부터) |
+| `RADAR_POST` | 변수 | 없음 | `true` 일 때만 Slack 발송 (병행 운영 후 전환을 결정했을 때) |
 | `SLACK_WEBHOOK_URL` | 시크릿 | — | Slack 발송 주소 |
 | `ANTHROPIC_API_KEY` | 시크릿 | — | 있으면 한 줄 요약(`--llm`). 없어도 정상 실행 |
 
@@ -120,6 +120,47 @@ python -m radar.evaluate --labels eval/labels.csv --show-titles  # 틀린 제목
 RADAR_DRY_RUN=1 scripts/daily.sh       # 실행할 명령만 확인
 scripts/daily.sh                        # 합성 데이터, 상태는 .radar-state/
 ```
+
+## 병행 운영과 전환 판단 (TODO 5단계)
+
+실제 운영으로 넘어가기 전 2주 동안, 실제 피드로 다이제스트를 만들되 Slack 으로는 보내지 않고
+RA 팀이 평소 방식으로 찾은 공지와 비교합니다. **전환 여부는 RA 팀이 결정합니다.** 도구는 건수와 기준 충족 여부만 보여 줍니다.
+
+1. **시작 조건**: 0단계(이용 약관·피드 URL 확인)를 마치고 `config/sources.toml` 에 URL 을 넣어 `enabled = true` 로 켭니다.
+2. **병행 운영 켜기**: 저장소 변수 `RADAR_SOURCE=live`, `RADAR_POST` 는 비워 둡니다. 매일 다이제스트가 실행 요약과 artifact 에만 남습니다.
+3. **매일**: RA 담당자 1~2명이 Actions 실행 요약의 다이제스트를 읽습니다. 같은 기간 RA 팀이 직접 찾은 중요 공지는 `eval/manual.csv` 에 적습니다.
+
+   | 열 | 필수 | 내용 |
+   |---|---|---|
+   | `agency`, `title` | ✅ | 기관 코드(FDA, EMA, MFDS …)와 공지 제목 |
+   | `url` | | 있으면 URL 로 먼저 대조 (가장 정확) |
+   | `published` | | 참고용 |
+   | `expected_priority` | | `high`(기본) 또는 `medium` |
+   | `expected_topic` | | 다이제스트에 없었을 때 유형별 집계에 사용 |
+
+4. **2주 뒤**: 실행 결과(artifact)를 한 폴더에 내려받습니다.
+
+   ```bash
+   mkdir -p shadow
+   for id in $(gh run list --workflow daily.yml --limit 10 --json databaseId --jq '.[].databaseId'); do
+     gh run download "$id" --name digest --dir "shadow/$id"
+   done
+   ```
+
+5. **점검**: 먼저 높음 항목을 확인하고, 필요하면 판정 파일 `eval/review.csv`(`url` 또는 `title`, `verdict` = `needed`|`not_needed`)를 만든 뒤 다시 실행합니다.
+
+   ```bash
+   python -m radar.shadow --reports shadow --manual eval/manual.csv --show-titles   # 화면 확인용
+   python -m radar.shadow --reports shadow --manual eval/manual.csv --review eval/review.csv
+   ```
+
+   놓친 공지(없음·낮음), 높음이어야 했는데 높음이 아닌 건수, 헛된 높음, 하루 분량, 수집 실패,
+   그리고 `watchlist.toml [cutover]` 기준별 충족 여부가 나옵니다. 기준값은 RA 팀이 미리 합의해 고칩니다.
+6. **전환**: RA 팀이 결정하면 `RADAR_POST=true` 로 바꿉니다.
+7. **전환 후 한 달**: 주 1회 지난 1주치로 4~5번을 반복해 놓친 공지를 점검합니다.
+
+`shadow/`, `eval/` 은 gitignore 되어 있습니다. 실제 공지 제목·내려받은 다이제스트는 커밋하지 않습니다.
+형식 예시는 [`tests/fixtures/shadow/`](tests/fixtures/shadow/)(합성)에 있습니다.
 
 ## 구조
 
@@ -133,6 +174,7 @@ radar/
   health.py      피드 연속 0건(조용한 고장) 감지
   summarize.py   선택적 LLM 한 줄 요약
   evaluate.py    RA 라벨 CSV 로 분류기 정확도 측정 (결과는 화면에만)
+  shadow.py      병행 운영 점검: 다이제스트(items_*.json)와 RA 목록 대조 (결과는 화면에만)
   digest.py      Markdown / HTML / Slack 렌더링
   cli.py         실행 진입점
 config/watchlist.toml   RA 팀 조정 항목

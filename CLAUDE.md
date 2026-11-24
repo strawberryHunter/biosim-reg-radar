@@ -23,6 +23,7 @@ radar/
   health.py      피드 연속 0건 감지(<state>.health.json). 로직만, 렌더링 없음
   summarize.py   선택적 LLM 한 줄 요약. 순위에 관여하지 않음
   evaluate.py    RA 라벨 CSV 로 분류기 정확도 측정. 결과는 화면에만, 라벨 파일은 eval/(gitignore)
+  shadow.py      병행 운영 점검. items_*.json 과 RA 목록 대조, [cutover] 기준 충족 여부만 표시. 결정은 사람이
   digest.py      Markdown / HTML / Slack 렌더링
   cli.py         실행 진입점
 config/watchlist.toml   팀이 직접 고치는 유일한 파일

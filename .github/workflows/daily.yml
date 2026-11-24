@@ -1,8 +1,8 @@
 name: daily-digest
 
 # 운영 전환은 이 파일이 아니라 저장소 설정(Settings → Secrets and variables → Actions)으로 한다.
-#   변수 RADAR_SOURCE : synthetic(기본) | live   — live 는 TODO.md 5단계(병행 운영) 이후
-#   변수 RADAR_POST   : true 일 때만 Slack 발송  — 5단계 이후
+#   변수 RADAR_SOURCE : synthetic(기본) | live   — live 는 0단계(약관·URL 확인) 후, 5단계 병행 운영부터
+#   변수 RADAR_POST   : true 일 때만 Slack 발송  — 5단계 병행 운영이 끝나고 전환을 결정한 뒤
 #   시크릿 SLACK_WEBHOOK_URL : Slack 발송용
 #   시크릿 ANTHROPIC_API_KEY : 있으면 한 줄 요약(--llm). 없어도 정상 실행
 # 수동 실행(workflow_dispatch)의 입력은 저장소 변수보다 우선한다.

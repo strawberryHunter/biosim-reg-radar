@@ -7,3 +7,4 @@ seen.json
 *.health.json
 .radar-state/
 eval/
+shadow/
