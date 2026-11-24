@@ -107,6 +107,16 @@ def test_euc_kr_feed(name, hint):
     assert a.summary == "[SYNTHETIC] 가상의 안전성 공지입니다."
 
 
+def test_euc_kr_declared_feed_with_cp949_only_char():
+    """EUC-KR 로 선언했지만 CP949 확장 글자(예: 똠)가 섞인 피드도 읽는다."""
+    xml = '<?xml version="1.0" encoding="EUC-KR"?><rss><channel><item><title>똠양 합성 공지</title></item></channel></rss>'
+    data = xml.encode("cp949")
+    with pytest.raises(UnicodeDecodeError):
+        data.decode("euc-kr")  # 엄격한 EUC-KR 로는 깨지는 바이트임을 먼저 확인
+    (a,) = parse_feed(data, "MFDS", "KR", fetched_on=TODAY)
+    assert a.title == "똠양 합성 공지"
+
+
 def test_euc_kr_without_declaration_or_hint_raises():
     """인코딩을 알 수 없으면 조용히 깨진 글자를 만들지 않고 실패한다."""
     with pytest.raises(UnicodeDecodeError):

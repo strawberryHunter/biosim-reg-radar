@@ -23,6 +23,7 @@ NO_TITLE = "(제목 없음)"
 
 # expat 이 직접 읽을 수 있는 인코딩. 이 밖의 인코딩(EUC-KR 등)은 파이썬 코덱으로 먼저 디코드한다.
 _EXPAT_NATIVE = {"utf-8", "utf-16", "iso8859-1", "ascii"}
+_SUPERSETS = {"euc_kr": "cp949"}
 _XML_DECL_RE = re.compile(rb"^\s*<\?xml[^>]*?encoding\s*=\s*[\"']([A-Za-z0-9._-]+)[\"'][^>]*\?>")
 _TAG_RE = re.compile(r"<[^>]+>")
 _NUMERIC_DATE_RE = re.compile(r"(\d{4})[-./](\d{1,2})[-./](\d{1,2})")
@@ -45,6 +46,8 @@ def to_utf8(data: bytes, charset_hint: str | None = None) -> bytes:
     declared = _declared_encoding(data)
     name = declared or charset_hint or "utf-8"
     codec = codecs.lookup(name).name
+    # EUC-KR 로 선언한 국내 사이트가 실제로는 확장 완성형(CP949) 글자를 쓰는 일이 흔하다. 상위 집합으로 읽는다.
+    codec = _SUPERSETS.get(codec, codec)
     if codec in _EXPAT_NATIVE and declared:
         return data
     text = data.decode(codec)
