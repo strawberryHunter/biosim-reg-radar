@@ -1,0 +1,499 @@
+{
+ "run_date": "2026-11-24",
+ "mode": "live",
+ "agencies": [
+  "FDA",
+  "MFDS",
+  "PMDA",
+  "EMA"
+ ],
+ "failures": {
+  "PMDA": "ParseError: no element found: line 4, column 0"
+ },
+ "stale": {},
+ "volume": {},
+ "skipped": {},
+ "feeds": [
+  {
+   "agency": "FDA",
+   "kind": "rss",
+   "url": "file://<repo>/tests/fixtures/feeds/rss2_basic.xml",
+   "status": "ok",
+   "items": 3,
+   "skipped": 0,
+   "error": ""
+  },
+  {
+   "agency": "MFDS",
+   "kind": "rss",
+   "url": "file://<repo>/tests/fixtures/feeds/euc_kr.xml",
+   "status": "ok",
+   "items": 1,
+   "skipped": 0,
+   "error": ""
+  },
+  {
+   "agency": "PMDA",
+   "kind": "rss",
+   "url": "file://<repo>/tests/fixtures/feeds/broken.xml",
+   "status": "failed",
+   "items": 0,
+   "skipped": 0,
+   "error": "ParseError: no element found: line 4, column 0"
+  },
+  {
+   "agency": "FDA",
+   "kind": "purplebook",
+   "url": "file://<repo>/tests/fixtures/purplebook/purplebook_{year}_{month}.csv",
+   "status": "ok",
+   "items": 8,
+   "skipped": 0,
+   "error": ""
+  },
+  {
+   "agency": "EMA",
+   "kind": "ema_medicines",
+   "url": "file://<repo>/tests/fixtures/ema/medicines_synthetic.json",
+   "status": "ok",
+   "items": 7,
+   "skipped": 0,
+   "error": ""
+  },
+  {
+   "agency": "EMA",
+   "kind": "ema_dhpc",
+   "url": "file://<repo>/tests/fixtures/ema/dhpc_synthetic.json",
+   "status": "ok",
+   "items": 3,
+   "skipped": 0,
+   "error": ""
+  },
+  {
+   "agency": "EMA",
+   "kind": "ema_shortages",
+   "url": "file://<repo>/tests/fixtures/ema/shortages_synthetic.json",
+   "status": "ok",
+   "items": 3,
+   "skipped": 0,
+   "error": ""
+  }
+ ],
+ "items": [
+  {
+   "id": "purplebook:769002:interchangeable:2026-10-14",
+   "agency": "FDA",
+   "region": "US",
+   "published": "2026-11-24",
+   "title": "FDA Purple Book: interchangeable designation on 2026-10-14 — Denosyn (denosumab-synb), reference Refbone (denosumab), Northwind Bio",
+   "url": "file://<repo>/tests/fixtures/purplebook/purplebook_2026_october.csv?bla=769002&product=001",
+   "topic": "interchangeability",
+   "priority": "high",
+   "score": 12,
+   "molecules": [
+    "denosumab"
+   ],
+   "biosimilar": true,
+   "owner": "RA / BD",
+   "action": "Review impact on substitution strategy",
+   "date_estimated": true
+  },
+  {
+   "id": "purplebook:769003:interchangeable:2026-10-09",
+   "agency": "FDA",
+   "region": "US",
+   "published": "2026-11-24",
+   "title": "FDA Purple Book: interchangeable designation on 2026-10-09 — Aflisyn (aflibercept-sync), reference Refeye (aflibercept), Fabrikam Pharma",
+   "url": "file://<repo>/tests/fixtures/purplebook/purplebook_2026_october.csv?bla=769003&product=001",
+   "topic": "interchangeability",
+   "priority": "high",
+   "score": 12,
+   "molecules": [
+    "aflibercept"
+   ],
+   "biosimilar": true,
+   "owner": "RA / BD",
+   "action": "Review impact on substitution strategy",
+   "date_estimated": true
+  },
+  {
+   "id": "ema:EMEA/H/C/009001:opinion:2026-11-12",
+   "agency": "EMA",
+   "region": "EU",
+   "published": "2026-11-12",
+   "title": "EMA: CHMP positive opinion on 2026-11-12 — Synmira (adalimumab), biosimilar, Contoso Biologics",
+   "url": "https://example.org/ema/medicines/synmira",
+   "topic": "approval",
+   "priority": "high",
+   "score": 11,
+   "molecules": [
+    "adalimumab"
+   ],
+   "biosimilar": true,
+   "owner": "RA / BD",
+   "action": "Check competitor launch timing and label differences",
+   "date_estimated": false
+  },
+  {
+   "id": "ema:EMEA/H/C/009005:application_withdrawal:2026-11-16",
+   "agency": "EMA",
+   "region": "EU",
+   "published": "2026-11-16",
+   "title": "EMA: withdrawal of application for marketing authorisation on 2026-11-16 — Pullback (trastuzumab), biosimilar, Tailspin Therapeutics",
+   "url": "https://example.org/ema/medicines/pullback",
+   "topic": "approval",
+   "priority": "high",
+   "score": 11,
+   "molecules": [
+    "trastuzumab"
+   ],
+   "biosimilar": true,
+   "owner": "RA / BD",
+   "action": "Check competitor launch timing and label differences",
+   "date_estimated": false
+  },
+  {
+   "id": "ema:EMEA/H/C/009002:authorisation:2026-11-17",
+   "agency": "EMA",
+   "region": "EU",
+   "published": "2026-11-17",
+   "title": "EMA: marketing authorisation granted on 2026-11-17 — Denosyn (denosumab), biosimilar, Northwind Bio",
+   "url": "https://example.org/ema/medicines/denosyn",
+   "topic": "approval",
+   "priority": "high",
+   "score": 11,
+   "molecules": [
+    "denosumab"
+   ],
+   "biosimilar": true,
+   "owner": "RA / BD",
+   "action": "Check competitor launch timing and label differences",
+   "date_estimated": false
+  },
+  {
+   "id": "ema-dhpc:https://example.org/ema/dhpc/tocisyn:2026-11-18",
+   "agency": "EMA",
+   "region": "EU",
+   "published": "2026-11-18",
+   "title": "EMA DHPC on 2026-11-18 (medication error; quality defect) — Tocisyn (tocilizumab)",
+   "url": "https://example.org/ema/dhpc/tocisyn",
+   "topic": "safety",
+   "priority": "high",
+   "score": 11,
+   "molecules": [
+    "tocilizumab"
+   ],
+   "biosimilar": false,
+   "owner": "PV / RA",
+   "action": "Check whether class labeling change applies to our products",
+   "date_estimated": false
+  },
+  {
+   "id": "ema:EMEA/H/C/009004:refusal:2026-11-20",
+   "agency": "EMA",
+   "region": "EU",
+   "published": "2026-11-20",
+   "title": "EMA: refusal of marketing authorisation on 2026-11-20 — Rejectimab (rituximab), biosimilar, Fabrikam Pharma",
+   "url": "https://example.org/ema/medicines/rejectimab",
+   "topic": "approval",
+   "priority": "high",
+   "score": 11,
+   "molecules": [
+    "rituximab"
+   ],
+   "biosimilar": true,
+   "owner": "RA / BD",
+   "action": "Check competitor launch timing and label differences",
+   "date_estimated": false
+  },
+  {
+   "id": "ema-dhpc:https://example.org/ema/dhpc/infsyn:2026-11-21",
+   "agency": "EMA",
+   "region": "EU",
+   "published": "2026-11-21",
+   "title": "EMA DHPC on 2026-11-21 (safety signal), outcome: variation — Infsyn (infliximab)",
+   "url": "https://example.org/ema/dhpc/infsyn",
+   "topic": "safety",
+   "priority": "high",
+   "score": 11,
+   "molecules": [
+    "infliximab"
+   ],
+   "biosimilar": false,
+   "owner": "PV / RA",
+   "action": "Check whether class labeling change applies to our products",
+   "date_estimated": false
+  },
+  {
+   "id": "syn-guid-901",
+   "agency": "FDA",
+   "region": "US",
+   "published": "2026-11-24",
+   "title": "Marketing authorisation granted for adalimumab biosimilar SYN-901",
+   "url": "https://example.org/syn/901",
+   "topic": "approval",
+   "priority": "high",
+   "score": 11,
+   "molecules": [
+    "adalimumab"
+   ],
+   "biosimilar": true,
+   "owner": "RA / BD",
+   "action": "Check competitor launch timing and label differences",
+   "date_estimated": false
+  },
+  {
+   "id": "purplebook:769001:biosimilar:2026-10-21",
+   "agency": "FDA",
+   "region": "US",
+   "published": "2026-11-24",
+   "title": "FDA Purple Book: biosimilar approved on 2026-10-21 — Synvera (adalimumab-syna), reference Refmira (adalimumab), Contoso Biologics, Inc.",
+   "url": "file://<repo>/tests/fixtures/purplebook/purplebook_2026_october.csv?bla=769001&product=001",
+   "topic": "approval",
+   "priority": "high",
+   "score": 11,
+   "molecules": [
+    "adalimumab"
+   ],
+   "biosimilar": true,
+   "owner": "RA / BD",
+   "action": "Check competitor launch timing and label differences",
+   "date_estimated": true
+  },
+  {
+   "id": "https://example.org/syn/401",
+   "agency": "MFDS",
+   "region": "KR",
+   "published": "2026-11-24",
+   "title": "트라스투주맙 제제 허가사항 변경 지시 (합성 SYN-401)",
+   "url": "https://example.org/syn/401",
+   "topic": "safety",
+   "priority": "high",
+   "score": 10,
+   "molecules": [
+    "trastuzumab"
+   ],
+   "biosimilar": false,
+   "owner": "PV / RA",
+   "action": "Check whether class labeling change applies to our products",
+   "date_estimated": false
+  },
+  {
+   "id": "ema:EMEA/H/C/009006:end:2026-11-21",
+   "agency": "EMA",
+   "region": "EU",
+   "published": "2026-11-21",
+   "title": "EMA: marketing authorisation withdrawn on 2026-11-21 — Goneaway (bevacizumab), biosimilar, Lumen Biosciences",
+   "url": "https://example.org/ema/medicines/goneaway",
+   "topic": "other",
+   "priority": "high",
+   "score": 9,
+   "molecules": [
+    "bevacizumab"
+   ],
+   "biosimilar": true,
+   "owner": "RA",
+   "action": "FYI",
+   "date_estimated": false
+  },
+  {
+   "id": "ema:EMEA/H/C/009008:suspension:2026-11-22",
+   "agency": "EMA",
+   "region": "EU",
+   "published": "2026-11-22",
+   "title": "EMA: marketing authorisation suspended on 2026-11-22 — Pausemab (tocilizumab), biosimilar, Contoso Biologics",
+   "url": "https://example.org/ema/medicines/pausemab",
+   "topic": "other",
+   "priority": "high",
+   "score": 9,
+   "molecules": [
+    "tocilizumab"
+   ],
+   "biosimilar": true,
+   "owner": "RA",
+   "action": "FYI",
+   "date_estimated": false
+  },
+  {
+   "id": "purplebook:769007:002:N:2026-10",
+   "agency": "FDA",
+   "region": "US",
+   "published": "2026-11-24",
+   "title": "FDA Purple Book: new presentation listed — Oldsyn (infliximab-syne), Contoso Biologics, Inc.",
+   "url": "file://<repo>/tests/fixtures/purplebook/purplebook_2026_october.csv?bla=769007&product=002",
+   "topic": "other",
+   "priority": "high",
+   "score": 9,
+   "molecules": [
+    "infliximab"
+   ],
+   "biosimilar": true,
+   "owner": "RA",
+   "action": "FYI",
+   "date_estimated": true
+  },
+  {
+   "id": "ema-dhpc:https://example.org/ema/dhpc/combosyn:2026-11-19",
+   "agency": "EMA",
+   "region": "EU",
+   "published": "2026-11-19",
+   "title": "EMA DHPC on 2026-11-19 (restriction of indication; referral - article 20 procedure), outcome: suspension — Combosyn (synthmab, synthinib)",
+   "url": "https://example.org/ema/dhpc/combosyn",
+   "topic": "safety",
+   "priority": "medium",
+   "score": 8,
+   "molecules": [],
+   "biosimilar": false,
+   "owner": "PV / RA",
+   "action": "Check whether class labeling change applies to our products",
+   "date_estimated": false
+  },
+  {
+   "id": "ema-shortage:https://example.org/ema/shortages/refmira:reported:2026-11-20",
+   "agency": "EMA",
+   "region": "EU",
+   "published": "2026-11-20",
+   "title": "EMA: medicine shortage reported on 2026-11-20 — Refmira (adalimumab), status: ongoing, alternatives: yes",
+   "url": "https://example.org/ema/shortages/refmira",
+   "topic": "other",
+   "priority": "medium",
+   "score": 7,
+   "molecules": [
+    "adalimumab"
+   ],
+   "biosimilar": false,
+   "owner": "RA",
+   "action": "FYI",
+   "date_estimated": false
+  },
+  {
+   "id": "ema-shortage:https://example.org/ema/shortages/refeye:updated:2026-11-22",
+   "agency": "EMA",
+   "region": "EU",
+   "published": "2026-11-22",
+   "title": "EMA: shortage update on 2026-11-22 — Refeye (aflibercept), status: medicine discontinued, alternatives: no",
+   "url": "https://example.org/ema/shortages/refeye",
+   "topic": "other",
+   "priority": "medium",
+   "score": 7,
+   "molecules": [
+    "aflibercept"
+   ],
+   "biosimilar": false,
+   "owner": "RA",
+   "action": "FYI",
+   "date_estimated": false
+  },
+  {
+   "id": "ema:EMEA/H/C/009007:authorisation:2026-11-19",
+   "agency": "EMA",
+   "region": "EU",
+   "published": "2026-11-19",
+   "title": "EMA: marketing authorisation granted on 2026-11-19 — Novaorig (synthetinib), Contoso Biologics",
+   "url": "https://example.org/ema/medicines/novaorig",
+   "topic": "approval",
+   "priority": "medium",
+   "score": 6,
+   "molecules": [],
+   "biosimilar": false,
+   "owner": "RA / BD",
+   "action": "Check competitor launch timing and label differences",
+   "date_estimated": false
+  },
+  {
+   "id": "purplebook:769004:001:U:2026-10",
+   "agency": "FDA",
+   "region": "US",
+   "published": "2026-11-24",
+   "title": "FDA Purple Book: listing updated — Pertusyn (pertuzumab-synd), Tailspin Therapeutics",
+   "url": "file://<repo>/tests/fixtures/purplebook/purplebook_2026_october.csv?bla=769004&product=001",
+   "topic": "other",
+   "priority": "medium",
+   "score": 6,
+   "molecules": [],
+   "biosimilar": true,
+   "owner": "RA",
+   "action": "FYI",
+   "date_estimated": true
+  },
+  {
+   "id": "purplebook:769005:originator:2026-10-02",
+   "agency": "FDA",
+   "region": "US",
+   "published": "2026-11-24",
+   "title": "FDA Purple Book: new biologic approved on 2026-10-02 (351(a)) — Novabiol (synthetimab), Lumen Biosciences",
+   "url": "file://<repo>/tests/fixtures/purplebook/purplebook_2026_october.csv?bla=769005&product=001",
+   "topic": "approval",
+   "priority": "medium",
+   "score": 6,
+   "molecules": [],
+   "biosimilar": false,
+   "owner": "RA / BD",
+   "action": "Check competitor launch timing and label differences",
+   "date_estimated": true
+  },
+  {
+   "id": "fce87954256f59e3",
+   "agency": "FDA",
+   "region": "US",
+   "published": "2026-11-10",
+   "title": "Older synthetic notice outside the window",
+   "url": "",
+   "topic": "other",
+   "priority": "low",
+   "score": 4,
+   "molecules": [],
+   "biosimilar": false,
+   "owner": "RA",
+   "action": "FYI",
+   "date_estimated": false
+  },
+  {
+   "id": "ema-shortage:https://example.org/ema/shortages/oldshort:updated:2026-11-16",
+   "agency": "EMA",
+   "region": "EU",
+   "published": "2026-11-16",
+   "title": "EMA: shortage update on 2026-11-16 — Oldshort (synthetinib), status: resolved",
+   "url": "https://example.org/ema/shortages/oldshort",
+   "topic": "other",
+   "priority": "low",
+   "score": 4,
+   "molecules": [],
+   "biosimilar": false,
+   "owner": "RA",
+   "action": "FYI",
+   "date_estimated": false
+  },
+  {
+   "id": "https://example.org/syn/902",
+   "agency": "FDA",
+   "region": "US",
+   "published": "2026-11-18",
+   "title": "Agency annual report on review performance published",
+   "url": "https://example.org/syn/902",
+   "topic": "other",
+   "priority": "low",
+   "score": 4,
+   "molecules": [],
+   "biosimilar": false,
+   "owner": "RA",
+   "action": "FYI",
+   "date_estimated": false
+  },
+  {
+   "id": "purplebook:769006:001:R:2026-10",
+   "agency": "FDA",
+   "region": "US",
+   "published": "2026-11-24",
+   "title": "FDA Purple Book: product added to list — Synthetic antitoxin (equine), Contoso Biologics, Inc.",
+   "url": "file://<repo>/tests/fixtures/purplebook/purplebook_2026_october.csv?bla=769006&product=001",
+   "topic": "other",
+   "priority": "low",
+   "score": 4,
+   "molecules": [],
+   "biosimilar": false,
+   "owner": "RA",
+   "action": "FYI",
+   "date_estimated": true
+  }
+ ]
+}

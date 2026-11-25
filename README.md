@@ -6,6 +6,8 @@
 > **이 저장소의 모든 데이터는 합성(가짜) 데이터입니다.** 기관 코드(FDA, EMA, MFDS 등)는 라우팅 라벨로만 쓰였고,
 > 제목·제품 코드(`SYN-xxx`)·회사명·URL은 모두 지어낸 것입니다. 실제 공지가 아닙니다.
 
+> **처음이라면 [튜토리얼](docs/TUTORIAL.md)부터 보세요.** 실행 → 결과 읽기 → 설정 바꾸기 → 실제 피드 모드 체험까지 출력 예시와 함께 따라갈 수 있습니다.
+
 ## 하는 일
 
 ```
@@ -33,19 +35,41 @@ python -m radar.cli --since 2026-11-18 --date 2026-11-24 --out reports
 
 | 옵션 | 설명 |
 |---|---|
+| `--source synthetic\|live` | 기본 `synthetic`(합성 데이터). `live` 는 `config/sources.toml` 의 켜진 피드만 읽음 |
+| `--sources 경로` | `live` 일 때 피드 목록 파일 (기본 `config/sources.toml`) |
 | `--since YYYY-MM-DD` | 이 날짜 이후 게시분만 |
-| `--state seen.json` | 실행 간 중복 제거 (이미 보낸 공지 기억) |
+| `--state seen.json` | 실행 간 중복 제거 (이미 보낸 공지 기억). `live` 에서는 옆에 `seen.health.json`(피드 연속 0건 기록)도 씀 |
 | `--llm` | 한 줄 요약 추가 (`ANTHROPIC_API_KEY` 필요, 공개 공지 텍스트만 전송) |
 | `--post` | Slack 전송 (`SLACK_WEBHOOK_URL` 필요, 없으면 dry run) |
+
+`--source live` 는 기관 하나가 실패해도 나머지로 다이제스트를 만들고, 하단 "수집 상태" 에 실패 기관,
+연속 0건 피드, 건수가 평소와 크게 달라진 피드를 적습니다. 켜진 피드가 없거나 전부 실패하면 종료 코드 2 로 끝납니다.
+
+수집은 일시적 오류(연결 실패·시간 초과·HTTP 429/5xx)를 간격을 늘려 가며 다시 시도하고,
+`--state` 를 주면 지난번 응답의 ETag 로 조건부 요청을 보내 바뀐 것이 없는 피드는 본문을 다시 받지 않습니다.
+설정은 `config/sources.toml [settings]` 에 있습니다.
+
+## 운영 담당이 고치는 곳
+
+[`config/sources.toml`](config/sources.toml) — 실제 피드 목록(기관·지역·언어·URL·사용 여부)과 요청 제한 시간·간격·User-Agent·연속 0건 임계값.
+**각 기관의 이용 약관을 확인하기 전에는 URL 을 채우거나 `enabled` 를 켜지 않습니다.** 지금은 전부 꺼져 있습니다.
+
+RSS 외에 `type = "ema_medicines"` 항목으로 **EMA 의약품 데이터(JSON)** 에서 CHMP 의견·허가·신청 철회·거부·허가 종료 사건을,
+`type = "ema_dhpc"`·`"ema_shortages"` 로 EMA 안전성 서한(DHPC)·공급 부족을,
+`type = "purplebook"` 항목으로 **FDA Purple Book 월간 파일**을 읽을 수 있습니다. 파일 맨 위 "이번 달 바뀐 것" 구역에서
+바이오시밀러 신규 허가, 상호교체 지정, 신규 생물의약품을 공지로 만듭니다. 주소 틀은 `sources.toml` 주석에 있습니다.
 
 ## 팀이 직접 고치는 곳
 
 코드를 건드리지 않고 [`config/watchlist.toml`](config/watchlist.toml)만 수정합니다.
 
 - `molecules.portfolio` — 관심 성분 목록
+- `molecules.aliases` — 성분별 다른 이름(한글·일본어 성분명, 제품명). 제목에 하나라도 있으면 해당 성분으로 일치
 - `regions.weights` — 시장별 중요도
 - `topics` — 유형별 가중치, 담당 팀, 권장 조치 문구
 - `thresholds` — 높음/보통 기준 점수
+- `digest.low_items_max` — Markdown 다이제스트 "참고 (낮음)" 에 적을 최대 건수 (넘으면 "외 N건", HTML 에는 전체)
+- `dedupe.retention_days` — 이미 보낸 공지를 기억하는 기간(일, `--state` 사용 시)
 
 ## 합성 데이터 다시 만들기
 
@@ -68,23 +92,112 @@ python -m pytest -q
 ## 실제 운영으로 옮길 때
 
 - 각 기관 사이트의 이용 약관과 RSS/API 제공 여부를 먼저 확인
-- `RSSSource`는 RSS 2.0 최소 구현. 기관별로 HTML 파싱이 필요한 곳은 별도 Source 클래스 추가
+- `RSSSource`는 RSS 2.0·RSS 1.0·Atom 을 읽음. 기관별로 HTML 파싱이 필요한 곳은 별도 Source 클래스 추가
 - 사내 문서는 절대 `--llm` 경로로 보내지 않음 (공개 공지 텍스트만 대상)
-- `.github/workflows/daily.yml`은 평일 아침 실행 예시
+- 전환 계획 전체는 [`TODO.md`](TODO.md), 작업 중 내린 판단은 [`DECISIONS.md`](DECISIONS.md)
+
+## 분류기 정확도 재기
+
+실제 공지 제목에 RA 담당자가 유형을 붙인 CSV(`agency,region,title,expected_topic`)를
+저장소 밖 `eval/` 폴더(gitignore)에 두고 실행합니다. 결과는 화면에만 나오고 파일로 저장되지 않습니다.
+
+```bash
+python -m radar.evaluate --labels eval/labels.csv                # 유형별 맞힘·놓침·잘못 잡힘 표
+python -m radar.evaluate --labels eval/labels.csv --show-titles  # 틀린 제목까지 (화면 확인용)
+```
+
+형식 예시는 [`tests/fixtures/eval_labels_example.csv`](tests/fixtures/eval_labels_example.csv)(합성)입니다.
+실제 제목은 커밋하지 말고, 수치와 "빠진 표현 패턴" 만 기록합니다.
+
+## 매일 실행 (GitHub Actions)
+
+[`.github/workflows/daily.yml`](.github/workflows/daily.yml)이 평일 08:37 KST(23:37 UTC — 미국 동부 업무 마감·EMA 18:00 CET 갱신 이후)에 [`scripts/daily.sh`](scripts/daily.sh)를 실행합니다.
+최근 7일치를 보되, 이미 보낸 공지는 실행 사이에 유지되는 상태(`actions/cache`)로 걸러서 같은 공지를 매일 반복하지 않습니다.
+실행이 실패해도 다이제스트는 실행 요약(Summary)과 artifact 에 남습니다.
+
+운영 전환은 코드가 아니라 저장소 설정(Settings → Secrets and variables → Actions)으로 합니다.
+
+| 이름 | 종류 | 기본 | 의미 |
+|---|---|---|---|
+| `RADAR_SOURCE` | 변수 | `synthetic` | `live` 로 바꾸면 `config/sources.toml` 의 실제 피드 (0단계 후, 병행 운영부터) |
+| `RADAR_POST` | 변수 | 없음 | `true` 일 때만 Slack 발송 (병행 운영 후 전환을 결정했을 때) |
+| `SLACK_WEBHOOK_URL` | 시크릿 | — | Slack 발송 주소 |
+| `ANTHROPIC_API_KEY` | 시크릿 | — | 있으면 한 줄 요약(`--llm`). 없어도 정상 실행 |
+
+수동 실행(Actions → daily-digest → Run workflow)에서 고른 값은 저장소 변수보다 우선합니다.
+같은 방식으로 로컬에서도 실행할 수 있습니다.
+
+```bash
+RADAR_DRY_RUN=1 scripts/daily.sh       # 실행할 명령만 확인
+scripts/daily.sh                        # 합성 데이터, 상태는 .radar-state/
+```
+
+## 병행 운영과 전환 판단 (TODO 5단계)
+
+실제 운영으로 넘어가기 전 2주 동안, 실제 피드로 다이제스트를 만들되 Slack 으로는 보내지 않고
+RA 팀이 평소 방식으로 찾은 공지와 비교합니다. **전환 여부는 RA 팀이 결정합니다.** 도구는 건수와 기준 충족 여부만 보여 줍니다.
+
+1. **시작 조건**: 0단계(이용 약관·피드 URL 확인)를 마치고 `config/sources.toml` 에 URL 을 넣어 `enabled = true` 로 켭니다.
+2. **병행 운영 켜기**: 저장소 변수 `RADAR_SOURCE=live`, `RADAR_POST` 는 비워 둡니다. 매일 다이제스트가 실행 요약과 artifact 에만 남습니다.
+3. **매일**: RA 담당자 1~2명이 Actions 실행 요약의 다이제스트를 읽습니다. 같은 기간 RA 팀이 직접 찾은 중요 공지는 `eval/manual.csv` 에 적습니다.
+
+   | 열 | 필수 | 내용 |
+   |---|---|---|
+   | `agency`, `title` | ✅ | 기관 코드(FDA, EMA, MFDS …)와 공지 제목 |
+   | `url` | | 있으면 URL 로 먼저 대조 (가장 정확) |
+   | `published` | | 참고용 |
+   | `expected_priority` | | `high`(기본) 또는 `medium` |
+   | `expected_topic` | | 다이제스트에 없었을 때 유형별 집계에 사용 |
+
+4. **2주 뒤**: 실행 결과(artifact)를 한 폴더에 내려받습니다.
+
+   ```bash
+   mkdir -p shadow
+   for id in $(gh run list --workflow daily.yml --limit 10 --json databaseId --jq '.[].databaseId'); do
+     gh run download "$id" --name digest --dir "shadow/$id"
+   done
+   ```
+
+5. **점검**: 먼저 높음 항목을 확인하고, 필요하면 판정 파일 `eval/review.csv`(`url` 또는 `title`, `verdict` = `needed`|`not_needed`)를 만든 뒤 다시 실행합니다.
+
+   ```bash
+   python -m radar.shadow --reports shadow --manual eval/manual.csv --show-titles   # 화면 확인용
+   python -m radar.shadow --reports shadow --manual eval/manual.csv --review eval/review.csv
+   ```
+
+   놓친 공지(없음·낮음), 높음이어야 했는데 높음이 아닌 건수, 헛된 높음, 하루 분량, 수집 실패,
+   그리고 `watchlist.toml [cutover]` 기준별 충족 여부가 나옵니다. 기준값은 RA 팀이 미리 합의해 고칩니다.
+6. **전환**: RA 팀이 결정하면 `RADAR_POST=true` 로 바꿉니다.
+7. **전환 후 한 달**: 주 1회 지난 1주치로 4~5번을 반복해 놓친 공지를 점검합니다.
+
+`shadow/`, `eval/` 은 gitignore 되어 있습니다. 실제 공지 제목·내려받은 다이제스트는 커밋하지 않습니다.
+형식 예시는 [`tests/fixtures/shadow/`](tests/fixtures/shadow/)(합성)에 있습니다.
 
 ## 구조
 
 ```
 radar/
   models.py      공지 데이터 구조
-  sources.py     FixtureSource(데모), RSSSource(운영 예시)
+  sources.py     FixtureSource(데모), RSSSource(다운로드), sources.toml 로드, 기관별 실패 격리 수집
+  fetch.py       HTTP 다운로드: 일시적 오류 재시도, 조건부 요청(ETag/Last-Modified)
+  feedparse.py   RSS 2.0/1.0·Atom 파싱, 날짜(KST)·인코딩·HTML 정규화. 네트워크 없음
+  purplebook.py  FDA Purple Book 월간 파일(바이오시밀러·상호교체 변경) 수집
+  ema.py         EMA 공개 데이터 JSON 수집: 의약품(의견·허가·철회 사건), DHPC, 공급 부족
   classify.py    유형·성분 탐지, 점수, 담당/조치 매핑
-  dedupe.py      지문(fingerprint) 기반 중복 제거
+  dedupe.py      id 키·제목+게시일 키 기반 중복 제거, seen.json 보존기간 정리
+  health.py      피드 연속 0건·건수 급변(조용한 고장) 감지
   summarize.py   선택적 LLM 한 줄 요약
+  evaluate.py    RA 라벨 CSV 로 분류기 정확도 측정 (결과는 화면에만)
+  shadow.py      병행 운영 점검: 다이제스트(items_*.json)와 RA 목록 대조 (결과는 화면에만)
   digest.py      Markdown / HTML / Slack 렌더링
   cli.py         실행 진입점
-config/watchlist.toml
+config/watchlist.toml   RA 팀 조정 항목
+config/sources.toml     실제 피드 목록 (운영 담당)
 data/synthetic/feeds/
 scripts/make_synthetic_feeds.py
+scripts/daily.sh        매일 실행 스크립트 (워크플로·로컬 공용)
+scripts/tutorial_demo.py  튜토리얼 5장 데모 (합성 피드로 실제 피드 모드 체험)
+docs/TUTORIAL.md        튜토리얼, docs/tutorial_output/ 은 데모 출력
 tests/
+  fixtures/feeds/   파서 테스트용 합성 RSS/Atom XML
 ```

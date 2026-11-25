@@ -1,18 +1,36 @@
 """Feed sources.
 
 FixtureSource reads the synthetic JSON files in data/synthetic/feeds.
-RSSSource shows how a real feed would plug in; it is not used by the demo
+RSSSource shows how a real feed would plug in (parsing lives in feedparse.py); it is not used by the demo
 and each agency's terms of use should be checked before enabling it.
 """
 from __future__ import annotations
 
 import json
+import re
+import time
+import tomllib
+import urllib.error
 import urllib.request
 import xml.etree.ElementTree as ET
+from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Iterable, Protocol
+from typing import Callable, Iterable, Protocol
+from urllib.parse import urlsplit
 
+from .feedparse import parse_feed
+from .fetch import RetryPolicy, ValidatorCache, download
 from .models import Announcement
+from .ema import EmaJsonSource
+from .purplebook import PurpleBookSource
+
+DEFAULT_USER_AGENT = "biosim-reg-radar/0.1"
+SOURCE_KEYS = ("agency", "region", "language", "url", "enabled")
+SOURCE_TYPES = ("rss", "purplebook", "ema_medicines", "ema_dhpc", "ema_shortages")  # type 을 생략하면 rss
+# file 은 테스트(로컬 fixture)용. 운영 설정에는 http(s) 만 쓴다.
+ALLOWED_SCHEMES = {"http", "https", "file"}
+# 기관 하나의 실패로 간주해 기록하고 다음 기관으로 넘어가는 예외. 그 밖의 예외(코드 버그)는 그대로 올린다.
+FETCH_ERRORS = (urllib.error.URLError, TimeoutError, OSError, ET.ParseError, UnicodeDecodeError, LookupError, ValueError)
 
 
 class Source(Protocol):
@@ -32,27 +50,162 @@ class FixtureSource:
 
 
 class RSSSource:
-    """Minimal RSS 2.0 reader (stdlib only)."""
+    """RSS 2.0 / RSS 1.0 / Atom 피드 수집 (표준 라이브러리만). 파싱은 feedparse 가 맡는다.
 
-    def __init__(self, agency: str, region: str, url: str, language: str = "en"):
+    데모와 테스트의 기본 경로에서는 쓰지 않는다. 테스트는 file:// URL 로만 돌린다.
+    """
+
+    kind = "rss"
+
+    def __init__(self, agency: str, region: str, url: str, language: str = "en",
+                 timeout: float = 20, user_agent: str = DEFAULT_USER_AGENT,
+                 policy: RetryPolicy | None = None, cache: ValidatorCache | None = None,
+                 sleep: Callable[[float], None] = time.sleep, opener: Callable = urllib.request.urlopen):
         self.agency, self.region, self.url, self.language = agency, region, url, language
+        self.timeout, self.user_agent = timeout, user_agent
+        self.policy, self.cache = policy or RetryPolicy(), cache or ValidatorCache(None)
+        self.sleep, self.opener = sleep, opener
+        self.last_status = ""  # 마지막 fetch 결과: "ok" | "not_modified"
 
-    def fetch(self) -> list[Announcement]:
-        with urllib.request.urlopen(self.url, timeout=20) as r:  # noqa: S310
-            root = ET.fromstring(r.read())
-        items = []
-        for i, it in enumerate(root.iter("item")):
-            link = (it.findtext("link") or "").strip()
-            items.append(
-                Announcement(
-                    id=link or f"{self.agency}-{i}",
-                    agency=self.agency,
-                    region=self.region,
-                    published=(it.findtext("pubDate") or "")[:16],
-                    title=(it.findtext("title") or "").strip(),
-                    summary=(it.findtext("description") or "").strip()[:500],
-                    url=link,
-                    language=self.language,
-                )
-            )
+    def request(self) -> urllib.request.Request:
+        return urllib.request.Request(self.url, headers={"User-Agent": self.user_agent})
+
+    def fetch(self, fetched_on: str | None = None) -> list[Announcement]:
+        """피드를 받아 파싱한다. 지난번 이후 바뀐 것이 없으면(304) 빈 목록, last_status="not_modified"."""
+        resp = download(self.url, timeout=self.timeout, user_agent=self.user_agent,
+                        validators=self.cache.get(self.url), policy=self.policy,
+                        sleep=self.sleep, opener=self.opener)
+        self.last_status = resp.status
+        if resp.status == "not_modified":
+            return []
+        items = parse_feed(resp.body, self.agency, self.region, self.language,
+                           fetched_on=fetched_on, charset_hint=resp.charset)
+        self.cache.remember(self.url, resp)  # 파싱까지 성공했을 때만 기억한다
         return items
+
+
+# ---------- 실제 피드 설정 (config/sources.toml) ----------
+
+@dataclass
+class LiveSettings:
+    timeout_seconds: float = 20
+    delay_seconds: float = 2
+    user_agent: str = DEFAULT_USER_AGENT
+    stale_after_runs: int = 3
+    retries: int = 2
+    backoff_seconds: float = 5
+    retry_after_max_seconds: float = 60
+    volume_change_factor: float = 5
+    volume_min_history: int = 5
+    data_lookback_days: int = 14
+
+    def policy(self) -> RetryPolicy:
+        return RetryPolicy(self.retries, self.backoff_seconds, self.retry_after_max_seconds)
+
+
+def _check_source(i: int, s: dict) -> None:
+    """설정 한 줄을 검사한다. 잘못되면 몇 번째 [[sources]] 인지 알려 주는 ValueError."""
+    missing = [k for k in SOURCE_KEYS if k not in s]
+    if missing:
+        raise ValueError(f"sources.toml [[sources]] #{i + 1}: missing {missing}")
+    if s.get("type", "rss") not in SOURCE_TYPES:
+        raise ValueError(f"sources.toml [[sources]] #{i + 1}: type must be one of {SOURCE_TYPES}")
+    if s.get("enabled") and urlsplit(s["url"]).scheme not in ALLOWED_SCHEMES:
+        raise ValueError(f"sources.toml [[sources]] #{i + 1} ({s['agency']}): enabled but url is empty or not http(s)/file")
+    if s.get("type") == "purplebook" and s.get("enabled") and not {"{year}", "{month}"} <= set(re.findall(r"\{\w+\}", s["url"])):
+        raise ValueError(f"sources.toml [[sources]] #{i + 1}: purplebook url must contain {{year}} and {{month}}")
+    for pat in s.get("skip_title_patterns", []):
+        try:
+            re.compile(pat)
+        except re.error as e:
+            raise ValueError(f"sources.toml [[sources]] #{i + 1}: bad skip_title_patterns {pat!r}: {e}") from e
+
+
+def load_sources(path: str | Path, cache: ValidatorCache | None = None) -> tuple[LiveSettings, list[RSSSource]]:
+    """sources.toml 을 읽어 설정과 **켜진** 피드만 돌려준다. cache 는 조건부 요청용 ETag 저장소."""
+    with open(path, "rb") as f:
+        cfg = tomllib.load(f)
+    settings = LiveSettings(**cfg.get("settings", {}))
+    entries = cfg.get("sources", [])
+    for i, s in enumerate(entries):
+        _check_source(i, s)
+    return settings, [_build(s, settings, cache) for s in entries if s["enabled"]]
+
+
+def _build(s: dict, settings: LiveSettings, cache: ValidatorCache | None):
+    src = _build_source(s, settings, cache)
+    src.skip_patterns = [re.compile(p, re.I) for p in s.get("skip_title_patterns", [])]
+    return src
+
+
+def _build_source(s: dict, settings: LiveSettings, cache: ValidatorCache | None):
+    common = dict(timeout=settings.timeout_seconds, user_agent=settings.user_agent, policy=settings.policy(), cache=cache)
+    if s.get("type") == "purplebook":
+        return PurpleBookSource(s["url"], **common)
+    if s.get("type", "").startswith("ema_"):
+        return EmaJsonSource(s["url"], lookback_days=settings.data_lookback_days, kind=s["type"], **common)
+    return RSSSource(s["agency"], s["region"], s["url"], s["language"], **common)
+
+
+# ---------- 수집 (기관 단위 실패 격리) ----------
+
+@dataclass
+class Collected:
+    items: list[Announcement] = field(default_factory=list)
+    counts: dict[str, int] = field(default_factory=dict)      # 기관별 피드 원본 건수 (성공한 피드만)
+    failures: dict[str, str] = field(default_factory=dict)    # 기관별 실패 사유
+    unchanged: set[str] = field(default_factory=set)          # 지난번 이후 바뀐 것이 없는(304) 기관
+    skipped: dict[str, int] = field(default_factory=dict)     # 기관별 skip_title_patterns 로 뺀 건수
+    feeds: list[dict] = field(default_factory=list)           # 피드별 결과 (운영자가 "무엇을 어떻게 읽었나" 볼 수 있게)
+
+    @property
+    def all_failed(self) -> bool:
+        return not self.counts and not self.unchanged and bool(self.failures)
+
+
+def _reason(e: Exception) -> str:
+    """다이제스트에 적을 짧은 실패 사유. 사실만 적는다."""
+    if isinstance(e, TimeoutError) or "timed out" in str(e):
+        return "timeout"
+    if isinstance(e, urllib.error.HTTPError):
+        return f"HTTP {e.code}"
+    return f"{type(e).__name__}: {e}"[:120]
+
+
+def collect(sources: list[RSSSource], delay_seconds: float, fetched_on: str,
+            sleep: Callable[[float], None] = time.sleep) -> Collected:
+    """피드를 차례로 읽는다. 한 피드가 실패해도 나머지는 계속 읽고, 실패 사유를 기록한다."""
+    out = Collected()
+    for i, src in enumerate(sources):
+        if i:
+            sleep(delay_seconds)
+        try:
+            got = src.fetch(fetched_on=fetched_on)
+        except FETCH_ERRORS as e:
+            prev = out.failures.get(src.agency)
+            out.failures[src.agency] = f"{prev}; {_reason(e)}" if prev else _reason(e)
+            out.feeds.append(_feed_row(src, "failed", error=_reason(e)))
+            continue
+        if src.last_status == "not_modified":
+            # 304 는 "0건" 이 아니라 "그대로" 다. 연속 0건 감지·건수 급변 계산에 넣지 않는다.
+            out.unchanged.add(src.agency)
+            out.feeds.append(_feed_row(src, "unchanged"))
+            continue
+        out.counts[src.agency] = out.counts.get(src.agency, 0) + len(got)  # 원본 건수 (고장 감지용)
+        kept = skip_titles(got, getattr(src, "skip_patterns", []))
+        if len(kept) < len(got):
+            out.skipped[src.agency] = out.skipped.get(src.agency, 0) + len(got) - len(kept)
+        out.feeds.append(_feed_row(src, "ok", items=len(got), skipped=len(got) - len(kept)))
+        out.items.extend(kept)
+    return out
+
+
+def _feed_row(src, status: str, items: int = 0, skipped: int = 0, error: str = "") -> dict:
+    """피드 한 개의 수집 결과. status: ok | unchanged(304) | failed."""
+    return {"agency": src.agency, "kind": src.kind, "url": src.url,
+            "status": status, "items": items, "skipped": skipped, "error": error}
+
+
+def skip_titles(items: list[Announcement], patterns: list[re.Pattern]) -> list[Announcement]:
+    """sources.toml 의 skip_title_patterns 에 맞는 제목을 뺀다. 뺀 건수는 다이제스트 "수집 상태" 에 표시된다."""
+    return [a for a in items if not any(p.search(a.title) for p in patterns)]

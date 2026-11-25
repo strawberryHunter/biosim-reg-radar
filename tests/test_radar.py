@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from radar.classify import classify, detect_topic, load_watchlist
+from radar.classify import classify, detect_molecules, detect_topic, load_watchlist
 from radar.cli import run
 from radar.dedupe import SeenStore
 from radar.models import Announcement
@@ -28,9 +28,130 @@ def ann(title, region="US", summary=""):
     ("Warning letter issued to drug substance manufacturer", "inspection"),
     ("바이오시밀러 약가 산정 결과 고시", "pricing"),
     ("민원 처리 안내서 개정 안내", "other"),
+    # 초안: MFDS 행정예고·입법예고, 영문 concept paper·의견 요청
+    ("동등생물의약품 평가 가이드라인 개정 행정예고", "guidance_draft"),
+    ("의약품 품목허가·신고·심사 규정 일부개정고시안 행정예고", "guidance_draft"),
+    ("약사법 시행규칙 일부개정령안 입법예고", "guidance_draft"),
+    ("Concept paper on the revision of the biosimilar quality guideline", "guidance_draft"),
+    ("Request for comments: removing comparative efficacy study requirement for biosimilars", "guidance_draft"),
+    ("Prescribing information format guidance for industry - draft", "guidance_draft"),
+    # 최종: 제목에 final 이 없는 형식, 한글 제정·민원인 안내서·일부개정고시
+    ("Guidance for Industry: Clinical immunogenicity considerations for biosimilar products", "guidance_final"),
+    ("Guideline on similar biological medicinal products containing monoclonal antibodies adopted", "guidance_final"),
+    ("동등생물의약품 평가 가이드라인 제정", "guidance_final"),
+    ("바이오시밀러 품질평가 민원인 안내서 개정", "guidance_final"),
+    ("의약품 품목허가·신고·심사 규정 일부개정고시", "guidance_final"),
+    # 최종 가이던스는 safety 보다 먼저 (규칙 순서)
+    ("Final guidance: clinical safety and efficacy considerations for biosimilars", "guidance_final"),
+    ("Revised guideline on safety and efficacy follow-up of biosimilars", "guidance_final"),
+    ("Final guidance on labeling for biosimilar products", "guidance_final"),
+    # 안전성 표현
+    ("Boxed warning added to tocilizumab products", "safety"),
+    ("PRAC recommends new warnings for denosumab-containing products", "safety"),
+    ("DHPC: risk of hypocalcaemia with denosumab", "safety"),
+    ("REMS modification for omalizumab products", "safety"),
+    ("트라스투주맙 제제 사용상의 주의사항 변경", "safety"),
+    ("인플릭시맙 제제 판매중지 및 사용중지 조치", "safety"),
+    # 허가: EU 의견, 부정적 결정, 적응증 추가, 한글 표현
+    ("CHMP positive opinion recommending marketing authorisation for adalimumab biosimilar SYN-11", "approval"),
+    ("CHMP negative opinion on ustekinumab biosimilar SYN-13", "approval"),
+    ("Complete response letter issued for aflibercept biosimilar SYN-14", "approval"),
+    ("Withdrawal of application for marketing authorisation: rituximab biosimilar SYN-15", "approval"),
+    ("FDA approves labeling update adding new indication for trastuzumab biosimilar SYN-21", "approval"),
+    ("아달리무맙 동등생물의약품 허가", "approval"),
+    ("리툭시맙 바이오시밀러 품목허가 취소", "approval"),
+    # 약가 표현
+    ("아달리무맙 바이오시밀러 요양급여 대상 등재", "pricing"),
+    ("건강보험 약제 상한금액표 개정 고시", "pricing"),
+    ("PBAC outcome: bevacizumab biosimilar recommended for PBS", "pricing"),
+    ("Health technology assessment outcome for ustekinumab biosimilars", "pricing"),
+    # 실사
+    ("바이오의약품 제조업자 행정처분(제조업무정지) 공개", "inspection"),
+    ("Recall of GMP certificate for Contoso Biologics site", "inspection"),
+    # 과잉 매칭 방지: approved·listing·GMP 가 들어가도 해당 유형이 아님
+    ("IND approved for phase 3 comparative study of SYN-22", "other"),
+    ("Fee schedule approved for fiscal year", "other"),
+    ("임상시험계획 허가 승인 (SYN-24 비교임상)", "other"),
+    ("Product listing requirements updated for drug establishments", "other"),
+    ("Price of GMP-grade reagents", "pricing"),
+    # 일본어 (PMDA 일본어 피드). 모두 지어낸 제목
+    ("バイオ後続品の品質・安全性・有効性確保のための指針（案）に関する意見募集", "guidance_draft"),
+    ("バイオシミラーの臨床試験に関するガイドライン改正案についてのパブリックコメント", "guidance_draft"),
+    ("医薬品製造販売承認申請に関する通知の一部改正（案）への意見の募集について", "guidance_draft"),
+    ("指針（案）説明資料の公表", "guidance_draft"),
+    ("バイオ後続品への切替えに関する考え方について", "interchangeability"),
+    ("バイオ後続品の品質・安全性・有効性確保のための指針の改正について", "guidance_final"),
+    ("免疫原性評価に関するガイドラインの制定について", "guidance_final"),
+    ("バイオ後続品に関する質疑応答集（Q&A）の発出について", "guidance_final"),
+    ("医薬品製造販売承認申請に関する通知の一部改正について", "guidance_final"),
+    ("承認申請書の記載方法に関する手引き", "guidance_final"),
+    ("トシリズマブ製剤の使用上の注意の改訂について", "safety"),
+    ("デノスマブ製剤の添付文書改訂のお知らせ", "safety"),
+    ("インフリキシマブ製剤 自主回収（クラスII）のお知らせ", "safety"),
+    ("安全性速報（ブルーレター）の発出について", "safety"),
+    ("オマリズマブ製剤の出荷停止について", "safety"),
+    ("アダリムマブ後続3の製造販売承認について", "approval"),
+    ("ウステキヌマブBSの承認取得", "approval"),
+    ("トラスツズマブ後続2 効能追加の承認について", "approval"),
+    ("薬事審議会 医薬品第二部会 審議結果（ベバシズマブ後続4）", "approval"),
+    ("製造販売承認の取消しについて（リツキシマブ後続1）", "approval"),
+    ("トラスツズマブ後続2 承認申請の取下げ", "approval"),
+    ("GMP適合性調査の結果について", "inspection"),
+    ("医薬品製造業者に対する業務停止命令（行政処分）", "inspection"),
+    ("海外製造所に対する実地調査の実施について", "inspection"),
+    ("アフリベルセプトBSの薬価収載について", "pricing"),
+    ("費用対効果評価の結果について（ウステキヌマブ）", "pricing"),
+    ("薬価基準の一部改正について", "pricing"),
+    ("バイオ後続品の保険適用について", "pricing"),
+    # 일본어 과잉 매칭 방지: 안내(案内)·시스템 전환·수거함·세미나·절차 안내·치험·수수료
+    ("医薬品の承認審査に関する業務の案内", "other"),
+    ("システム切替に伴うサービス停止のお知らせ", "other"),
+    ("使用済み医薬品の回収ボックス設置について", "other"),
+    ("医療機器の安全性に関するセミナー開催", "other"),
+    ("ガイドライン説明会の開催について", "other"),
+    ("治験計画届出の手続きについて", "other"),
+    ("審査手数料の改定について", "other"),
+    ("年末年始の業務について", "other"),
 ])
 def test_topic_rules(title, topic):
     assert detect_topic(title) == topic
+
+
+@pytest.mark.parametrize("title,expected", [
+    ("Follow-on biologic of adalimumab approved", True),
+    ("Biocomparable trastuzumab listed", True),
+    ("Guideline on similar biological medicinal products", True),
+    ("Subsequent entry biologic notice", True),
+    ("アダリムマブ後続5の承認について", True),
+    ("ウステキヌマブBSの承認取得", True),
+    ("バイオ後続品の保険適用について", True),
+    # 넓은 표현은 바이오시밀러로 보지 않는다
+    ("後続の手続きについて", False),
+    ("BS EN ISO standard update", False),
+    ("Monthly jobs report", False),
+])
+def test_biosimilar_synonyms(title, expected):
+    assert classify(ann(title), WL).biosimilar is expected
+
+
+def test_japanese_molecule_alias_raises_priority():
+    """PMDA 일본어 공지의 가타카나 성분명도 포트폴리오 일치로 본다."""
+    a = classify(ann("トシリズマブ製剤の使用上の注意の改訂について", region="JP"), WL)
+    assert a.molecules == ["tocilizumab"]
+    assert (a.topic, a.priority) == ("safety", "high")  # safety 5 + JP 2 + 성분 3 = 10
+
+
+def test_molecule_aliases_from_watchlist():
+    """watchlist 의 한글 별칭이 맞으면 영문 INN 으로 일치 처리한다."""
+    a = classify(ann("트라스투주맙 제제 사용상의 주의사항 변경", region="KR"), WL)
+    assert a.molecules == ["trastuzumab"]
+    assert a.topic == "safety"
+    assert a.priority == "high"  # safety 5 + KR 2 + 성분 3 = 10
+
+
+def test_detect_molecules_without_aliases_is_unchanged():
+    assert detect_molecules("아달리무맙 허가", ["adalimumab"]) == []
+    assert detect_molecules("adalimumab approved", ["adalimumab"]) == ["adalimumab"]
 
 
 def test_portfolio_molecule_raises_priority():

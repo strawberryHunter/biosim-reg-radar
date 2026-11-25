@@ -4,3 +4,8 @@ __pycache__/
 reports/
 seen.json
 .env
+*.health.json
+.radar-state/
+eval/
+shadow/
+*.http.json

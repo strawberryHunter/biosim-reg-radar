@@ -1,0 +1,12 @@
+<!-- 합성 테스트 데이터. 실제 기관 공지가 아님. -->
+<rss version="2.0">
+  <channel>
+    <title>합성 공지 피드</title>
+    <item>
+      <title>트라스투주맙 제제 허가사항 변경 지시 (합성 SYN-401)</title>
+      <link>https://example.org/syn/401</link>
+      <pubDate>Tue, 24 Nov 2026 10:00:00 +0900</pubDate>
+      <description>[SYNTHETIC] 가상의 안전성 공지입니다.</description>
+    </item>
+  </channel>
+</rss>

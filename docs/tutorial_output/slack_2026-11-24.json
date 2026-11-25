@@ -1,0 +1,68 @@
+{
+  "text": "*규제 동향 2026-11-24* — 신규 24건, 높음 14건\n수집 실패: PMDA (ParseError: no element found: line 4, column 0)",
+  "blocks": [
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "*규제 동향 2026-11-24* — 신규 24건, 높음 14건\n수집 실패: PMDA (ParseError: no element found: line 4, column 0)"
+      }
+    },
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "• *FDA* <file://<repo>/tests/fixtures/purplebook/purplebook_2026_october.csv?bla=769002&product=001|FDA Purple Book: interchangeable designation on 2026-10-14 — Denosyn (denosumab-synb), reference Refbone (denosumab), Northwind Bio>\n  담당 RA / BD · Review impact on substitution strategy"
+      }
+    },
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "• *FDA* <file://<repo>/tests/fixtures/purplebook/purplebook_2026_october.csv?bla=769003&product=001|FDA Purple Book: interchangeable designation on 2026-10-09 — Aflisyn (aflibercept-sync), reference Refeye (aflibercept), Fabrikam Pharma>\n  담당 RA / BD · Review impact on substitution strategy"
+      }
+    },
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "• *EMA* <https://example.org/ema/medicines/synmira|EMA: CHMP positive opinion on 2026-11-12 — Synmira (adalimumab), biosimilar, Contoso Biologics>\n  담당 RA / BD · Check competitor launch timing and label differences"
+      }
+    },
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "• *EMA* <https://example.org/ema/medicines/pullback|EMA: withdrawal of application for marketing authorisation on 2026-11-16 — Pullback (trastuzumab), biosimilar, Tailspin Therapeutics>\n  담당 RA / BD · Check competitor launch timing and label differences"
+      }
+    },
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "• *EMA* <https://example.org/ema/medicines/denosyn|EMA: marketing authorisation granted on 2026-11-17 — Denosyn (denosumab), biosimilar, Northwind Bio>\n  담당 RA / BD · Check competitor launch timing and label differences"
+      }
+    },
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "• *EMA* <https://example.org/ema/dhpc/tocisyn|EMA DHPC on 2026-11-18 (medication error; quality defect) — Tocisyn (tocilizumab)>\n  담당 PV / RA · Check whether class labeling change applies to our products"
+      }
+    },
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "• *EMA* <https://example.org/ema/medicines/rejectimab|EMA: refusal of marketing authorisation on 2026-11-20 — Rejectimab (rituximab), biosimilar, Fabrikam Pharma>\n  담당 RA / BD · Check competitor launch timing and label differences"
+      }
+    },
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "• *EMA* <https://example.org/ema/dhpc/infsyn|EMA DHPC on 2026-11-21 (safety signal), outcome: variation — Infsyn (infliximab)>\n  담당 PV / RA · Check whether class labeling change applies to our products"
+      }
+    }
+  ]
+}

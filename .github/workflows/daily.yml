@@ -1,25 +1,89 @@
 name: daily-digest
 
+# 운영 전환은 이 파일이 아니라 저장소 설정(Settings → Secrets and variables → Actions)으로 한다.
+#   변수 RADAR_SOURCE : synthetic(기본) | live   — live 는 0단계(약관·URL 확인) 후, 5단계 병행 운영부터
+#   변수 RADAR_POST   : true 일 때만 Slack 발송  — 5단계 병행 운영이 끝나고 전환을 결정한 뒤
+#   시크릿 SLACK_WEBHOOK_URL : Slack 발송용
+#   시크릿 ANTHROPIC_API_KEY : 있으면 한 줄 요약(--llm). 없어도 정상 실행
+# 수동 실행(workflow_dispatch)의 입력은 저장소 변수보다 우선한다.
+
 on:
   schedule:
-    - cron: "37 22 * * 0-4"   # 07:37 KST, Mon-Fri
+    # 미국·유럽 기관의 그날 공지가 다 올라온 뒤에 돈다.
+    # 23:37 UTC = 미국 동부 18:37(겨울)·19:37(여름) 업무 마감 후, EMA JSON 18:00 CET 갱신 후 = 08:37 KST (월~금)
+    - cron: "37 23 * * 0-4"
   workflow_dispatch:
+    inputs:
+      source:
+        description: "Feed source (default = repository variable RADAR_SOURCE, else synthetic)"
+        type: choice
+        options: [default, synthetic, live]
+        default: default
+      post:
+        description: "Post to Slack (default = repository variable RADAR_POST)"
+        type: choice
+        options: [default, "true", "false"]
+        default: default
+
+permissions:
+  contents: read
+
+# 상태 캐시를 두 실행이 동시에 고치지 않게 한 번에 하나만 돈다.
+concurrency:
+  group: daily-digest
+  cancel-in-progress: false
 
 jobs:
   digest:
     runs-on: ubuntu-latest
+    env:
+      RADAR_SOURCE: ${{ (inputs.source != 'default' && inputs.source) || vars.RADAR_SOURCE || 'synthetic' }}
+      RADAR_POST: ${{ (inputs.post != 'default' && inputs.post) || vars.RADAR_POST || '' }}
+      RADAR_STATE_DIR: .radar-state
+      RADAR_OUT: reports
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+
       - name: Test
         run: pip install pytest && python -m pytest -q
-      - name: Build digest (synthetic feeds)
-        run: python -m radar.cli --since "$(date -u -d '7 days ago' +%F)" --out reports
+
+      # 이미 보낸 공지(seen-<모드>.json)와 피드 연속 0건 기록을 실행 사이에 유지한다.
+      # 캐시가 사라지면 그날은 최근 공지가 다시 "신규" 로 나온다 (누락은 생기지 않음).
+      # 합성·실제 모드의 상태가 섞이지 않게 키에 모드를 넣는다.
+      - name: Restore state
+        uses: actions/cache/restore@v4
+        with:
+          path: .radar-state
+          key: radar-state-${{ env.RADAR_SOURCE }}-${{ github.run_id }}
+          restore-keys: radar-state-${{ env.RADAR_SOURCE }}-
+
+      - name: Build digest
+        id: run
+        run: scripts/daily.sh
         env:
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+
+      - name: Save state
+        if: always() && steps.run.outcome == 'success'
+        uses: actions/cache/save@v4
+        with:
+          path: .radar-state
+          key: radar-state-${{ env.RADAR_SOURCE }}-${{ github.run_id }}
+
+      # 실행이 실패해도(예: 모든 피드 수집 실패, 종료 코드 2) 다이제스트와 실패 내역을 남긴다.
+      - name: Show digest in run summary
+        if: always()
+        run: |
+          shopt -s nullglob
+          for f in reports/digest_*.md; do cat "$f" >> "$GITHUB_STEP_SUMMARY"; done
+
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: digest
           path: reports/
+          if-no-files-found: ignore

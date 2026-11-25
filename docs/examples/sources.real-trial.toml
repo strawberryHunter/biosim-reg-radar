@@ -1,0 +1,158 @@
+# 실제 기관 피드로 "한 번 돌려 보기" 용 예시 설정 (수동 실행 전용).
+#
+#   python -m radar.cli --source live --sources docs/examples/sources.real-trial.toml \
+#       --since 2026-11-18 --state reports/trial/seen.json --out reports/trial
+#
+# - 기본 실행·매일 워크플로는 이 파일을 읽지 않는다. 운영용 목록은 config/sources.toml (전부 꺼짐).
+# - 결과(reports/)에는 실제 공지 제목이 들어가므로 커밋하지 않는다 (.gitignore).
+# - 2026-11 조사 기준 주소. 기관이 주소를 바꾸면 "수집 실패"·"피드 0건" 으로 드러난다.
+# - 넣지 않은 기관:
+#     PMDA — 사이트 정책이 자동 다운로드를 금지 ("Automated crawling or download applications are also not permitted.")
+#     TGA  — 조사 시점에 공식 피드 목록 페이지가 응답하지 않아 주소 미확인
+# - Health Canada 약관은 "상업적 재배포" 를 금지한다. 사내에서 읽어 보는 시험은 해당하지 않는다고 보고 넣었지만,
+#   운영 전환 전에는 법무 확인이 필요하다 (TODO.md 0단계).
+# - 매일 돌리는 운영으로 쓰려면 TODO.md 0단계(약관 확인)를 먼저 마치고 config/sources.toml 에 옮긴다.
+
+[settings]
+timeout_seconds = 30
+delay_seconds = 2           # 피드 사이 간격 (기관 서버 부담 최소화)
+user_agent = "biosim-reg-radar/0.1"
+retries = 2
+data_lookback_days = 14
+
+# 피드별로 skip_title_patterns(정규식, 대소문자 무시)를 두면 그 제목은 다이제스트에서 뺀다 (건수는 표시).
+#
+# ---------- FDA (미국) — 콘텐츠 저작권 없음 ----------
+[[sources]]
+agency = "FDA"
+region = "US"
+language = "en"
+url = "https://www.fda.gov/about-fda/contact-fda/stay-informed/rss-feeds/drugs/rss.xml"
+enabled = true
+# 이 피드는 공지가 아니라 "사이트 갱신 알림" 이라, 목록·안내 페이지가 고쳐질 때마다 새 날짜로 다시 올라온다.
+# (2026-11-25 실제 실행에서 확인: 연도별 승인 목록·"What's New" 안내 페이지 등)
+# 그런 제목만 뺀다. 뺀 건수는 다이제스트 "수집 상태" 에 "제목 필터로 제외" 로 남는다.
+skip_title_patterns = [
+  '^\d{4} First Generic Drug Approvals$',
+  '^Novel Drug Approvals for \d{4}$',
+  '^Rare Disease Drug Approvals$',
+  '^Notable Approvals',
+  'Approval Notifications$',
+  '^What.s New',                      # 곧은·굽은 따옴표 모두
+  'Guidance Documents$',
+  '^Newly Added Guidance Documents',
+  'Data Files$',
+  '^Registered Outsourcing Facilities$',
+  'Facilities, Sites and Organization Lists$',
+  'Fellowship Program$',
+]
+
+[[sources]]
+agency = "FDA"
+region = "US"
+language = "en"
+url = "https://www.fda.gov/about-fda/contact-fda/stay-informed/rss-feeds/biologics/rss.xml"
+enabled = true
+# 이 피드도 사이트 갱신 알림이 섞인다 (안내·목록 페이지). 2026-11-25 실제 실행에서 본 제목만 뺀다.
+skip_title_patterns = [
+  '^What.s New for Biologics$',
+  '^Biologics PREA Reviews and Labeling Changes$',
+  'Guidances$',
+  'Guidance Documents$',
+  'Procedures \(SOPPs\)$',
+  '^CBER Rare Disease Program$',
+  '^CBER-Regulated Products with Supporting Documents$',
+  '^Vaccines Licensed for Use in the United States$',
+  '^Roster of ',
+]
+
+[[sources]]
+agency = "FDA"
+region = "US"
+language = "en"
+url = "https://www.fda.gov/about-fda/contact-fda/stay-informed/rss-feeds/medwatch/rss.xml"
+enabled = true
+
+[[sources]]
+type = "purplebook"
+agency = "FDA"
+region = "US"
+language = "en"
+url = "https://www.accessdata.fda.gov/drugsatfda_docs/PurpleBook/{year}/purplebook-search-{month}-data-download.csv"
+enabled = true
+
+# ---------- EMA (EU) — 출처 표시 조건으로 상업적 이용 허용, JSON 은 자동 이용 대상 ----------
+[[sources]]
+agency = "EMA"
+region = "EU"
+language = "en"
+url = "https://www.ema.europa.eu/en/news.xml"
+enabled = true
+
+[[sources]]
+agency = "EMA"
+region = "EU"
+language = "en"
+url = "https://www.ema.europa.eu/en/public-consultations.xml"
+enabled = true
+
+[[sources]]
+agency = "EMA"
+region = "EU"
+language = "en"
+url = "https://www.ema.europa.eu/en/scientific-guidelines.xml"
+enabled = true
+
+[[sources]]
+type = "ema_medicines"
+agency = "EMA"
+region = "EU"
+language = "en"
+url = "https://www.ema.europa.eu/en/documents/report/medicines-output-medicines_json-report_en.json"
+enabled = true
+
+[[sources]]
+type = "ema_dhpc"
+agency = "EMA"
+region = "EU"
+language = "en"
+url = "https://www.ema.europa.eu/en/documents/report/dhpc-output-json-report_en.json"
+enabled = true
+
+[[sources]]
+type = "ema_shortages"
+agency = "EMA"
+region = "EU"
+language = "en"
+url = "https://www.ema.europa.eu/en/documents/report/shortages-output-json-report_en.json"
+enabled = true
+
+# ---------- MFDS (한국) — 공공저작물 자유이용 ----------
+[[sources]]
+agency = "MFDS"
+region = "KR"
+language = "ko"
+url = "https://www.mfds.go.kr/www/rss/brd.do?brdId=data0009"   # 행정예고
+enabled = true
+
+[[sources]]
+agency = "MFDS"
+region = "KR"
+language = "ko"
+url = "https://www.mfds.go.kr/www/rss/brd.do?brdId=seohan001"  # 안전성 서한
+enabled = true
+
+[[sources]]
+agency = "MFDS"
+region = "KR"
+language = "ko"
+url = "https://www.mfds.go.kr/www/rss/brd.do?brdId=ntc0021"    # 보도자료
+enabled = true
+
+# ---------- Health Canada (캐나다) — 위 주의 참고 ----------
+[[sources]]
+agency = "HC"
+region = "CA"
+language = "en"
+url = "https://recalls-rappels.canada.ca/en/feed/health-products-alerts-recalls"
+enabled = true
