@@ -7,6 +7,7 @@ and each agency's terms of use should be checked before enabling it.
 from __future__ import annotations
 
 import json
+import re
 import time
 import tomllib
 import urllib.error
@@ -20,9 +21,11 @@ from urllib.parse import urlsplit
 from .feedparse import parse_feed
 from .fetch import RetryPolicy, ValidatorCache, download
 from .models import Announcement
+from .purplebook import PurpleBookSource
 
 DEFAULT_USER_AGENT = "biosim-reg-radar/0.1"
 SOURCE_KEYS = ("agency", "region", "language", "url", "enabled")
+SOURCE_TYPES = ("rss", "purplebook")  # type 을 생략하면 rss
 # file 은 테스트(로컬 fixture)용. 운영 설정에는 http(s) 만 쓴다.
 ALLOWED_SCHEMES = {"http", "https", "file"}
 # 기관 하나의 실패로 간주해 기록하고 다음 기관으로 넘어가는 예외. 그 밖의 예외(코드 버그)는 그대로 올린다.
@@ -101,8 +104,12 @@ def _check_source(i: int, s: dict) -> None:
     missing = [k for k in SOURCE_KEYS if k not in s]
     if missing:
         raise ValueError(f"sources.toml [[sources]] #{i + 1}: missing {missing}")
+    if s.get("type", "rss") not in SOURCE_TYPES:
+        raise ValueError(f"sources.toml [[sources]] #{i + 1}: type must be one of {SOURCE_TYPES}")
     if s.get("enabled") and urlsplit(s["url"]).scheme not in ALLOWED_SCHEMES:
         raise ValueError(f"sources.toml [[sources]] #{i + 1} ({s['agency']}): enabled but url is empty or not http(s)/file")
+    if s.get("type") == "purplebook" and s.get("enabled") and not {"{year}", "{month}"} <= set(re.findall(r"\{\w+\}", s["url"])):
+        raise ValueError(f"sources.toml [[sources]] #{i + 1}: purplebook url must contain {{year}} and {{month}}")
 
 
 def load_sources(path: str | Path, cache: ValidatorCache | None = None) -> tuple[LiveSettings, list[RSSSource]]:
@@ -113,11 +120,14 @@ def load_sources(path: str | Path, cache: ValidatorCache | None = None) -> tuple
     entries = cfg.get("sources", [])
     for i, s in enumerate(entries):
         _check_source(i, s)
-    sources = [RSSSource(s["agency"], s["region"], s["url"], s["language"],
-                         timeout=settings.timeout_seconds, user_agent=settings.user_agent,
-                         policy=settings.policy(), cache=cache)
-               for s in entries if s["enabled"]]
-    return settings, sources
+    return settings, [_build(s, settings, cache) for s in entries if s["enabled"]]
+
+
+def _build(s: dict, settings: LiveSettings, cache: ValidatorCache | None) -> RSSSource | PurpleBookSource:
+    common = dict(timeout=settings.timeout_seconds, user_agent=settings.user_agent, policy=settings.policy(), cache=cache)
+    if s.get("type") == "purplebook":
+        return PurpleBookSource(s["url"], **common)
+    return RSSSource(s["agency"], s["region"], s["url"], s["language"], **common)
 
 
 # ---------- 수집 (기관 단위 실패 격리) ----------
