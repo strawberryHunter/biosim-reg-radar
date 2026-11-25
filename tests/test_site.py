@@ -124,3 +124,9 @@ def test_app_features_are_optional(tmp_path):
     html = out.read_text(encoding="utf-8")
     assert page_data(html)["app"] == {"trigger": "trig_x"}
     assert 'id="claude-artifacts-manifest"' in html and "typeof c.use !== 'function'" in site.PAGE_SCRIPT
+
+
+def test_hidden_app_controls_stay_hidden_outside_artifacts():
+    """아티팩트 밖에서는 검토 선택칸·앱 버튼이 보이면 안 된다 (CSS display 가 hidden 속성을 덮지 않게)."""
+    assert "[hidden] { display: none !important; }" in site.PAGE_HEAD
+    assert 'id="f-status-label" hidden' in site.PAGE_BODY and 'id="apptools" hidden' in site.PAGE_BODY

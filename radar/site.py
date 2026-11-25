@@ -148,6 +148,7 @@ PAGE_HEAD = """<title>RegRadar</title>
   --high: #ff8a80; --high-soft: #3a1c1a; --mid: #f0b45a; --mid-soft: #35270f; --low: #9aa6af; --low-soft: #1c252c;
   --ok: #7dd3a0; color-scheme: dark; }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }  /* .filters label 등의 display 가 hidden 을 덮지 않게 */
 body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.6 var(--sans); }
 .wrap { max-width: 1040px; margin: 0 auto; padding-block: 28px 64px;
   padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
