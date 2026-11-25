@@ -56,3 +56,42 @@ max_items_per_day = 15       # 하루 높음+보통 건수 (5분 안에 읽을 �
 # 이미 보낸 공지를 몇 일 동안 기억할지 (실행 간 중복 제거, --state 사용 시).
 # 피드가 보통 수 주 분량만 유지하므로 그보다 넉넉히 둔다.
 retention_days = 90
+
+[subjects]
+# 주제 묶음 → 제목·본문에서 찾을 단어 (정규식, 대소문자 무시). 한 공지가 여러 주제에 들 수 있다.
+# 점수에는 쓰지 않는다. 홈페이지의 주제 메뉴·태그로만 쓴다. \b 는 쓰지 않는다 (홈페이지 자바스크립트와 결과가 달라질 수 있음).
+"바이오시밀러·상호교환성" = ["biosimilar", "interchangeab", "follow-on biologic", "바이오시밀러", "동등생물의약품", "상호교체", "상호교환", "バイオ後続品", "バイオシミラー"]
+"GMP·CMC" = ["gmp", "cmc", "manufactur", "quality", "inspection", "warning letter", "form 483", "제조", "품질", "실태조사", "製造", "品質"]
+"임상" = ["clinical", "trial", "immunogenicity", "efficacy stud", "임상", "治験", "臨床"]
+"라벨링·허가변경" = ["label", "approv", "authoris", "authoriz", "indication", "recall", "safety", "variation", "허가", "안전성", "회수", "効能", "添付文書"]
+"약가·접근성" = ["reimburse", "pricing", "price", "listing", "shortage", "access", "약가", "급여", "공급", "薬価"]
+
+[checklists]
+# 유형 → 할 일. "부서: 할 일" 형식. 홈페이지 상세의 체크리스트가 된다 (체크 상태는 팀 공용 기록).
+approval           = ["BD: 경쟁 제품 출시 시점 확인", "RA: 허가 라벨과 우리 라벨 차이 비교"]
+interchangeability = ["RA: 상호교체 지정 요건과 우리 자료 비교", "BD: 대체조제 전략 영향 검토"]
+guidance_draft     = ["RA: 영향 평가", "RA: 의견 제출 여부 결정", "QA: 품질 조항 검토", "임상: 임상 설계 영향 확인"]
+guidance_final     = ["RA: 현재 허가 자료와 차이 분석", "QA: SOP 개정 필요 여부 확인", "생산: 공정 변경 필요 여부 확인", "임상: 진행 중 임상 영향 확인"]
+safety             = ["PV: 같은 계열 표시 변경 해당 여부 확인", "RA: 허가사항 변경 신청 필요 여부 확인"]
+inspection         = ["QA: 지적 사항 확인", "QA: 우리 제조소 관행과 비교", "생산: 해당 공정 점검"]
+pricing            = ["BD: 해당 시장 약가 모델 갱신"]
+consultation       = ["RA: 마감일 기록", "RA: 참여 여부 결정"]
+other              = ["RA: 내용 확인"]
+
+[agencies]
+# 기관 = ["지역", "표시 이름", "사이트 주소에 들어가는 말", ...]. 홈페이지 기관 메뉴의 순서와,
+# "소식 추가" 가 붙여넣은 주소로 기관을 알아내는 데 쓴다. 지역은 [regions] 가중치와 같은 코드 (없는 지역은 1점).
+FDA  = ["US", "FDA", "fda.gov"]
+EMA  = ["EU", "EMA", "ema.europa.eu"]
+MFDS = ["KR", "식약처", "mfds.go.kr"]
+PMDA = ["JP", "PMDA", "pmda.go.jp"]
+NMPA = ["CN", "NMPA", "nmpa.gov.cn"]
+HC   = ["CA", "Health Canada", "canada.ca"]
+WHO  = ["INT", "WHO", "who.int"]
+ICH  = ["INT", "ICH", "ich.org"]
+TGA  = ["AU", "TGA", "tga.gov.au"]
+
+[deadlines]
+# 홈페이지에서 "임박" 으로 보는 기간(일). 점수에는 쓰지 않는다. 맨 위 카드·숫자 줄·"시행 임박" 메뉴가 이 값을 쓴다.
+effective_soon_days = 30
+comment_soon_days = 14

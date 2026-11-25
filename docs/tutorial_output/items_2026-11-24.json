@@ -95,7 +95,13 @@
    "biosimilar": true,
    "owner": "RA / BD",
    "action": "Review impact on substitution strategy",
-   "date_estimated": true
+   "date_estimated": true,
+   "summary": "BLA 769002, product 001, 351(k) biosimilar, CDER",
+   "subjects": [
+    "바이오시밀러·상호교환성"
+   ],
+   "comment_due": "",
+   "effective": ""
   },
   {
    "id": "purplebook:769003:interchangeable:2026-10-09",
@@ -113,7 +119,13 @@
    "biosimilar": true,
    "owner": "RA / BD",
    "action": "Review impact on substitution strategy",
-   "date_estimated": true
+   "date_estimated": true,
+   "summary": "BLA 769003, product 001, 351(k) biosimilar, CDER",
+   "subjects": [
+    "바이오시밀러·상호교환성"
+   ],
+   "comment_due": "",
+   "effective": ""
   },
   {
    "id": "ema:EMEA/H/C/009001:opinion:2026-11-12",
@@ -131,7 +143,13 @@
    "biosimilar": true,
    "owner": "RA / BD",
    "action": "Check competitor launch timing and label differences",
-   "date_estimated": false
+   "date_estimated": false,
+   "summary": "EMEA/H/C/009001, status: Opinion",
+   "subjects": [
+    "바이오시밀러·상호교환성"
+   ],
+   "comment_due": "",
+   "effective": ""
   },
   {
    "id": "ema:EMEA/H/C/009005:application_withdrawal:2026-11-16",
@@ -149,7 +167,14 @@
    "biosimilar": true,
    "owner": "RA / BD",
    "action": "Check competitor launch timing and label differences",
-   "date_estimated": false
+   "date_estimated": false,
+   "summary": "EMEA/H/C/009005, status: Application withdrawn",
+   "subjects": [
+    "바이오시밀러·상호교환성",
+    "라벨링·허가변경"
+   ],
+   "comment_due": "",
+   "effective": ""
   },
   {
    "id": "ema:EMEA/H/C/009002:authorisation:2026-11-17",
@@ -167,7 +192,14 @@
    "biosimilar": true,
    "owner": "RA / BD",
    "action": "Check competitor launch timing and label differences",
-   "date_estimated": false
+   "date_estimated": false,
+   "summary": "EMEA/H/C/009002, status: Authorised",
+   "subjects": [
+    "바이오시밀러·상호교환성",
+    "라벨링·허가변경"
+   ],
+   "comment_due": "",
+   "effective": ""
   },
   {
    "id": "ema-dhpc:https://example.org/ema/dhpc/tocisyn:2026-11-18",
@@ -185,7 +217,13 @@
    "biosimilar": false,
    "owner": "PV / RA",
    "action": "Check whether class labeling change applies to our products",
-   "date_estimated": false
+   "date_estimated": false,
+   "summary": "DHPC, Tocisyn",
+   "subjects": [
+    "GMP·CMC"
+   ],
+   "comment_due": "",
+   "effective": ""
   },
   {
    "id": "ema:EMEA/H/C/009004:refusal:2026-11-20",
@@ -203,7 +241,14 @@
    "biosimilar": true,
    "owner": "RA / BD",
    "action": "Check competitor launch timing and label differences",
-   "date_estimated": false
+   "date_estimated": false,
+   "summary": "EMEA/H/C/009004, status: Refused",
+   "subjects": [
+    "바이오시밀러·상호교환성",
+    "라벨링·허가변경"
+   ],
+   "comment_due": "",
+   "effective": ""
   },
   {
    "id": "ema-dhpc:https://example.org/ema/dhpc/infsyn:2026-11-21",
@@ -221,7 +266,13 @@
    "biosimilar": false,
    "owner": "PV / RA",
    "action": "Check whether class labeling change applies to our products",
-   "date_estimated": false
+   "date_estimated": false,
+   "summary": "DHPC, Infsyn",
+   "subjects": [
+    "라벨링·허가변경"
+   ],
+   "comment_due": "",
+   "effective": ""
   },
   {
    "id": "syn-guid-901",
@@ -239,7 +290,14 @@
    "biosimilar": true,
    "owner": "RA / BD",
    "action": "Check competitor launch timing and label differences",
-   "date_estimated": false
+   "date_estimated": false,
+   "summary": "[SYNTHETIC] Fictional approval notice.",
+   "subjects": [
+    "바이오시밀러·상호교환성",
+    "라벨링·허가변경"
+   ],
+   "comment_due": "",
+   "effective": ""
   },
   {
    "id": "purplebook:769001:biosimilar:2026-10-21",
@@ -257,7 +315,14 @@
    "biosimilar": true,
    "owner": "RA / BD",
    "action": "Check competitor launch timing and label differences",
-   "date_estimated": true
+   "date_estimated": true,
+   "summary": "BLA 769001, product 001, 351(k) biosimilar, CDER",
+   "subjects": [
+    "바이오시밀러·상호교환성",
+    "라벨링·허가변경"
+   ],
+   "comment_due": "",
+   "effective": ""
   },
   {
    "id": "https://example.org/syn/401",
@@ -275,7 +340,13 @@
    "biosimilar": false,
    "owner": "PV / RA",
    "action": "Check whether class labeling change applies to our products",
-   "date_estimated": false
+   "date_estimated": false,
+   "summary": "[SYNTHETIC] 가상의 안전성 공지입니다.",
+   "subjects": [
+    "라벨링·허가변경"
+   ],
+   "comment_due": "",
+   "effective": ""
   },
   {
    "id": "ema:EMEA/H/C/009006:end:2026-11-21",
@@ -293,7 +364,14 @@
    "biosimilar": true,
    "owner": "RA",
    "action": "FYI",
-   "date_estimated": false
+   "date_estimated": false,
+   "summary": "EMEA/H/C/009006, status: Withdrawn",
+   "subjects": [
+    "바이오시밀러·상호교환성",
+    "라벨링·허가변경"
+   ],
+   "comment_due": "",
+   "effective": ""
   },
   {
    "id": "ema:EMEA/H/C/009008:suspension:2026-11-22",
@@ -311,7 +389,14 @@
    "biosimilar": true,
    "owner": "RA",
    "action": "FYI",
-   "date_estimated": false
+   "date_estimated": false,
+   "summary": "EMEA/H/C/009008, status: Suspended",
+   "subjects": [
+    "바이오시밀러·상호교환성",
+    "라벨링·허가변경"
+   ],
+   "comment_due": "",
+   "effective": ""
   },
   {
    "id": "purplebook:769007:002:N:2026-10",
@@ -329,7 +414,13 @@
    "biosimilar": true,
    "owner": "RA",
    "action": "FYI",
-   "date_estimated": true
+   "date_estimated": true,
+   "summary": "BLA 769007, product 002, 351(k) biosimilar, CDER",
+   "subjects": [
+    "바이오시밀러·상호교환성"
+   ],
+   "comment_due": "",
+   "effective": ""
   },
   {
    "id": "ema-dhpc:https://example.org/ema/dhpc/combosyn:2026-11-19",
@@ -345,7 +436,13 @@
    "biosimilar": false,
    "owner": "PV / RA",
    "action": "Check whether class labeling change applies to our products",
-   "date_estimated": false
+   "date_estimated": false,
+   "summary": "DHPC, Combosyn",
+   "subjects": [
+    "라벨링·허가변경"
+   ],
+   "comment_due": "",
+   "effective": ""
   },
   {
    "id": "ema-shortage:https://example.org/ema/shortages/refmira:reported:2026-11-20",
@@ -363,7 +460,13 @@
    "biosimilar": false,
    "owner": "RA",
    "action": "FYI",
-   "date_estimated": false
+   "date_estimated": false,
+   "summary": "supply, Refmira",
+   "subjects": [
+    "약가·접근성"
+   ],
+   "comment_due": "",
+   "effective": ""
   },
   {
    "id": "ema-shortage:https://example.org/ema/shortages/refeye:updated:2026-11-22",
@@ -381,7 +484,13 @@
    "biosimilar": false,
    "owner": "RA",
    "action": "FYI",
-   "date_estimated": false
+   "date_estimated": false,
+   "summary": "supply, Refeye",
+   "subjects": [
+    "약가·접근성"
+   ],
+   "comment_due": "",
+   "effective": ""
   },
   {
    "id": "ema:EMEA/H/C/009007:authorisation:2026-11-19",
@@ -397,7 +506,13 @@
    "biosimilar": false,
    "owner": "RA / BD",
    "action": "Check competitor launch timing and label differences",
-   "date_estimated": false
+   "date_estimated": false,
+   "summary": "EMEA/H/C/009007, status: Authorised",
+   "subjects": [
+    "라벨링·허가변경"
+   ],
+   "comment_due": "",
+   "effective": ""
   },
   {
    "id": "purplebook:769004:001:U:2026-10",
@@ -413,7 +528,14 @@
    "biosimilar": true,
    "owner": "RA",
    "action": "FYI",
-   "date_estimated": true
+   "date_estimated": true,
+   "summary": "BLA 769004, product 001, 351(k) biosimilar, CDER",
+   "subjects": [
+    "바이오시밀러·상호교환성",
+    "약가·접근성"
+   ],
+   "comment_due": "",
+   "effective": ""
   },
   {
    "id": "purplebook:769005:originator:2026-10-02",
@@ -429,7 +551,13 @@
    "biosimilar": false,
    "owner": "RA / BD",
    "action": "Check competitor launch timing and label differences",
-   "date_estimated": true
+   "date_estimated": true,
+   "summary": "BLA 769005, product 001, 351(a), CDER",
+   "subjects": [
+    "라벨링·허가변경"
+   ],
+   "comment_due": "",
+   "effective": ""
   },
   {
    "id": "fce87954256f59e3",
@@ -445,7 +573,11 @@
    "biosimilar": false,
    "owner": "RA",
    "action": "FYI",
-   "date_estimated": false
+   "date_estimated": false,
+   "summary": "[SYNTHETIC] No link and no guid.",
+   "subjects": [],
+   "comment_due": "",
+   "effective": ""
   },
   {
    "id": "ema-shortage:https://example.org/ema/shortages/oldshort:updated:2026-11-16",
@@ -461,7 +593,13 @@
    "biosimilar": false,
    "owner": "RA",
    "action": "FYI",
-   "date_estimated": false
+   "date_estimated": false,
+   "summary": "supply, Oldshort (synthetinib)",
+   "subjects": [
+    "약가·접근성"
+   ],
+   "comment_due": "",
+   "effective": ""
   },
   {
    "id": "https://example.org/syn/902",
@@ -477,7 +615,11 @@
    "biosimilar": false,
    "owner": "RA",
    "action": "FYI",
-   "date_estimated": false
+   "date_estimated": false,
+   "summary": "[SYNTHETIC] Fictional annual report.",
+   "subjects": [],
+   "comment_due": "",
+   "effective": ""
   },
   {
    "id": "purplebook:769006:001:R:2026-10",
@@ -493,7 +635,11 @@
    "biosimilar": false,
    "owner": "RA",
    "action": "FYI",
-   "date_estimated": true
+   "date_estimated": true,
+   "summary": "BLA 769006, product 001, 351(a), CBER",
+   "subjects": [],
+   "comment_due": "",
+   "effective": ""
   }
  ]
 }

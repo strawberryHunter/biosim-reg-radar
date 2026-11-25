@@ -24,7 +24,13 @@
    "biosimilar": true,
    "owner": "RA / BD",
    "action": "Review impact on substitution strategy",
-   "date_estimated": false
+   "date_estimated": false,
+   "summary": "[SYNTHETIC] Demo record for FDA. Fictional notice about denosumab; not a real announcement.",
+   "subjects": [
+    "바이오시밀러·상호교환성"
+   ],
+   "comment_due": "",
+   "effective": ""
   },
   {
    "id": "FDA-2026-11-20-002",
@@ -42,7 +48,14 @@
    "biosimilar": true,
    "owner": "RA / BD",
    "action": "Check competitor launch timing and label differences",
-   "date_estimated": false
+   "date_estimated": false,
+   "summary": "[SYNTHETIC] Demo record for FDA. Fictional notice about ustekinumab; not a real announcement.",
+   "subjects": [
+    "바이오시밀러·상호교환성",
+    "라벨링·허가변경"
+   ],
+   "comment_due": "",
+   "effective": ""
   },
   {
    "id": "EMA-2026-11-23-002",
@@ -60,7 +73,14 @@
    "biosimilar": true,
    "owner": "RA / BD",
    "action": "Check competitor launch timing and label differences",
-   "date_estimated": false
+   "date_estimated": false,
+   "summary": "[SYNTHETIC] Demo record for EMA. Fictional notice about omalizumab; not a real announcement.",
+   "subjects": [
+    "바이오시밀러·상호교환성",
+    "라벨링·허가변경"
+   ],
+   "comment_due": "",
+   "effective": ""
   },
   {
    "id": "EMA-2026-11-24-001",
@@ -78,7 +98,14 @@
    "biosimilar": true,
    "owner": "RA / BD",
    "action": "Check competitor launch timing and label differences",
-   "date_estimated": false
+   "date_estimated": false,
+   "summary": "[SYNTHETIC] Demo record for EMA. Fictional notice about tocilizumab; not a real announcement.",
+   "subjects": [
+    "바이오시밀러·상호교환성",
+    "라벨링·허가변경"
+   ],
+   "comment_due": "",
+   "effective": ""
   },
   {
    "id": "MFDS-2026-11-20-003",
@@ -96,7 +123,14 @@
    "biosimilar": true,
    "owner": "BD / Market Access",
    "action": "Update pricing model for affected market",
-   "date_estimated": false
+   "date_estimated": false,
+   "summary": "[SYNTHETIC] Demo record for MFDS. Fictional notice about ustekinumab; not a real announcement.",
+   "subjects": [
+    "바이오시밀러·상호교환성",
+    "약가·접근성"
+   ],
+   "comment_due": "",
+   "effective": ""
   },
   {
    "id": "MFDS-2026-11-20-004",
@@ -114,7 +148,14 @@
    "biosimilar": true,
    "owner": "BD / Market Access",
    "action": "Update pricing model for affected market",
-   "date_estimated": false
+   "date_estimated": false,
+   "summary": "[SYNTHETIC] Demo record for MFDS. Fictional notice about aflibercept; not a real announcement.",
+   "subjects": [
+    "바이오시밀러·상호교환성",
+    "약가·접근성"
+   ],
+   "comment_due": "",
+   "effective": ""
   },
   {
    "id": "TGA-2026-11-20-001",
@@ -132,7 +173,13 @@
    "biosimilar": true,
    "owner": "RA / BD",
    "action": "Review impact on substitution strategy",
-   "date_estimated": false
+   "date_estimated": false,
+   "summary": "[SYNTHETIC] Demo record for TGA. Fictional notice about infliximab; not a real announcement.",
+   "subjects": [
+    "바이오시밀러·상호교환성"
+   ],
+   "comment_due": "",
+   "effective": ""
   },
   {
    "id": "PMDA-2026-11-23-002",
@@ -150,7 +197,14 @@
    "biosimilar": true,
    "owner": "RA / BD",
    "action": "Check competitor launch timing and label differences",
-   "date_estimated": false
+   "date_estimated": false,
+   "summary": "[SYNTHETIC] Demo record for PMDA. Fictional notice about bevacizumab; not a real announcement.",
+   "subjects": [
+    "바이오시밀러·상호교환성",
+    "라벨링·허가변경"
+   ],
+   "comment_due": "",
+   "effective": ""
   },
   {
    "id": "MFDS-2026-11-24-001",
@@ -168,7 +222,13 @@
    "biosimilar": false,
    "owner": "PV / RA",
    "action": "Check whether class labeling change applies to our products",
-   "date_estimated": false
+   "date_estimated": false,
+   "summary": "[SYNTHETIC] Demo record for MFDS. Fictional notice about trastuzumab; not a real announcement.",
+   "subjects": [
+    "라벨링·허가변경"
+   ],
+   "comment_due": "",
+   "effective": ""
   },
   {
    "id": "MFDS-2026-11-24-002",
@@ -184,7 +244,13 @@
    "biosimilar": true,
    "owner": "RA",
    "action": "Assess impact; decide whether to submit comments before deadline",
-   "date_estimated": false
+   "date_estimated": false,
+   "summary": "[SYNTHETIC] Demo record for MFDS. Fictional notice about regulatory procedure; not a real announcement.",
+   "subjects": [
+    "바이오시밀러·상호교환성"
+   ],
+   "comment_due": "",
+   "effective": ""
   },
   {
    "id": "PMDA-2026-11-24-001",
@@ -200,7 +266,14 @@
    "biosimilar": true,
    "owner": "RA / QA",
    "action": "Gap-assess current dossiers and SOPs against final text",
-   "date_estimated": false
+   "date_estimated": false,
+   "summary": "[SYNTHETIC] Demo record for PMDA. Fictional notice about regulatory procedure; not a real announcement.",
+   "subjects": [
+    "바이오시밀러·상호교환성",
+    "GMP·CMC"
+   ],
+   "comment_due": "",
+   "effective": ""
   },
   {
    "id": "FDA-2026-11-18-004",
@@ -216,7 +289,13 @@
    "biosimilar": false,
    "owner": "RA / QA",
    "action": "Gap-assess current dossiers and SOPs against final text",
-   "date_estimated": false
+   "date_estimated": false,
+   "summary": "[SYNTHETIC] Demo record for FDA. Fictional notice about regulatory procedure; not a real announcement.",
+   "subjects": [
+    "임상"
+   ],
+   "comment_due": "",
+   "effective": ""
   },
   {
    "id": "PMDA-2026-11-18-003",
@@ -232,7 +311,13 @@
    "biosimilar": false,
    "owner": "RA / QA",
    "action": "Gap-assess current dossiers and SOPs against final text",
-   "date_estimated": false
+   "date_estimated": false,
+   "summary": "[SYNTHETIC] Demo record for PMDA. Fictional notice about regulatory procedure; not a real announcement.",
+   "subjects": [
+    "임상"
+   ],
+   "comment_due": "",
+   "effective": ""
   },
   {
    "id": "EMA-2026-11-20-004",
@@ -248,7 +333,13 @@
    "biosimilar": false,
    "owner": "QA",
    "action": "Read observations; compare with own site practices",
-   "date_estimated": false
+   "date_estimated": false,
+   "summary": "[SYNTHETIC] Demo record for EMA. Fictional notice about regulatory procedure; not a real announcement.",
+   "subjects": [
+    "GMP·CMC"
+   ],
+   "comment_due": "",
+   "effective": ""
   },
   {
    "id": "EMA-2026-11-23-003",
@@ -264,7 +355,13 @@
    "biosimilar": false,
    "owner": "QA",
    "action": "Read observations; compare with own site practices",
-   "date_estimated": false
+   "date_estimated": false,
+   "summary": "[SYNTHETIC] Demo record for EMA. Fictional notice about regulatory procedure; not a real announcement.",
+   "subjects": [
+    "GMP·CMC"
+   ],
+   "comment_due": "",
+   "effective": ""
   },
   {
    "id": "FDA-2026-11-20-003",
@@ -280,7 +377,11 @@
    "biosimilar": false,
    "owner": "RA",
    "action": "FYI",
-   "date_estimated": false
+   "date_estimated": false,
+   "summary": "[SYNTHETIC] Demo record for FDA. Fictional notice about regulatory procedure; not a real announcement.",
+   "subjects": [],
+   "comment_due": "",
+   "effective": ""
   },
   {
    "id": "HC-2026-11-18-001",
@@ -296,7 +397,11 @@
    "biosimilar": false,
    "owner": "RA",
    "action": "FYI",
-   "date_estimated": false
+   "date_estimated": false,
+   "summary": "[SYNTHETIC] Demo record for HC. Fictional notice about regulatory procedure; not a real announcement.",
+   "subjects": [],
+   "comment_due": "",
+   "effective": ""
   }
  ]
 }

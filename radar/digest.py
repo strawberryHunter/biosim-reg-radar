@@ -184,7 +184,7 @@ def to_slack(items: list[Announcement], run_date: str, meta: DigestMeta | None =
 
 
 ITEM_FIELDS = ("id", "agency", "region", "published", "title", "url", "topic", "priority", "score", "molecules",
-               "biosimilar", "owner", "action", "date_estimated")
+               "biosimilar", "owner", "action", "date_estimated", "summary", "subjects", "comment_due", "effective")
 
 
 def to_items_json(items: list[Announcement], run_date: str, meta: DigestMeta | None = None) -> dict:

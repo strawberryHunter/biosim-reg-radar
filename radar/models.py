@@ -25,6 +25,9 @@ class Announcement:
     priority: str = "low"
     owner: str = ""
     action: str = ""
+    subjects: list[str] = field(default_factory=list)   # watchlist [subjects] 주제 묶음 (여러 개 가능)
+    comment_due: str = ""   # 본문에서 찾은 의견 제출 마감일 (YYYY-MM-DD, 없으면 "")
+    effective: str = ""     # 본문에서 찾은 시행일 (YYYY-MM-DD, 없으면 "")
 
     @classmethod
     def from_dict(cls, d: dict) -> "Announcement":
