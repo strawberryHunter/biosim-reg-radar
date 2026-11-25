@@ -12,6 +12,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import sys
 from datetime import datetime, timezone
@@ -38,6 +39,11 @@ def safe_url(url: str) -> str:
     return url if url.startswith(("https://", "http://")) else ""
 
 
+def item_key(item_id: str) -> str:
+    """공지 id(URL 등 '/' 가 든 문자열) → 검토 기록에 쓸 고정 키. 같은 공지는 실행이 달라도 같은 키."""
+    return hashlib.sha1(item_id.encode("utf-8")).hexdigest()[:20]
+
+
 def merge_items(runs: list[dict]) -> list[dict]:
     """여러 실행의 공지를 id 기준으로 하나씩만 남긴다. found = 처음 실린 실행일."""
     seen: dict[str, dict] = {}
@@ -46,7 +52,7 @@ def merge_items(runs: list[dict]) -> list[dict]:
             if item["id"] not in seen:
                 row = {k: item.get(k) for k in ITEM_KEYS}
                 row["url"] = safe_url(row["url"] or "")
-                seen[item["id"]] = row | {"found": run["run_date"]}
+                seen[item["id"]] = row | {"found": run["run_date"], "key": item_key(item["id"])}
     return sorted(seen.values(), key=lambda r: (r["found"], r["score"]), reverse=True)
 
 
@@ -57,14 +63,15 @@ def feed_rows(run: dict) -> list[dict]:
              "error": failure_text(f["error"]) if f.get("error") else ""} for f in run.get("feeds", [])]
 
 
-def site_data(runs: list[dict], built_at: str) -> dict:
-    """페이지에 넣을 데이터 전체."""
+def site_data(runs: list[dict], built_at: str, trigger: str = "") -> dict:
+    """페이지에 넣을 데이터 전체. trigger 는 "지금 수집" 버튼이 부를 정기 작업 id (없으면 버튼 없음)."""
     last = runs[-1]
     new_last = [i["id"] for i in last["items"]]
     return {"built_at": built_at, "mode": last.get("mode", "synthetic"), "agencies": last.get("agencies", []),
             "last_run": last["run_date"], "runs": len(runs), "new_last": new_last,
             "items": merge_items(runs), "feeds": feed_rows(last),
-            "failures": {a: failure_text(w) for a, w in last.get("failures", {}).items()}}
+            "failures": {a: failure_text(w) for a, w in last.get("failures", {}).items()},
+            "app": {"trigger": trigger}}
 
 
 def embed_json(data: dict) -> str:
@@ -83,11 +90,12 @@ def render_page(data: dict, fragment: bool = False) -> str:
             f'</head><body>\n{body}</body></html>\n')
 
 
-def build(reports: Path, out: Path, fragment: bool = False, now: datetime | None = None) -> dict:
+def build(reports: Path, out: Path, fragment: bool = False, now: datetime | None = None,
+          trigger: str = "") -> dict:
     """reports 아래 결과로 out 에 페이지를 쓰고 요약을 돌려준다."""
     runs = load_runs(reports)
     built = (now or datetime.now(timezone.utc)).strftime("%Y-%m-%d %H:%M UTC")
-    data = site_data(runs, built)
+    data = site_data(runs, built, trigger)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(render_page(data, fragment), encoding="utf-8")
     return {"out": str(out), "runs": data["runs"], "items": len(data["items"]),
@@ -104,8 +112,9 @@ def _main(argv: list[str] | None) -> int:
     ap.add_argument("--reports", type=Path, required=True, help="folder searched recursively for items_*.json")
     ap.add_argument("--out", type=Path, required=True, help="HTML file to write")
     ap.add_argument("--fragment", action="store_true", help="write page content only (no <html>/<body>)")
+    ap.add_argument("--trigger-id", default="", help="Claude scheduled task id for the 'collect now' button (artifact only)")
     args = ap.parse_args(argv)
-    print(json.dumps(build(args.reports, args.out, args.fragment), ensure_ascii=False))
+    print(json.dumps(build(args.reports, args.out, args.fragment, trigger=args.trigger_id), ensure_ascii=False))
     return 0
 
 
@@ -113,6 +122,7 @@ def _main(argv: list[str] | None) -> int:
 # 화면 구성: 위에서부터 요약 → 거르기 → 날짜별 공지 → 수집 상태 → 순위 규칙. 데이터는 스크립트가 그린다.
 
 PAGE_HEAD = """<title>Biosim Reg Radar</title>
+<script type="application/json" id="claude-artifacts-manifest">{"permissions": []}</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -186,6 +196,20 @@ h2 { font-size: 18px; margin: 0 0 12px; }
 .mol { font: 500 12px/1 var(--mono); color: var(--accent); background: var(--accent-soft); border-radius: 4px; padding: 3px 6px; }
 .act { font-size: 13.5px; }
 .act b { font-weight: 600; }
+.triage { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; border-top: 1px dashed var(--line);
+  padding-top: 8px; margin-top: 2px; font-size: 13px; color: var(--muted); }
+.triage select, .triage input { font: inherit; font-size: 13px; color: var(--ink); background: var(--bg);
+  border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; }
+.triage input { flex: 1 1 220px; min-width: 0; }
+.triage .who { font-size: 12px; }
+.triage[data-status="action"] select { border-color: var(--high); color: var(--high); }
+.triage[data-status="done"] select { border-color: var(--ok); color: var(--ok); }
+.apptools { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+.apptools button { font: inherit; font-size: 14px; background: var(--ink); color: var(--bg); border: 0; border-radius: 6px;
+  padding: 8px 14px; cursor: pointer; }
+.apptools button.ghost { background: var(--panel); color: var(--ink); border: 1px solid var(--line); }
+.apptools button:disabled { opacity: .55; cursor: default; }
+.apptools .msg { color: var(--muted); font-size: 13px; }
 .empty { background: var(--panel); border: 1px dashed var(--line); border-radius: 6px; padding: 20px; color: var(--muted); }
 .more { font: inherit; font-size: 14px; background: var(--panel); color: var(--ink); border: 1px solid var(--line);
   border-radius: 6px; padding: 9px 14px; cursor: pointer; justify-self: start; }
@@ -211,6 +235,11 @@ PAGE_BODY = """<div class="wrap">
   <p class="lead" id="lead">각국 규제기관 공지를 모아 우리 성분·시장·공지 유형으로 점수를 매긴 목록입니다. 판단은 담당자가 합니다.</p>
   <div class="demo" id="demo" hidden>데모용 합성 데이터입니다. 실제 규제기관 공지가 아닙니다.</div>
   <div class="stats" id="stats"></div>
+  <div class="apptools" id="apptools" hidden>
+    <button type="button" id="collect-now" hidden>지금 수집</button>
+    <button type="button" class="ghost" id="install-app" hidden>앱으로 설치</button>
+    <span class="msg" id="app-msg" role="status"></span>
+  </div>
 </header>
 
 <section aria-label="공지 목록">
@@ -219,6 +248,7 @@ PAGE_BODY = """<div class="wrap">
     <label for="f-agency">기관 <select id="f-agency"></select></label>
     <label for="f-topic">유형 <select id="f-topic"></select></label>
     <label for="f-mine"><input type="checkbox" id="f-mine"> 우리 성분만</label>
+    <label for="f-status" id="f-status-label" hidden>검토 <select id="f-status"></select></label>
     <input type="search" id="f-q" placeholder="제목·성분 검색" aria-label="제목·성분 검색">
     <span class="count" id="count"></span>
   </div>
@@ -253,7 +283,11 @@ PAGE_SCRIPT = """<script>
     consultation: '의견수렴', other: '기타' };
   var STATUS = { ok: '정상', unchanged: '변경 없음', failed: '실패' };
   var isNew = {}; D.new_last.forEach(function (id) { isNew[id] = true; });
-  var state = { prio: { high: true, medium: true, low: false }, agency: '', topic: '', mine: false, q: '', limit: 60 };
+  var state = { prio: { high: true, medium: true, low: false }, agency: '', topic: '', mine: false, q: '', status: '', limit: 60 };
+  // 검토 표시 (Claude 아티팩트에서만): 공지 key → {status, note, by, at}. 아티팩트 밖에서는 비어 있고 UI 도 숨긴다.
+  var TRI = {}, APP = { db: null, user: null, me: '', names: {}, canWrite: true };
+  var TRI_LABEL = { 'new': '미확인', seen: '확인함', action: '조치 필요', na: '해당 없음' };
+  function triStatus(i) { return (TRI[i.key] && TRI[i.key].status) || 'new'; }
 
   function el(tag, cls, text) {
     var e = document.createElement(tag);
@@ -310,6 +344,7 @@ PAGE_SCRIPT = """<script>
     if (state.agency && i.agency !== state.agency) return false;
     if (state.topic && i.topic !== state.topic) return false;
     if (state.mine && !(i.molecules && i.molecules.length)) return false;
+    if (state.status && triStatus(i) !== state.status) return false;
     if (state.q) {
       var hay = (i.title + ' ' + (i.molecules || []).join(' ') + ' ' + i.agency).toLowerCase();
       if (hay.indexOf(state.q) < 0) return false;
@@ -336,6 +371,7 @@ PAGE_SCRIPT = """<script>
     var act = el('span', 'act'); act.appendChild(el('b', null, i.owner)); act.appendChild(document.createTextNode(' · ' + i.action));
     m.appendChild(act);
     c.appendChild(m);
+    if (APP.db) c.appendChild(triageBox(i));
     return c;
   }
 
@@ -378,7 +414,120 @@ PAGE_SCRIPT = """<script>
     });
   }
 
-  header(); controls(); draw(); feeds();
+  // ---------- 검토 표시 (팀 공용) ----------
+  function whoText(t) {
+    if (!t || !t.at) return '';
+    var name = (t.by && APP.names[t.by]) || (t.by === APP.me ? '나' : '팀원');
+    return name + ' · ' + String(t.at).slice(0, 16).replace('T', ' ');
+  }
+  function triageBox(i) {
+    var box = el('div', 'triage'); box.dataset.key = i.key; box.dataset.status = triStatus(i);
+    var sel = el('select'); sel.setAttribute('aria-label', '검토 상태');
+    Object.keys(TRI_LABEL).forEach(function (k) { option(sel, k, TRI_LABEL[k]); });
+    sel.value = triStatus(i);
+    var note = el('input'); note.type = 'text'; note.placeholder = '메모 (팀 공유)'; note.setAttribute('aria-label', '메모');
+    note.value = (TRI[i.key] && TRI[i.key].note) || '';
+    var who = el('span', 'who', whoText(TRI[i.key]));
+    sel.disabled = note.disabled = !APP.canWrite;
+    sel.addEventListener('change', function () { saveTriage(i.key, sel.value, note.value); });
+    note.addEventListener('change', function () { saveTriage(i.key, sel.value, note.value); });
+    box.appendChild(sel); box.appendChild(note); box.appendChild(who);
+    return box;
+  }
+  function saveTriage(key, status, note) {
+    var body = { status: status, note: String(note).slice(0, 500), by: APP.me, at: new Date().toISOString() };
+    APP.db.collection('triage').doc(key).set(body).catch(function (e) {
+      if (e && (e.code === 'not_granted' || e.code === 'revoked' || e.code === 'capability_disabled')) {
+        APP.canWrite = false; draw();
+        msg('검토 표시는 이 페이지를 편집할 수 있는 사람만 저장할 수 있습니다.');
+      } else { msg('저장하지 못했습니다 (' + (e && e.code || '오류') + '). 잠시 뒤 다시 바꿔 보세요.'); }
+    });
+  }
+  function refreshTriage() {
+    document.querySelectorAll('.triage').forEach(function (box) {
+      var t = TRI[box.dataset.key], sel = box.querySelector('select'), note = box.querySelector('input');
+      box.dataset.status = (t && t.status) || 'new';
+      if (document.activeElement !== sel) sel.value = (t && t.status) || 'new';
+      if (document.activeElement !== note) note.value = (t && t.note) || '';
+      box.querySelector('.who').textContent = whoText(t);
+    });
+    var high = D.items.filter(function (i) { return i.priority === 'high' && triStatus(i) === 'new'; }).length;
+    var s = document.getElementById('stat-unreviewed');
+    if (s) s.querySelector('b').textContent = high;
+  }
+  function loadNames() {
+    if (!APP.user) return;
+    var ids = {}; Object.keys(TRI).forEach(function (k) { if (TRI[k].by) ids[TRI[k].by] = 1; });
+    var list = Object.keys(ids).filter(function (x) { return !(x in APP.names); });
+    if (!list.length) return;
+    APP.user.profiles(list).then(function (ps) {
+      list.forEach(function (x) { APP.names[x] = (ps && ps[x] && ps[x].name) || ''; });
+      refreshTriage();
+    }).catch(function () {});
+  }
+  function startTriage(db) {
+    APP.db = db;
+    var lab = document.getElementById('f-status-label'), fs = document.getElementById('f-status');
+    option(fs, '', '전체'); Object.keys(TRI_LABEL).forEach(function (k) { option(fs, k, TRI_LABEL[k]); });
+    fs.addEventListener('change', function () { state.status = fs.value; state.limit = 60; draw(); });
+    lab.hidden = false;
+    var d = el('div', 'stat high'); d.id = 'stat-unreviewed'; d.appendChild(el('b', null, '—'));
+    d.appendChild(el('span', null, '검토 안 한 높음')); document.getElementById('stats').appendChild(d);
+    draw();
+    db.collection('triage').onSnapshot(function (snap) {
+      TRI = {}; snap.docs.forEach(function (doc) { TRI[doc.id] = doc.data() || {}; });
+      refreshTriage(); loadNames();
+      if (state.status) draw();
+    }, function (e) { msg('검토 기록을 불러오지 못했습니다 (' + (e && e.code || '오류') + ').'); });
+  }
+
+  // ---------- 아티팩트 앱 기능: 지금 수집, 앱 설치 ----------
+  function msg(text) { var m = document.getElementById('app-msg'); m.textContent = text; document.getElementById('apptools').hidden = false; }
+  function startCollect(mcp) {
+    if (!D.app || !D.app.trigger) return;
+    var b = document.getElementById('collect-now'); b.hidden = false; document.getElementById('apptools').hidden = false;
+    b.addEventListener('click', function () {
+      b.disabled = true; msg('수집을 요청하는 중…');
+      mcp.callTool('Claude Code Remote', 'fire_trigger', { trigger_id: D.app.trigger }).then(function () {
+        msg('수집을 요청했습니다. 5~10분 뒤 이 페이지가 새 결과로 바뀝니다.');
+      }).catch(function (e) {
+        b.disabled = false;
+        var code = e && e.code;
+        if (code === 'not_granted' || code === 'consent_required') msg('Claude Code 연결을 허용해야 지금 수집을 쓸 수 있습니다.');
+        else if (code === 'blocked_by_policy' || code === 'not_in_manifest') { b.hidden = true; msg('이 계정에서는 지금 수집을 쓸 수 없습니다.'); }
+        else msg('수집을 요청하지 못했습니다 (' + (code || '오류') + '). 정기 수집은 그대로 돕니다.');
+      });
+    });
+  }
+  function startInstall(desktop) {
+    if (!desktop || !desktop.install) return;
+    desktop.install.state().then(function (s) {
+      if (s !== 'available') return;
+      var b = document.getElementById('install-app'); b.hidden = false; document.getElementById('apptools').hidden = false;
+      b.addEventListener('click', function () {
+        desktop.install.request().then(function (r) {
+          if (r === 'installed') { b.hidden = true; msg('앱으로 설치했습니다.'); }
+        }).catch(function () {});
+      });
+    }).catch(function () {});
+  }
+  function startApp() {
+    var c = window.claude;
+    if (!c || typeof c.use !== 'function') return;          // 아티팩트 밖: 앱 기능 없이 그대로
+    c.use('user').then(function (u) {
+      APP.user = u;
+      if (!u) return null;
+      return Promise.all([u.id(), u.can('data.write')]).then(function (r) {
+        APP.me = r[0] || ''; if (r[1] === false) APP.canWrite = false;   // null 이면 저장을 시도해 보고 거절되면 잠금
+      });
+    }).catch(function () {}).then(function () { return c.use('db'); }).then(function (db) {
+      if (db) startTriage(db);
+    }).catch(function () {});
+    c.use('mcp').then(function (m) { if (m) startCollect(m); }).catch(function () {});
+    c.use('desktop').then(startInstall).catch(function () {});
+  }
+
+  header(); controls(); draw(); feeds(); startApp();
   document.getElementById('foot').textContent = '마지막 실행 ' + D.last_run + ' · 실행 ' + D.runs + '회 누적 · 페이지 생성 ' +
     D.built_at + ' · 공지 제목과 링크는 각 기관의 공개 피드에서 왔습니다.';
 })();

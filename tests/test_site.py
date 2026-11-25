@@ -103,3 +103,23 @@ def test_daily_sh_builds_site_and_keeps_history(tmp_path):
     assert len(list(hist.glob("items_*.json"))) == 90
     data = page_data((tmp_path / "out" / "site" / "index.html").read_text(encoding="utf-8"))
     assert len(data["items"]) == 22
+
+
+def test_item_keys_are_stable_and_path_safe(tmp_path):
+    """검토 기록은 공지 key 로 저장된다: 실행이 달라도 같고, '/' 가 든 URL id 도 문서 id 로 쓸 수 있어야 한다."""
+    run_file(tmp_path / "a", "2026-11-24", [item("https://www.fda.gov/a/b?x=1")])
+    run_file(tmp_path / "b", "2026-11-25", [item("https://www.fda.gov/a/b?x=1")])
+    (row,) = site.site_data(site.load_runs(tmp_path), "t")["items"]
+    assert row["key"] == site.item_key("https://www.fda.gov/a/b?x=1") and re.fullmatch(r"[0-9a-f]{20}", row["key"])
+
+
+def test_app_features_are_optional(tmp_path):
+    """'지금 수집' 은 정기 작업 id 를 줄 때만. 아티팩트 밖에서는 window.claude 가 없어 앱 기능이 꺼진다."""
+    run_file(tmp_path, "2026-11-25", [item("x")])
+    plain = page_data(site.render_page(site.site_data(site.load_runs(tmp_path), "t")))
+    assert plain["app"] == {"trigger": ""}
+    out = tmp_path / "i.html"
+    assert site.main(["--reports", str(tmp_path), "--out", str(out), "--fragment", "--trigger-id", "trig_x"]) == 0
+    html = out.read_text(encoding="utf-8")
+    assert page_data(html)["app"] == {"trigger": "trig_x"}
+    assert 'id="claude-artifacts-manifest"' in html and "typeof c.use !== 'function'" in site.PAGE_SCRIPT
