@@ -100,7 +100,19 @@ python scripts/trial_monitor.py
 
 실제 공지 제목이 들어가므로 `reports/` 는 저장소에 올라가지 않습니다. 현황판 CSV 는 대시보드에 올려 볼 수 있습니다.
 
-## 6. 홈페이지만 다시 만들기
+## 6. 홈페이지를 GitHub Pages 로 (선택)
+
+매일 실행이 만든 홈페이지를 `https://<계정>.github.io/biosim-reg-radar/` 주소로 띄울 수 있습니다.
+
+1. 저장소 **Settings → Pages → Build and deployment → Source** 를 **GitHub Actions** 로 바꿉니다.
+2. **Settings → Secrets and variables → Actions → Variables** 에 `RADAR_PAGES` = `true` 를 추가합니다.
+3. Actions → daily-digest → Run workflow. 끝나면 실행 화면의 `pages` 작업에 사이트 주소가 나옵니다.
+
+> ⚠️ **Pages 사이트는 저장소가 비공개여도 인터넷에 공개됩니다.** 홈페이지에는 "우리 성분" 표시와 점수가 들어가므로
+> `config/watchlist.toml` 에 실제 포트폴리오를 넣었다면 켜지 마세요 (포트폴리오가 드러남). 그때는 Actions 첨부 `site` 를 씁니다.
+> 비공개 저장소에서 Pages 를 쓰려면 GitHub 유료 플랜이 필요할 수 있습니다.
+
+## 7. 홈페이지만 다시 만들기
 
 ```bash
 python -m radar.site --reports reports --out reports/site/index.html
@@ -108,7 +120,7 @@ python -m radar.site --reports reports --out reports/site/index.html
 
 `--reports` 폴더 아래(하위 폴더 포함)의 `items_*.json` 을 모두 읽어, 같은 공지는 처음 찾은 날 기준으로 한 번만 싣습니다.
 
-## 7. 결과가 이상할 때
+## 8. 결과가 이상할 때
 
 | 보이는 것 | 뜻 |
 |---|---|

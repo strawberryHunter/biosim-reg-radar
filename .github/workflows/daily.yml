@@ -5,6 +5,9 @@ name: daily-digest
 #   변수 RADAR_POST   : true 일 때만 Slack 발송  — 5단계 병행 운영이 끝나고 전환을 결정한 뒤
 #   시크릿 SLACK_WEBHOOK_URL : Slack 발송용
 #   시크릿 ANTHROPIC_API_KEY : 있으면 한 줄 요약(--llm). 없어도 정상 실행
+#   변수 RADAR_PAGES  : true 일 때만 홈페이지(reports/site/index.html)를 GitHub Pages 로 게시.
+#                       먼저 Settings → Pages → Source 를 "GitHub Actions" 로. Pages 는 저장소가 비공개여도
+#                       **인터넷에 공개**되므로 실제 포트폴리오를 watchlist.toml 에 넣었다면 켜지 않는다 (CLAUDE.md 3-(3))
 # 수동 실행(workflow_dispatch)의 입력은 저장소 변수보다 우선한다.
 
 on:
@@ -95,3 +98,24 @@ jobs:
           name: site
           path: reports/site/index.html
           if-no-files-found: ignore
+
+      - name: Prepare Pages
+        if: vars.RADAR_PAGES == 'true' && hashFiles('reports/site/index.html') != ''
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: reports/site
+
+  # 홈페이지를 GitHub Pages 로 게시 (RADAR_PAGES=true 일 때만). 쓰기 권한은 이 작업에만 준다.
+  pages:
+    needs: digest
+    if: always() && vars.RADAR_PAGES == 'true' && needs.digest.result != 'cancelled'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
