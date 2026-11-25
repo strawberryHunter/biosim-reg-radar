@@ -1,0 +1,54 @@
+# 실제 피드 목록 (운영 담당이 고치는 파일). RA 팀의 조정 항목은 watchlist.toml 에 있다.
+#
+# --source live 로 실행할 때만 읽는다. 기본 실행(합성 데이터)은 이 파일을 보지 않는다.
+# 각 기관의 이용 약관과 피드 제공 여부를 확인하기 전에는 url 을 채우거나 enabled 를 켜지 않는다.
+# (TODO.md 0단계 표 참고. 확인 없이 스크레이핑 코드를 쓰지 않는다 — CLAUDE.md 7항)
+
+[settings]
+timeout_seconds = 20        # 피드 하나당 요청 제한 시간(초)
+delay_seconds = 2           # 피드 사이 간격(초). 기관 서버에 부담을 주지 않기 위함
+user_agent = "biosim-reg-radar/0.1"   # 일반 도구 이름만. 개인 정보·연락처를 넣지 않는다
+stale_after_runs = 3        # 피드가 이 횟수만큼 연속으로 0건이면 다이제스트에 표시 (--state 사용 시)
+
+# 한 기관에 피드가 여러 개면 [[sources]] 를 여러 번 쓴다. url 은 http(s):// 만 쓴다.
+[[sources]]
+agency = "FDA"
+region = "US"
+language = "en"
+url = ""
+enabled = false
+
+[[sources]]
+agency = "EMA"
+region = "EU"
+language = "en"
+url = ""
+enabled = false
+
+[[sources]]
+agency = "MFDS"
+region = "KR"
+language = "ko"
+url = ""
+enabled = false
+
+[[sources]]
+agency = "PMDA"
+region = "JP"
+language = "en"
+url = ""
+enabled = false
+
+[[sources]]
+agency = "HC"
+region = "CA"
+language = "en"
+url = ""
+enabled = false
+
+[[sources]]
+agency = "TGA"
+region = "AU"
+language = "en"
+url = ""
+enabled = false

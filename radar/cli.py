@@ -1,9 +1,13 @@
-"""python -m radar.cli --since 2026-11-18 --out reports"""
+"""python -m radar.cli --since 2026-11-18 --out reports
+
+기본은 합성 데이터(--source synthetic). 실제 피드는 --source live 를 줄 때만 config/sources.toml 에서 읽는다.
+"""
 from __future__ import annotations
 
 import argparse
 import json
 import os
+import sys
 import urllib.request
 from datetime import date
 from pathlib import Path
@@ -11,31 +15,73 @@ from pathlib import Path
 from .classify import classify, load_watchlist
 from .dedupe import SeenStore
 from .digest import to_html, to_markdown, to_slack
-from .sources import FixtureSource
+from .health import SourceHealth, health_path_for
+from .models import Announcement, DigestMeta
+from .sources import Collected, FixtureSource, collect, load_sources
 from .summarize import summarize
 
 ROOT = Path(__file__).resolve().parents[1]
+EXIT_LIVE_FAILED = 2
 
 
-def run(feeds: Path, watchlist: Path, out: Path, since: str | None, state: Path | None,
-        run_date: str, use_llm: bool = False) -> list:
-    wl = load_watchlist(watchlist)
-    items = FixtureSource(feeds).fetch()
+class LiveRunError(RuntimeError):
+    """실제 피드 실행을 계속할 수 없음 (켜진 피드 없음 / 전부 실패 / 합성 데이터 혼입)."""
+
+
+def _pipeline(items: list[Announcement], wl: dict, out: Path, since: str | None, state: Path | None,
+              run_date: str, use_llm: bool, meta: DigestMeta) -> list[Announcement]:
+    """필터 → 중복 제거 → 분류 → 다이제스트 쓰기. 수집 방식과 무관한 공통 부분."""
     if since:
         items = [a for a in items if a.published >= since]
     retention = wl.get("dedupe", {}).get("retention_days", 90)
     store = SeenStore(state, retention_days=retention, today=run_date)
-    items = store.filter_new(items)
-    items = [classify(a, wl) for a in items]
+    items = [classify(a, wl) for a in store.filter_new(items)]
     summaries = summarize(items) if use_llm else {}
-
-    out.mkdir(parents=True, exist_ok=True)
-    (out / f"digest_{run_date}.md").write_text(to_markdown(items, run_date, summaries), encoding="utf-8")
-    (out / f"digest_{run_date}.html").write_text(to_html(items, run_date), encoding="utf-8")
-    (out / f"slack_{run_date}.json").write_text(json.dumps(to_slack(items, run_date), ensure_ascii=False, indent=2), encoding="utf-8")
+    _write_reports(items, out, run_date, summaries, meta)
     if state:
         store.commit()
     return items
+
+
+def _write_reports(items: list[Announcement], out: Path, run_date: str,
+                   summaries: dict[str, str], meta: DigestMeta) -> None:
+    out.mkdir(parents=True, exist_ok=True)
+    (out / f"digest_{run_date}.md").write_text(to_markdown(items, run_date, summaries, meta), encoding="utf-8")
+    (out / f"digest_{run_date}.html").write_text(to_html(items, run_date, meta), encoding="utf-8")
+    slack = json.dumps(to_slack(items, run_date, meta), ensure_ascii=False, indent=2)
+    (out / f"slack_{run_date}.json").write_text(slack, encoding="utf-8")
+
+
+def run(feeds: Path, watchlist: Path, out: Path, since: str | None, state: Path | None,
+        run_date: str, use_llm: bool = False) -> list:
+    """합성 데이터 실행 (기본 경로)."""
+    wl = load_watchlist(watchlist)
+    items = FixtureSource(feeds).fetch()
+    return _pipeline(items, wl, out, since, state, run_date, use_llm, DigestMeta())
+
+
+def _collect_live(sources_cfg: Path, run_date: str, health: SourceHealth) -> tuple[Collected, DigestMeta]:
+    settings, sources = load_sources(sources_cfg)
+    if not sources:
+        raise LiveRunError(f"{sources_cfg}: no enabled sources (check terms of use, then set url and enabled = true)")
+    got = collect(sources, settings.delay_seconds, fetched_on=run_date)
+    if any(a.synthetic for a in got.items):
+        raise LiveRunError("synthetic items found in live run")
+    health.update(got.counts, run_date)
+    agencies = list(dict.fromkeys(s.agency for s in sources))
+    return got, DigestMeta("live", agencies, got.failures, health.stale(settings.stale_after_runs))
+
+
+def run_live(sources_cfg: Path, watchlist: Path, out: Path, since: str | None, state: Path | None,
+             run_date: str, use_llm: bool = False) -> tuple[list, DigestMeta]:
+    """실제 피드 실행. 일부 기관이 실패해도 다이제스트를 쓰고, 전부 실패하면 쓴 뒤 LiveRunError."""
+    health = SourceHealth(health_path_for(state))
+    got, meta = _collect_live(sources_cfg, run_date, health)
+    items = _pipeline(got.items, load_watchlist(watchlist), out, since, state, run_date, use_llm, meta)
+    health.save()
+    if got.all_failed:
+        raise LiveRunError(f"all sources failed: {meta.failures}")
+    return items, meta
 
 
 def post_slack(payload_path: Path) -> None:
@@ -47,9 +93,12 @@ def post_slack(payload_path: Path) -> None:
     urllib.request.urlopen(req, timeout=20)  # noqa: S310
 
 
-def main() -> None:
+def _parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(description="Biosimilar regulatory radar (demo)")
+    ap.add_argument("--source", choices=("synthetic", "live"), default="synthetic",
+                    help="synthetic (default, demo data) or live (feeds in --sources)")
     ap.add_argument("--feeds", default=ROOT / "data/synthetic/feeds", type=Path)
+    ap.add_argument("--sources", default=ROOT / "config/sources.toml", type=Path, help="live feed list")
     ap.add_argument("--watchlist", default=ROOT / "config/watchlist.toml", type=Path)
     ap.add_argument("--out", default=ROOT / "reports", type=Path)
     ap.add_argument("--since", help="YYYY-MM-DD; only items published on/after this date")
@@ -57,14 +106,27 @@ def main() -> None:
     ap.add_argument("--date", default=date.today().isoformat())
     ap.add_argument("--llm", action="store_true", help="add one-line Korean summaries (needs ANTHROPIC_API_KEY)")
     ap.add_argument("--post", action="store_true", help="post high-priority items to Slack webhook")
-    args = ap.parse_args()
+    return ap
 
-    items = run(args.feeds, args.watchlist, args.out, args.since, args.state, args.date, args.llm)
+
+def main(argv: list[str] | None = None) -> int:
+    args = _parser().parse_args(argv)
+    try:
+        if args.source == "live":
+            items, meta = run_live(args.sources, args.watchlist, args.out, args.since, args.state, args.date, args.llm)
+            for agency, why in sorted(meta.failures.items()):
+                print(f"fetch failed: {agency} ({why})", file=sys.stderr)
+        else:
+            items = run(args.feeds, args.watchlist, args.out, args.since, args.state, args.date, args.llm)
+    except LiveRunError as e:
+        print(f"live run failed: {e}", file=sys.stderr)
+        return EXIT_LIVE_FAILED
     hi = sum(a.priority == "high" for a in items)
     print(f"{len(items)} new items, {hi} high priority -> {args.out}")
     if args.post:
         post_slack(args.out / f"slack_{args.date}.json")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

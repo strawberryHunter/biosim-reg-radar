@@ -4,10 +4,25 @@ from __future__ import annotations
 import html
 from collections import Counter
 
-from .models import Announcement
+from .models import Announcement, DigestMeta
 
 PRIO_ORDER = {"high": 0, "medium": 1, "low": 2}
 PRIO_KO = {"high": "높음", "medium": "보통", "low": "낮음"}
+SYNTHETIC_NOTICE = "데모용 합성 데이터입니다. 실제 규제기관 공지가 아닙니다."
+
+
+def notice(meta: DigestMeta) -> str:
+    """머리말 한 줄. 합성과 실제 피드 출력이 섞여 보이지 않게 출처를 밝힌다."""
+    if meta.mode == "live":
+        return f"실제 피드: {', '.join(meta.agencies)}"
+    return SYNTHETIC_NOTICE
+
+
+def status_lines(meta: DigestMeta) -> list[str]:
+    """수집 상태(실패·연속 0건)를 사실만 한 줄씩. 문제가 없으면 빈 목록."""
+    lines = [f"수집 실패: {a} ({why})" for a, why in sorted(meta.failures.items())]
+    lines += [f"피드 0건 {n}회 연속: {a}" for a, n in sorted(meta.stale.items())]
+    return lines
 
 
 def date_label(a: Announcement) -> str:
@@ -19,8 +34,10 @@ def sort_items(items: list[Announcement]) -> list[Announcement]:
     return sorted(items, key=lambda a: (PRIO_ORDER[a.priority], -a.score, a.published), reverse=False)
 
 
-def to_markdown(items: list[Announcement], run_date: str, summaries: dict[str, str] | None = None) -> str:
+def to_markdown(items: list[Announcement], run_date: str, summaries: dict[str, str] | None = None,
+                meta: DigestMeta | None = None) -> str:
     summaries = summaries or {}
+    meta = meta or DigestMeta()
     items = sort_items(items)
     c = Counter(a.priority for a in items)
     lines = [
@@ -28,7 +45,7 @@ def to_markdown(items: list[Announcement], run_date: str, summaries: dict[str, s
         "",
         f"신규 {len(items)}건 · 높음 {c['high']} · 보통 {c['medium']} · 낮음 {c['low']}",
         "",
-        "> 데모용 합성 데이터입니다. 실제 규제기관 공지가 아닙니다.",
+        f"> {notice(meta)}",
         "",
     ]
     for prio in ("high", "medium"):
@@ -48,10 +65,22 @@ def to_markdown(items: list[Announcement], run_date: str, summaries: dict[str, s
         lines.append("")
     by_agency = Counter(a.agency for a in items)
     lines += ["## 기관별 건수", "", " · ".join(f"{k} {v}" for k, v in sorted(by_agency.items())), ""]
+    status = status_lines(meta)
+    if status:
+        lines += ["## 수집 상태", "", *[f"- {s}" for s in status], ""]
     return "\n".join(lines)
 
 
-def to_html(items: list[Announcement], run_date: str) -> str:
+def _html_status(meta: DigestMeta) -> str:
+    status = status_lines(meta)
+    if not status:
+        return ""
+    lis = "".join(f"<li>{html.escape(s)}</li>" for s in status)
+    return f"\n<h2>수집 상태</h2><ul>{lis}</ul>"
+
+
+def to_html(items: list[Announcement], run_date: str, meta: DigestMeta | None = None) -> str:
+    meta = meta or DigestMeta()
     items = sort_items(items)
     rows = "\n".join(
         f"<tr class='{a.priority}'><td>{PRIO_KO[a.priority]}</td><td>{a.agency}</td><td>{date_label(a)}</td>"
@@ -71,15 +100,19 @@ tr.high td:first-child{{font-weight:bold}}
 .note{{color:#666;font-size:12px}}
 </style></head><body>
 <h1>규제 동향 다이제스트 — {run_date}</h1>
-<p class="note">데모용 합성 데이터입니다. 실제 규제기관 공지가 아닙니다.</p>
+<p class="note">{html.escape(notice(meta))}</p>
 <table><tr><th>우선순위</th><th>기관</th><th>게시일</th><th>내용</th><th>분류</th><th>성분</th><th>담당</th><th>점수</th></tr>
 {rows}
-</table></body></html>"""
+</table>{_html_status(meta)}</body></html>"""
 
 
-def to_slack(items: list[Announcement], run_date: str) -> dict:
+def to_slack(items: list[Announcement], run_date: str, meta: DigestMeta | None = None) -> dict:
+    meta = meta or DigestMeta()
     high = [a for a in sort_items(items) if a.priority == "high"]
     text = f"*규제 동향 {run_date}* — 신규 {len(items)}건, 높음 {len(high)}건"
+    status = status_lines(meta)
+    if status:
+        text += "\n" + "\n".join(status)
     blocks = [{"type": "section", "text": {"type": "mrkdwn", "text": text}}]
     for a in high[:8]:
         blocks.append({"type": "section", "text": {"type": "mrkdwn",
