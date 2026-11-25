@@ -23,6 +23,7 @@ def status_lines(meta: DigestMeta) -> list[str]:
     lines = [f"수집 실패: {a} ({why})" for a, why in sorted(meta.failures.items())]
     lines += [f"피드 0건 {n}회 연속: {a}" for a, n in sorted(meta.stale.items())]
     lines += [f"피드 건수 급변: {a} {n}건 (최근 중앙값 {mid:g}건)" for a, (n, mid) in sorted(meta.volume.items())]
+    lines += [f"제목 필터로 제외: {a} {n}건 (sources.toml skip_title_patterns)" for a, n in sorted(meta.skipped.items())]
     return lines
 
 
@@ -144,5 +145,6 @@ def to_items_json(items: list[Announcement], run_date: str, meta: DigestMeta | N
         "failures": meta.failures,
         "stale": meta.stale,
         "volume": {a: {"count": n, "median": mid} for a, (n, mid) in meta.volume.items()},
+        "skipped": meta.skipped,
         "items": [{k: getattr(a, k) for k in ITEM_FIELDS} for a in sort_items(items)],
     }
