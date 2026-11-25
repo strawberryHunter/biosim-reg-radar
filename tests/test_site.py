@@ -12,6 +12,7 @@ from pathlib import Path
 import pytest
 
 from radar import site
+from radar.classify import load_watchlist
 
 ROOT = Path(__file__).resolve().parents[1]
 NOW = datetime(2026, 11, 25, 0, 0, tzinfo=timezone.utc)
@@ -139,3 +140,63 @@ def test_page_explains_what_it_does(tmp_path):
     out = tmp_path / "i.html"
     assert site.main(["--reports", str(tmp_path), "--out", str(out), "--schedule", "매일 02:37 · 08:37 (KST)"]) == 0
     assert page_data(out.read_text(encoding="utf-8"))["schedule"] == "매일 02:37 · 08:37 (KST)"
+
+
+def test_page_is_an_app_with_sidebar_views_and_detail_sheet():
+    """앱 화면: 사이드바(동향·기관·주제·내 것·운영), 주소별 보기, 상세 서랍, 소식 추가가 있어야 한다."""
+    body, script = site.PAGE_BODY, site.PAGE_SCRIPT
+    assert '<aside class="side"' in body
+    assert all(f'id="{i}"' in body for i in ("nav-views", "nav-agency", "nav-subject", "nav-mine", "nav-ops", "nav-help", "add-open"))
+    assert all(f'id="v-{v}"' in body for v in ("list", "brief", "rules", "feeds", "help"))
+    assert '<aside id="sheet"' in body and '<aside id="addbox"' in body and body.count("inert") == 2
+    views = re.search(r"var VIEWS = \{(.*?)\n  \};", script, re.S).group(1)
+    assert all(re.search(rf"\b'?{v}'?: \{{", views) for v in ("new", "soon", "consult", "past", "all", "saved", "brief", "rules", "feeds", "help"))
+
+
+def test_score_breakdown_in_sheet_adds_up():
+    """상세 서랍의 영향도 근거: 점수 - 가산점 = 유형 가중치 + 시장 가중치 (기준 설정 기준, 샘플 17건 전부)."""
+    wl = load_watchlist(os.environ["RADAR_WATCHLIST"])
+    data = site.site_data(site.load_runs(ROOT / "sample_output"), "t", wl=wl)
+    bonus, rules = data["bonus"], data["rules"]
+    assert rules["bonus"] == bonus
+    for i in data["items"]:
+        base = i["score"] - (bonus["molecule"] if i["molecules"] else 0) - (bonus["biosimilar"] if i["biosimilar"] else 0)
+        assert base == rules["topics"][i["topic"]][0] + rules["regions"].get(i["region"], 1), i["title"]
+
+
+def test_page_carries_rules_only_when_given_a_watchlist(tmp_path):
+    """"소식 추가" 가 같은 규칙으로 분류하도록 규칙을 싣는다. build() 는 기본 watchlist 를 쓰고, 안 주면 기능이 꺼진다(rules = null)."""
+    run_file(tmp_path, "2026-11-25", [item("x")])
+    assert site.site_data(site.load_runs(tmp_path), "t")["rules"] is None
+    out = tmp_path / "o" / "i.html"
+    site.build(tmp_path, out, now=NOW)
+    rules = page_data(out.read_text(encoding="utf-8"))["rules"]
+    assert {"topic_rules", "subjects", "checklists", "agencies", "deadlines", "dates", "topics", "regions", "thresholds"} <= set(rules)
+    assert rules["deadlines"] == {"effective_soon_days": 30, "comment_soon_days": 14}
+
+
+def test_feed_text_is_trimmed_and_old_runs_without_new_fields_still_load(tmp_path):
+    """본문은 앞 600자만 싣는다. 주제·날짜 칸이 없는 예전 실행 기록도 그대로 읽힌다(페이지가 같은 규칙으로 채운다)."""
+    run_file(tmp_path / "a", "2026-11-24", [item("old")])
+    run_file(tmp_path / "b", "2026-11-25", [item("new") | {"summary": "가" * 900, "subjects": ["임상"], "comment_due": "2026-12-08", "effective": ""}])
+    rows = {i["id"]: i for i in site.site_data(site.load_runs(tmp_path), "t")["items"]}
+    assert len(rows["new"]["summary"]) == site.SUMMARY_MAX and rows["new"]["comment_due"] == "2026-12-08"
+    assert rows["old"]["summary"] == "" and rows["old"]["subjects"] is None and rows["old"]["comment_due"] is None
+
+
+def test_fonts_are_bundled_beside_the_page_and_no_font_server_is_used(tmp_path):
+    """글꼴은 저장소의 파일을 페이지 옆 fonts/ 에 복사한다. 외부 글꼴 서버·CDN 주소는 페이지에 없다."""
+    assert site.copy_fonts(tmp_path) == 2
+    assert sorted(f.name for f in (tmp_path / "fonts").iterdir()) == ["Pretendard-Bold.subset.woff2", "Pretendard-Regular.subset.woff2"]
+    assert all(f'url("fonts/{n}")' in site.PAGE_HEAD for n in ("Pretendard-Bold.subset.woff2", "Pretendard-Regular.subset.woff2"))
+    page = site.PAGE_HEAD + site.PAGE_BODY
+    assert "googleapis" not in page and "gstatic" not in page and "<link" not in page and "src=\"http" not in page
+
+
+def test_page_wording_stays_terse():
+    """문구 원칙: 첫 화면에 소개·안내 문장을 두지 않는다. 설명체("~합니다", "~해 주세요")를 쓰지 않고, 무관 표시를 둔다."""
+    text = site.PAGE_BODY + site.PAGE_SCRIPT
+    assert not re.search(r"합니다|습니다|해 주세요|하세요|보세요|[가-힣]!", text)
+    assert "개인 프로젝트 · 셀트리온과 무관" in site.PAGE_BODY
+    home = site.PAGE_BODY[site.PAGE_BODY.index('id="v-list"'):site.PAGE_BODY.index('id="v-brief"')]
+    assert "<p" not in home.replace('<p class="hero-why"', "")          # 첫 화면에는 문단이 없다 (맨 위 카드의 근거 한 줄만)

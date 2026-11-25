@@ -1,0 +1,140 @@
+"""홈페이지 스크립트의 규칙 구역(==RULES==)을 node 로 실행한다.
+
+"소식 추가" 는 브라우저에서 분류하므로 파이썬 분류(radar/classify.py)와 같은 답을 내야 한다. 합성 데이터만 쓴다.
+node 가 없으면 건너뛴다 (GitHub Actions 에는 있다).
+"""
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from radar import site
+from radar.classify import classify, extract_dates, load_watchlist, rules_for_page
+from radar.models import Announcement
+
+ROOT = Path(__file__).resolve().parents[1]
+NODE = shutil.which("node")
+pytestmark = pytest.mark.skipif(not NODE, reason="node not installed")
+WL = load_watchlist(os.environ["RADAR_WATCHLIST"])
+FIELDS = ("topic", "molecules", "biosimilar", "score", "priority", "owner", "action", "subjects", "comment_due", "effective")
+HARNESS = r"""
+const fs = require('fs');
+const block = fs.readFileSync(process.argv[2], 'utf8'), input = JSON.parse(fs.readFileSync(process.argv[3], 'utf8'));
+const names = 'dayDiff addDays ddayText weekRange makeRules nextDue isSoon pickHero scoreParts csvText tsvText icsText calendarUrl briefText parsePaste';
+const T = new Function(block + '\nreturn {' + names.split(' ').join(',') + '};')();
+const rx = T.makeRules(input.rules);
+const arg = a => (a && a.__fn__ === 'all') ? (() => true) : a;
+console.log(JSON.stringify(input.calls.map(c => (c[0].startsWith('rx.') ? rx[c[0].slice(3)] : T[c[0]]).apply(null, c.slice(1).map(arg)))));
+"""
+
+
+def js(tmp_path: Path, *calls: list) -> list:
+    """규칙 구역의 함수를 차례로 부르고 결과 목록을 돌려준다. 예: js(tmp, ["dayDiff", "2026-11-26", "2026-12-08"])"""
+    script = site.PAGE_SCRIPT
+    block = script[script.index("// ==RULES=="):script.index("// ==/RULES==")]
+    (tmp_path / "rules.js").write_text(block, encoding="utf-8")
+    (tmp_path / "harness.js").write_text(HARNESS, encoding="utf-8")
+    (tmp_path / "in.json").write_text(json.dumps({"rules": rules_for_page(WL), "calls": list(calls)}), encoding="utf-8")
+    r = subprocess.run([NODE, str(tmp_path / "harness.js"), str(tmp_path / "rules.js"), str(tmp_path / "in.json")], capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    return json.loads(r.stdout)
+
+
+def feed_items() -> list[dict]:
+    rows = [i for f in sorted((ROOT / "data/synthetic/feeds").glob("*.json")) for i in json.loads(f.read_text(encoding="utf-8"))["items"]]
+    extra = [("アダリムマブBS皮下注の効能追加", "", "JP"), ("바이오의약품 제조소 GMP 실태조사 결과 공개", "", "KR"),
+             ("「동등생물의약품 평가 가이드라인」 일부개정고시(안) 행정예고", "의견제출기간: 2026. 11. 24. ~ 2026. 12. 14.", "KR"),
+             ("Final guidance: interchangeability", "This guidance takes effect on 1 February 2027.", "US"),
+             ("Updated fee schedule", "Comments due by December 7, 2026", "AU"), ("WHO guideline on biosimilars", "", "INT")]
+    return rows + [{"title": t, "summary": s, "region": r} for t, s, r in extra]
+
+
+def test_page_classifier_matches_python_on_every_synthetic_item(tmp_path):
+    items = feed_items()
+    got = js(tmp_path, *[["rx.classify", i["title"], i.get("summary", ""), i["region"]] for i in items])
+    for i, g in zip(items, got):
+        a = classify(Announcement(id="x", agency="", region=i["region"], published="2026-11-24", title=i["title"],
+                                  summary=i.get("summary", ""), url=""), WL)
+        assert g == {k: getattr(a, k) for k in FIELDS}, i["title"]
+    assert len(items) > 50
+
+
+def test_page_date_finder_matches_python(tmp_path):
+    cases = json.loads((ROOT / "tests/fixtures/dates/cases.json").read_text(encoding="utf-8"))
+    got = js(tmp_path, *[["rx.extractDates", c["text"]] for c in cases])
+    assert [tuple(g) for g in got] == [extract_dates(c["text"]) for c in cases] == [(c["comment_due"], c["effective"]) for c in cases]
+
+
+def test_day_math(tmp_path):
+    got = js(tmp_path, ["dayDiff", "2026-11-26", "2026-12-08"], ["dayDiff", "2026-12-31", "2027-01-01"], ["addDays", "2026-12-31", 1],
+             ["ddayText", "2026-12-08", "2026-11-26"], ["ddayText", "2026-11-26", "2026-11-26"], ["ddayText", "2026-11-20", "2026-11-26"],
+             ["weekRange", "2026-11-26"], ["weekRange", "2026-11-29"], ["weekRange", "2026-11-30"])
+    assert got == [12, 1, "2027-01-01", "D-12", "D-day", "D+6", ["2026-11-23", "2026-11-29"], ["2026-11-23", "2026-11-29"], ["2026-11-30", "2026-12-06"]]
+
+
+def test_next_due_ignores_past_dates_and_soon_uses_each_window(tmp_path):
+    cfg = {"effective_soon_days": 30, "comment_soon_days": 14}
+    got = js(tmp_path, ["nextDue", "2026-12-08", "2026-12-01", "2026-11-26"], ["nextDue", "2026-11-20", "2027-01-15", "2026-11-26"],
+             ["nextDue", "2026-11-20", "", "2026-11-26"], ["isSoon", {"kind": "comment", "left": 14}, cfg], ["isSoon", {"kind": "comment", "left": 15}, cfg],
+             ["isSoon", {"kind": "effective", "left": 30}, cfg], ["isSoon", None, cfg])
+    assert got == [{"kind": "effective", "date": "2026-12-01", "left": 5}, {"kind": "effective", "date": "2027-01-15", "left": 50}, None,
+                   True, False, True, False]
+
+
+def test_hero_order_is_high_soon_then_high_then_medium_soon(tmp_path):
+    def it(key, prio, score, cd="", ed=""):
+        return {"key": key, "priority": prio, "score": score, "cd": cd, "ed": ed, "found": "2026-11-25"}
+    items = [it("med-soon", "medium", 8, cd="2026-11-28"), it("high-12", "high", 12), it("high-soon", "high", 9, ed="2026-12-10"),
+             it("low-soon", "low", 4, cd="2026-11-27"), it("high-10", "high", 10), it("med-late", "medium", 8, ed="2027-06-01")]
+    (rows,) = js(tmp_path, ["pickHero", items, "2026-11-26", {"effective_soon_days": 30, "comment_soon_days": 14}, {"__fn__": "all"}])
+    assert [r["item"]["key"] for r in rows] == ["high-soon", "high-12", "high-10"]
+    assert rows[0]["due"] == {"kind": "effective", "date": "2026-12-10", "left": 14} and rows[1]["due"] is None
+    (rows,) = js(tmp_path, ["pickHero", items[:1] + items[3:4], "2026-11-26", {"effective_soon_days": 30, "comment_soon_days": 14}, {"__fn__": "all"}])
+    assert [r["item"]["key"] for r in rows] == ["med-soon"]                     # 낮음은 임박해도 맨 위 카드에 오지 않는다
+
+
+def test_score_parts_split_only_when_weights_still_add_up(tmp_path):
+    rules, bonus = rules_for_page(WL), {"molecule": 3, "biosimilar": 2}
+    item = {"topic": "interchangeability", "region": "US", "score": 12, "molecules": ["denosumab"], "biosimilar": True}
+    got = js(tmp_path, ["scoreParts", rules, bonus, item], ["scoreParts", rules, bonus, item | {"score": 13}], ["scoreParts", None, bonus, item])
+    assert got[0] == [["topic", 4], ["region", 3], ["molecule", 3], ["biosimilar", 2]]
+    assert got[1] == [["base", 8], ["molecule", 3], ["biosimilar", 2]]   # 가중치가 바뀐 뒤의 옛 점수는 합쳐서 보여 준다
+    assert got[2] == [["base", 7], ["molecule", 3], ["biosimilar", 2]]
+
+
+def test_exports_are_safe_for_excel_and_calendars(tmp_path):
+    rows = [["기관", "제목"], ["FDA", 'He said "hi", ok'], ["EMA", "=SUM(A1)\n둘째 줄"]]
+    ev = {"uid": "k-comment@regradar", "date": "2026-12-31", "title": "[의견 마감] FDA · Draft guidance; biosimilars, 2026", "url": "https://example.org/a?b=1&c=2"}
+    csv, tsv, ics, g, o = js(tmp_path, ["csvText", rows], ["tsvText", rows], ["icsText", [ev], "20261126T000000Z"],
+                             ["calendarUrl", "google", ev], ["calendarUrl", "outlook", ev])
+    assert csv == '﻿기관,제목\r\nFDA,"He said ""hi"", ok"\r\nEMA,"\'=SUM(A1)\n둘째 줄"\r\n'
+    assert tsv == "기관\t제목\nFDA\tHe said \"hi\", ok\nEMA\t'=SUM(A1) 둘째 줄"
+    unfolded = ics.replace("\r\n ", "")
+    assert "DTSTART;VALUE=DATE:20261231\r\nDTEND;VALUE=DATE:20270101\r\n" in unfolded and ics.endswith("END:VCALENDAR\r\n")
+    assert "SUMMARY:[의견 마감] FDA · Draft guidance\\; biosimilars\\, 2026\r\n" in unfolded
+    assert all(len(line.encode("utf-8")) <= 75 for line in ics.split("\r\n"))
+    assert g.startswith("https://calendar.google.com/") and "dates=20261231/20270101" in g and "details=https%3A%2F%2Fexample.org" in g
+    assert o.startswith("https://outlook.office.com/") and "startdt=2026-12-31&enddt=2027-01-01" in o
+
+
+def test_brief_text_and_paste_parsing(tmp_path):
+    groups = [{"name": "FDA", "rows": [{"title": "T1", "meta": "상호교체 · 영향도 높음 12점", "summary": "첫 줄\n둘째 줄", "todo": "RA · 검토", "url": "https://example.org/1"}]}]
+    text, one, many, mixed = js(tmp_path, ["briefText", "[브리핑] 1건", ["핵심 하나"], groups],
+                                ["parsePaste", "https://www.fda.gov/a\n"], ["parsePaste", "Draft guidance - https://www.fda.gov/a\nhttps://www.ema.europa.eu/b"],
+                                ["parsePaste", "제목 줄\n본문 줄 https://example.org/x 참고\n셋째 줄"])
+    assert text == "[브리핑] 1건\n\n■ 핵심\n1. 핵심 하나\n\n■ FDA (1건)\n- T1\n  상호교체 · 영향도 높음 12점\n  요약: 첫 줄 / 둘째 줄\n  할 일: RA · 검토\n  https://example.org/1\n"
+    assert one == {"urls": [{"url": "https://www.fda.gov/a", "title": ""}], "body": "", "bulk": False}
+    assert many["bulk"] and many["urls"] == [{"url": "https://www.fda.gov/a", "title": "Draft guidance"}, {"url": "https://www.ema.europa.eu/b", "title": ""}]
+    assert not mixed["bulk"] and mixed["body"] == "제목 줄\n셋째 줄" and mixed["urls"][0]["url"] == "https://example.org/x"
+
+
+def test_agency_from_url(tmp_path):
+    got = js(tmp_path, ["rx.agencyFromUrl", "https://www.fda.gov/drugs/x"], ["rx.agencyFromUrl", "https://recalls-rappels.canada.ca/en/a"],
+             ["rx.agencyFromUrl", "https://www.mfds.go.kr/brd/m_99/view.do?seq=1"], ["rx.agencyFromUrl", "https://notfda.gov.example.org/"],
+             ["rx.agencyFromUrl", "not a url"], ["rx.agencyFromUrl", "https://database.ich.org/sites/x.pdf"])
+    assert got == ["FDA", "HC", "MFDS", "", "", "ICH"]
