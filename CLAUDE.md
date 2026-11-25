@@ -29,6 +29,7 @@ radar/
   shadow.py      병행 운영 점검. items_*.json 과 RA 목록 대조, [cutover] 기준 충족 여부만 표시. 결정은 사람이
   digest.py      Markdown / HTML / Slack 렌더링
   cli.py         실행 진입점
+  errors.py      사용자가 고칠 수 있는 오류(없는 파일·설정 형식)를 한국어 안내 + 종료 코드 2 로. RADAR_DEBUG=1 이면 traceback
 config/watchlist.toml   팀이 직접 고치는 유일한 파일
 config/sources.toml     실제 피드 목록. 운영 담당이 고침. --source live 일 때만 읽음
 data/synthetic/feeds/   합성 공지 데이터

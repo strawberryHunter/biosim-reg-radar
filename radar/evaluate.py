@@ -21,6 +21,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from .classify import classify, load_watchlist
+from .errors import run_cli
 from .models import Announcement
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -117,6 +118,11 @@ def render(rep: Report, show_titles: bool = False) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """진입점. 없는 파일·형식 오류는 traceback 대신 한국어 안내 + 종료 코드 2."""
+    return run_cli(lambda: _main(argv))
+
+
+def _main(argv: list[str] | None) -> int:
     ap = argparse.ArgumentParser(description="Measure rule-based classifier accuracy on labeled titles")
     ap.add_argument("--labels", default=ROOT / "eval/labels.csv", type=Path, help="CSV: agency,region,title,expected_topic")
     ap.add_argument("--watchlist", default=ROOT / "config/watchlist.toml", type=Path)

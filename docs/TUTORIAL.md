@@ -345,6 +345,10 @@ python -m radar.shadow --reports tests/fixtures/shadow --manual tests/fixtures/s
 | "(수집일 기준)" 표시 | 원본에 날짜가 없거나(또는 Purple Book 처럼 월간 파일) 우리가 처음 본 날을 대신 적은 것 |
 | 다이제스트가 너무 김 | `watchlist.toml [digest] low_items_max` 를 줄이기 (HTML 에는 전체가 남음) |
 | 우리 성분인데 성분 표시가 안 붙음 | 한글·일본어·제품명이 `[molecules.aliases]` 에 없는 것. 추가 |
+| `오류: …watchlist.toml: 형식 오류 — … (at line N …)` | 고친 설정의 N번째 줄 확인 (따옴표·대괄호·`=` 뒤 값). 다이제스트는 만들지 않음 |
+| `오류: …: 설정 확인 필요` + 항목 목록 | 적힌 항목을 고침 (예: `high = "9"` → `high = 9`, 지운 유형 되살리기) |
+| `오류: 파일을 찾을 수 없습니다: …` | 경로 오타. 저장소 폴더 안에서 실행했는지 확인 |
+| `Python 3.x 으로 실행했습니다. Python 3.11 이상이 필요합니다` | 1장 준비의 ① 참고. 가상환경을 켰는지(`(.venv)` 표시) 확인 |
 | `daily.sh: RADAR_SOURCE must be …` (종료 코드 64) | 저장소 변수 오타. `synthetic` 또는 `live` 만 가능 |
 
 ---
