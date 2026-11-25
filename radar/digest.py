@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import html
+import re
 from collections import Counter
 
 from .models import Announcement, DigestMeta
@@ -18,12 +19,41 @@ def notice(meta: DigestMeta) -> str:
     return SYNTHETIC_NOTICE
 
 
+NO_ITEMS = "새 공지 없음 (이미 보낸 공지는 다시 싣지 않습니다)"
+
+# 수집 실패 사유 → 읽는 사람용 짧은 말. 위에서부터 먼저 맞는 것을 쓴다. 원문 사유는 items JSON 에 그대로 남는다.
+FAILURE_LABELS = [
+    (re.compile(r"timed? ?out|TimeoutError", re.I), "응답 시간 초과"),
+    (re.compile(r"Connection reset|RemoteDisconnected|ConnectionResetError", re.I), "연결 끊김"),
+    (re.compile(r"Connection refused", re.I), "접속 거부"),
+    (re.compile(r"gaierror|Name or service not known|nodename nor servname", re.I), "주소를 찾지 못함"),
+    (re.compile(r"HTTP(?:Error)?:? ?(?:Error )?(\d{3})", re.I), "HTTP {0}"),
+    (re.compile(r"ParseError|JSONDecodeError|not well-formed", re.I), "피드 형식 오류"),
+    (re.compile(r"FileNotFoundError|No such file", re.I), "파일 없음"),
+]
+
+
+def _clean_reason(why: str) -> str:
+    """urllib 의 '<urlopen error …>' 껍데기를 벗긴다. 꺾쇠는 Slack 에서 링크로 해석된다."""
+    return re.sub(r"<urlopen error ([^>]*)>?", r"\1", why).replace("<", "(").replace(">", ")")
+
+
+def failure_text(why: str) -> str:
+    """'URLError: …; URLError: …' 처럼 피드별로 이어 붙은 사유를 한 줄로 줄인다: 짧은 말 (피드 N개) · 원인."""
+    parts = [_clean_reason(p.strip()) for p in why.split("; ") if p.strip()]
+    first = parts[0] if parts else why
+    label = next((lab.format(*m.groups()) for rx, lab in FAILURE_LABELS if (m := rx.search(first))), "")
+    count = f" (피드 {len(parts)}개)" if len(parts) > 1 else ""
+    detail = first if len(set(parts)) <= 1 else "; ".join(dict.fromkeys(parts))
+    return f"{label}{count} · {detail}" if label else f"{detail}{count}"
+
+
 def status_lines(meta: DigestMeta) -> list[str]:
     """수집 상태(실패·연속 0건·건수 급변)를 사실만 한 줄씩. 문제가 없으면 빈 목록."""
-    lines = [f"수집 실패: {a} ({why})" for a, why in sorted(meta.failures.items())]
+    lines = [f"수집 실패: {a} — {failure_text(why)}" for a, why in sorted(meta.failures.items())]
     lines += [f"피드 0건 {n}회 연속: {a}" for a, n in sorted(meta.stale.items())]
     lines += [f"피드 건수 급변: {a} {n}건 (최근 중앙값 {mid:g}건)" for a, (n, mid) in sorted(meta.volume.items())]
-    lines += [f"제목 필터로 제외: {a} {n}건 (sources.toml skip_title_patterns)" for a, n in sorted(meta.skipped.items())]
+    lines += [f"제목 필터로 제외: {a} {n}건 (공지가 아닌 안내 페이지 · sources.toml skip_title_patterns)" for a, n in sorted(meta.skipped.items())]
     return lines
 
 
@@ -74,8 +104,11 @@ def to_markdown(items: list[Announcement], run_date: str, summaries: dict[str, s
         lines += ["## 참고 (낮음)", ""]
         lines += low_lines(low, low_max)
         lines.append("")
-    by_agency = Counter(a.agency for a in items)
-    lines += ["## 기관별 건수", "", " · ".join(f"{k} {v}" for k, v in sorted(by_agency.items())), ""]
+    if items:
+        by_agency = Counter(a.agency for a in items)
+        lines += ["## 기관별 건수", "", " · ".join(f"{k} {v}" for k, v in sorted(by_agency.items())), ""]
+    else:
+        lines += [NO_ITEMS, ""]
     status = status_lines(meta)
     if status:
         lines += ["## 수집 상태", "", *[f"- {s}" for s in status], ""]
@@ -88,6 +121,22 @@ def _html_status(meta: DigestMeta) -> str:
         return ""
     lis = "".join(f"<li>{html.escape(s)}</li>" for s in status)
     return f"\n<h2>수집 상태</h2><ul>{lis}</ul>"
+
+
+def _html_table_open(items: list[Announcement]) -> str:
+    """공지가 없으면 빈 표 대신 한 줄 안내를 쓴다."""
+    if not items:
+        return f"<p>{NO_ITEMS}</p>"
+    return "<table><tr><th>우선순위</th><th>기관</th><th>게시일</th><th>내용</th><th>분류</th><th>성분</th><th>담당</th><th>점수</th></tr>"
+
+
+def _html_table_close(items: list[Announcement]) -> str:
+    return "</table>" if items else ""
+
+
+def slack_escape(s: str) -> str:
+    """Slack mrkdwn 의 제어 문자(&, <, >)를 이스케이프한다. 제목의 꺾쇠가 링크로 깨지지 않게."""
+    return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
 
 def to_html(items: list[Announcement], run_date: str, meta: DigestMeta | None = None) -> str:
@@ -112,9 +161,9 @@ tr.high td:first-child{{font-weight:bold}}
 </style></head><body>
 <h1>규제 동향 다이제스트 — {run_date}</h1>
 <p class="note">{html.escape(notice(meta))}</p>
-<table><tr><th>우선순위</th><th>기관</th><th>게시일</th><th>내용</th><th>분류</th><th>성분</th><th>담당</th><th>점수</th></tr>
+{_html_table_open(items)}
 {rows}
-</table>{_html_status(meta)}</body></html>"""
+{_html_table_close(items)}{_html_status(meta)}</body></html>"""
 
 
 def to_slack(items: list[Announcement], run_date: str, meta: DigestMeta | None = None) -> dict:
@@ -122,12 +171,15 @@ def to_slack(items: list[Announcement], run_date: str, meta: DigestMeta | None =
     high = [a for a in sort_items(items) if a.priority == "high"]
     text = f"*규제 동향 {run_date}* — 신규 {len(items)}건, 높음 {len(high)}건"
     status = status_lines(meta)
+    if not items:
+        text += "\n" + NO_ITEMS
     if status:
-        text += "\n" + "\n".join(status)
+        text += "\n" + "\n".join(slack_escape(s) for s in status)
     blocks = [{"type": "section", "text": {"type": "mrkdwn", "text": text}}]
     for a in high[:8]:
+        title = slack_escape(a.title).replace("|", "/")
         blocks.append({"type": "section", "text": {"type": "mrkdwn",
-                       "text": f"• *{a.agency}* <{a.url}|{a.title}>\n  담당 {a.owner} · {a.action}"}})
+                       "text": f"• *{a.agency}* <{a.url}|{title}>\n  담당 {a.owner} · {a.action}"}})
     return {"text": text, "blocks": blocks}
 
 

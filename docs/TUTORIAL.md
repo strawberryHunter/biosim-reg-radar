@@ -196,7 +196,7 @@ fetch failed: PMDA (ParseError: no element found: line 4, column 0)
 
 ## 수집 상태
 
-- 수집 실패: PMDA (ParseError: no element found: line 4, column 0)
+- 수집 실패: PMDA — 피드 형식 오류 · ParseError: no element found: line 4, column 0
 ```
 
 읽는 법:
@@ -313,7 +313,7 @@ python -m radar.shadow --reports tests/fixtures/shadow --manual tests/fixtures/s
 |---|---|
 | `live run failed: … no enabled sources` | `sources.toml` 에 켜진 피드가 없음. 약관 확인 후 `url`·`enabled` 설정 |
 | `live run failed: all sources failed` (종료 코드 2) | 모든 피드 수집 실패. 다이제스트 하단 "수집 상태" 에 기관별 사유가 있음 |
-| "수집 실패: 기관 (timeout / HTTP 503 …)" | 그 기관만 실패, 나머지는 정상. 일시적 오류는 자동으로 2번 다시 시도한 뒤의 결과 |
+| "수집 실패: 기관 — 응답 시간 초과 / 연결 끊김 / HTTP 503 …" | 그 기관만 실패, 나머지는 정상. 일시적 오류는 자동으로 2번 다시 시도한 뒤의 결과 |
 | "피드 0건 N회 연속" | 피드 주소나 형식이 바뀌었을 가능성. 기관 사이트에서 피드 주소 확인 |
 | "피드 건수 급변" | 피드 범위가 바뀌었거나 일부만 나옴. 다이제스트가 평소와 다른지 확인 |
 | "(수집일 기준)" 표시 | 원본에 날짜가 없거나(또는 Purple Book 처럼 월간 파일) 우리가 처음 본 날을 대신 적은 것 |

@@ -44,5 +44,5 @@ def test_tutorial_quotes_current_demo_output():
     tut = (DOCS / "TUTORIAL.md").read_text(encoding="utf-8")
     out = (DOCS / "tutorial_output" / "digest_2026-11-24.md").read_text(encoding="utf-8")
     for line in ("신규 24건 · 높음 14 · 보통 6 · 낮음 4", "> 실제 피드: FDA, MFDS, PMDA, EMA",
-                 "- 수집 실패: PMDA (ParseError: no element found: line 4, column 0)"):
+                 "- 수집 실패: PMDA — 피드 형식 오류 · ParseError: no element found: line 4, column 0"):
         assert line in tut and line in out
