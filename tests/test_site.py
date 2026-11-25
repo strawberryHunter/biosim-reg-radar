@@ -130,3 +130,12 @@ def test_hidden_app_controls_stay_hidden_outside_artifacts():
     """아티팩트 밖에서는 검토 선택칸·앱 버튼이 보이면 안 된다 (CSS display 가 hidden 속성을 덮지 않게)."""
     assert "[hidden] { display: none !important; }" in site.PAGE_HEAD
     assert 'id="f-status-label" hidden' in site.PAGE_BODY and 'id="apptools" hidden' in site.PAGE_BODY
+
+
+def test_page_explains_what_it_does(tmp_path):
+    """처음 보는 사람도 무엇을 하는 화면인지 알 수 있게: 3단계 설명과 사용법, 수집 주기."""
+    assert all(s in site.PAGE_BODY for s in ("1. 모은다", "2. 점수를 매긴다", "3. 사람이 판단한다", 'aria-label="사용법"'))
+    run_file(tmp_path, "2026-11-25", [item("x")])
+    out = tmp_path / "i.html"
+    assert site.main(["--reports", str(tmp_path), "--out", str(out), "--schedule", "매일 02:37 · 08:37 (KST)"]) == 0
+    assert page_data(out.read_text(encoding="utf-8"))["schedule"] == "매일 02:37 · 08:37 (KST)"

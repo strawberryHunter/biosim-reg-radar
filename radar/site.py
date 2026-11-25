@@ -71,7 +71,7 @@ def feed_rows(run: dict) -> list[dict]:
              "error": failure_text(f["error"]) if f.get("error") else ""} for f in run.get("feeds", [])]
 
 
-def site_data(runs: list[dict], built_at: str, trigger: str = "") -> dict:
+def site_data(runs: list[dict], built_at: str, trigger: str = "", schedule: str = "") -> dict:
     """페이지에 넣을 데이터 전체. trigger 는 "지금 수집" 버튼이 부를 정기 작업 id (없으면 버튼 없음)."""
     last = runs[-1]
     new_last = [i["id"] for i in last["items"]]
@@ -79,7 +79,7 @@ def site_data(runs: list[dict], built_at: str, trigger: str = "") -> dict:
             "last_run": last["run_date"], "runs": len(runs), "new_last": new_last,
             "items": merge_items(runs), "feeds": feed_rows(last),
             "failures": {a: failure_text(w) for a, w in last.get("failures", {}).items()},
-            "app": {"trigger": trigger}}
+            "app": {"trigger": trigger}, "schedule": schedule}
 
 
 def embed_json(data: dict) -> str:
@@ -100,11 +100,11 @@ def render_page(data: dict, fragment: bool = False) -> str:
 
 
 def build(reports: Path, out: Path, fragment: bool = False, now: datetime | None = None,
-          trigger: str = "") -> dict:
+          trigger: str = "", schedule: str = "") -> dict:
     """reports 아래 결과로 out 에 페이지를 쓰고 요약을 돌려준다."""
     runs = load_runs(reports)
     built = (now or datetime.now(timezone.utc)).strftime("%Y-%m-%d %H:%M UTC")
-    data = site_data(runs, built, trigger)
+    data = site_data(runs, built, trigger, schedule)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(render_page(data, fragment), encoding="utf-8")
     return {"out": str(out), "runs": data["runs"], "items": len(data["items"]),
@@ -122,8 +122,9 @@ def _main(argv: list[str] | None) -> int:
     ap.add_argument("--out", type=Path, required=True, help="HTML file to write")
     ap.add_argument("--fragment", action="store_true", help="write page content only (no <html>/<body>)")
     ap.add_argument("--trigger-id", default="", help="Claude scheduled task id for the 'collect now' button (artifact only)")
+    ap.add_argument("--schedule", default="", help="how often collection runs, shown on the page (e.g. '매일 02:37 · 08:37 KST')")
     args = ap.parse_args(argv)
-    print(json.dumps(build(args.reports, args.out, args.fragment, trigger=args.trigger_id), ensure_ascii=False))
+    print(json.dumps(build(args.reports, args.out, args.fragment, trigger=args.trigger_id, schedule=args.schedule), ensure_ascii=False))
     return 0
 
 
@@ -212,6 +213,24 @@ h1 { font-size: clamp(19px, 2.6vw, 24px); line-height: 1.35; margin: 0; font-wei
 .btn.ghost { background: var(--panel); color: var(--ink); border: 1px solid var(--line); font-weight: 500; }
 .btn:disabled { opacity: .55; cursor: default; }
 .apptools .msg { color: var(--muted); font-size: 13px; }
+
+/* RegRadar 가 하는 일 (3단계) */
+.how { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; background: var(--panel);
+  border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
+.step { padding: 14px 16px; display: grid; gap: 6px; align-content: start; position: relative; min-width: 0; }
+.step + .step { border-left: 1px solid var(--line); }
+.step .n { display: flex; gap: 8px; align-items: center; font-weight: 700; font-size: 14.5px; }
+.step .n svg { width: 26px; height: 26px; flex: none; }
+.step .n svg * { fill: none; stroke: var(--accent); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.step p { margin: 0; color: var(--muted); font-size: 13.5px; line-height: 1.5; }
+.step .fig { font: 600 13px/1.4 var(--mono); color: var(--ink); }
+.step .fig .h { color: var(--high); } .step .fig .m { color: var(--mid); }
+.howto { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--muted); padding: 2px 2px 0; }
+.howto b { color: var(--ink); font-weight: 600; }
+@media (max-width: 720px) {
+  .how { grid-template-columns: minmax(0, 1fr); }
+  .step + .step { border-left: 0; border-top: 1px solid var(--line); }
+}
 
 /* 오늘 먼저 볼 것 */
 .brief { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--shadow); overflow: hidden; }
@@ -330,8 +349,8 @@ PAGE_BODY = """<div class="wrap">
     <div class="wordmark"><b>Reg<span>Radar</span></b><span class="eyebrow">바이오시밀러 규제 레이더</span></div>
   </div>
   <div>
-    <h1>오늘 각국 규제기관 공지 중 무엇을 먼저 볼지</h1>
-    <p class="lead" id="lead">각국 규제기관 공지를 모아 우리 성분·시장·공지 유형으로 점수를 매겼습니다. 판단은 담당자가 합니다.</p>
+    <h1>각국 규제기관 공지를 매일 자동으로 모아, 바이오시밀러 담당자가 먼저 볼 것을 골라 줍니다</h1>
+    <p class="lead" id="lead">FDA·EMA·식약처 같은 규제기관의 새 공지를 읽어, 우리 성분·시장·공지 유형으로 점수를 매깁니다. 무엇을 할지는 담당자가 정합니다.</p>
   </div>
   <div class="fresh"><span>마지막 수집 <span class="when mono" id="when"></span></span><div class="dots" id="dots" aria-label="기관별 수집 상태"></div></div>
   <div class="demo" id="demo" hidden>데모용 합성 데이터입니다. 실제 규제기관 공지가 아닙니다.</div>
@@ -342,6 +361,25 @@ PAGE_BODY = """<div class="wrap">
     <span class="msg" id="app-msg" role="status"></span>
   </div>
 </header>
+
+<section class="how" aria-label="RegRadar 가 하는 일">
+  <div class="step">
+    <div class="n"><svg viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="10"/><circle cx="13" cy="13" r="5"/><path d="M13 13 L20 6"/></svg>1. 모은다</div>
+    <p>각국 규제기관의 공개 피드를 자동으로 읽습니다.</p>
+    <div class="fig" id="how-collect"></div>
+  </div>
+  <div class="step">
+    <div class="n"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M5 20 V13 M11 20 V8 M17 20 V11 M23 20 H3"/></svg>2. 점수를 매긴다</div>
+    <p>공지 유형 + 시장 + 우리 성분 + 바이오시밀러 여부로 점수를 매깁니다. 규칙으로만 정하고 AI 는 쓰지 않습니다.</p>
+    <div class="fig" id="how-score"></div>
+  </div>
+  <div class="step">
+    <div class="n"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M5 13 L10 18 L21 7"/></svg>3. 사람이 판단한다</div>
+    <p>담당자가 원문을 보고 확인함·조치 필요·해당 없음을 표시하면 팀 모두에게 보입니다.</p>
+    <div class="fig" id="how-review"></div>
+  </div>
+</section>
+<div class="howto" aria-label="사용법"><span><b>①</b> "오늘 먼저 볼 것"부터 보세요</span><span><b>②</b> 제목을 누르면 기관 원문이 열립니다</span><span><b>③</b> 카드 아래에서 검토 상태를 고르면 목록에서 정리됩니다</span></div>
 
 <section class="brief" aria-labelledby="h-brief">
   <div class="brief-head"><h2 id="h-brief">오늘 먼저 볼 것</h2><span id="brief-sub"></span></div>
@@ -460,6 +498,21 @@ PAGE_SCRIPT = """<script>
       var d = el('div', 'stat ' + s[2]); d.appendChild(el('b', null, s[1])); d.appendChild(el('span', null, s[0]));
       box.appendChild(d);
     });
+  }
+
+  function drawHow() {
+    var agencies = {}; D.feeds.forEach(function (f) { agencies[f.agency] = 1; });
+    var nAg = Object.keys(agencies).length || D.agencies.length;
+    var collect = nAg ? nAg + '개 기관 · 피드 ' + (D.feeds.length || '—') + '개' : '데모 데이터';
+    document.getElementById('how-collect').textContent = collect + (D.schedule ? ' · ' + D.schedule : '');
+    var pc = counts('priority'), fig = document.getElementById('how-score'); fig.replaceChildren();
+    fig.appendChild(document.createTextNode(D.items.length + '건 → '));
+    fig.appendChild(el('span', 'h', '높음 ' + (pc.high || 0)));
+    fig.appendChild(document.createTextNode(' · '));
+    fig.appendChild(el('span', 'm', '보통 ' + (pc.medium || 0)));
+    fig.appendChild(document.createTextNode(' · 낮음 ' + (pc.low || 0)));
+    var done = Object.keys(TRI).filter(function (k) { return TRI[k].status && TRI[k].status !== 'new'; }).length;
+    document.getElementById('how-review').textContent = APP.db ? '검토 표시 ' + done + '건' : '이 기능은 RegRadar 앱에서 켜집니다';
   }
 
   function drawBrief() {
@@ -633,7 +686,7 @@ PAGE_SCRIPT = """<script>
     var high = D.items.filter(function (i) { return i.priority === 'high' && triStatus(i) === 'new'; }).length;
     var s = document.getElementById('stat-unreviewed');
     if (s) s.querySelector('b').textContent = high;
-    drawBrief();
+    drawBrief(); drawHow();
   }
   function loadNames() {
     if (!APP.user) return;
@@ -707,7 +760,7 @@ PAGE_SCRIPT = """<script>
     c.use('desktop').then(startInstall).catch(function () {});
   }
 
-  header(); drawBrief(); controls(); draw(); feeds(); startApp();
+  header(); drawHow(); drawBrief(); controls(); draw(); feeds(); startApp();
   document.getElementById('foot').textContent = 'RegRadar · 실행 ' + D.runs + '회 누적 · 마지막 실행일 ' + D.last_run +
     ' · 공지 제목과 링크는 각 기관의 공개 피드에서 왔습니다.';
 })();
