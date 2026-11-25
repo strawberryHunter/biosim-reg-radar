@@ -55,4 +55,18 @@ if [[ "${RADAR_DRY_RUN:-}" == "1" ]]; then
   exit 0
 fi
 mkdir -p "$state_dir"
-exec "$PYTHON" "${args[@]}"
+code=0
+"$PYTHON" "${args[@]}" || code=$?
+
+# 홈페이지: 실행마다 items JSON 을 상태 폴더에 쌓고(최근 90개), 쌓인 것으로 $out/site/index.html 을 만든다.
+# 모든 피드가 실패한 날(종료 코드 2)도 수집 상태를 보여 주려고 쌓는다.
+history="$state_dir/history-$source_mode"
+if [[ -f "$out/items_$run_date.json" ]]; then
+  mkdir -p "$history"
+  # 같은 날 여러 번 돌아도 앞 실행 기록을 덮지 않게 시각을 붙인다
+  cp "$out/items_$run_date.json" "$history/items_${run_date}_$(date -u +%Y%m%dT%H%M%S).json"
+  kept=("$history"/items_*.json)
+  if (( ${#kept[@]} > 90 )); then rm -f "${kept[@]:0:${#kept[@]}-90}"; fi
+  "$PYTHON" -m radar.site --reports "$history" --out "$out/site/index.html" >/dev/null
+fi
+exit "$code"

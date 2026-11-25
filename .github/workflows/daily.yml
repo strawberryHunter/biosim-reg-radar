@@ -87,3 +87,11 @@ jobs:
           name: digest
           path: reports/
           if-no-files-found: ignore
+
+      # 홈페이지 한 장 (지금까지 쌓인 공지를 거르고 검색). 내려받아 index.html 을 브라우저로 연다.
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: site
+          path: reports/site/index.html
+          if-no-files-found: ignore

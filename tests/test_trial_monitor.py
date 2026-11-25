@@ -37,6 +37,7 @@ def test_two_runs_fill_board_and_second_finds_nothing_new(tmp_path):
     assert second["new_items"] == 0
     board = root / "board"
     assert [r["new_items"] for r in rows(board / "runs.csv")] == ["2", "0"]
+    assert (root / "site" / "index.html").read_text(encoding="utf-8").startswith("<title>")  # 홈페이지(조각)
     assert len(rows(board / "found.csv")) == 2                       # 두 번째 실행은 덧붙이지 않음
     feeds = {r["agency"]: r for r in rows(board / "feeds_latest.csv")}
     assert feeds["PMDA"]["status"] == "failed" and feeds["PMDA"]["error"].startswith("URLError")

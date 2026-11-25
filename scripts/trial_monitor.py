@@ -5,6 +5,7 @@
 
 1) radar.cli --source live 를 실행한다 (실행일 = 오늘 KST, 최근 7일, 상태 유지로 새 공지만)
 2) <root>/board/ 의 runs.csv · feeds_latest.csv · found.csv · health.csv 를 갱신한다
+3) <root>/site/index.html 홈페이지를 다시 만든다 (radar.site --fragment, 아티팩트로 올리는 용도)
 
 실제 기관 사이트에 접속하므로 기본 경로(합성 데이터)와 분리된 수동·정기 점검용 도구다.
 결과에는 실제 공지 제목이 들어가므로 기본 출력 폴더 reports/ 는 .gitignore 대상이다.
@@ -100,6 +101,13 @@ def update_board(board: Path, row: dict, feeds: list[dict], items: list[dict], h
     write_csv(board / "health.csv", HEALTH_HDR, health_rows(health_file))
 
 
+def build_site(runs: Path, out: Path) -> None:
+    """쌓인 실행 결과로 홈페이지를 다시 만든다 (radar.site, 아티팩트로 올릴 수 있게 --fragment)."""
+    if any(runs.rglob("items_*.json")):
+        subprocess.run([sys.executable, "-m", "radar.site", "--reports", str(runs), "--out", str(out), "--fragment"],
+                       cwd=ROOT, check=True, capture_output=True, text=True)
+
+
 def monitor(sources: Path, root: Path, now: datetime) -> dict:
     """한 번 실행하고 현황판을 갱신한 뒤 요약을 돌려준다."""
     run_date = now.astimezone(KST).date().isoformat()
@@ -110,6 +118,7 @@ def monitor(sources: Path, root: Path, now: datetime) -> dict:
     data = load_items(out, run_date)
     row = run_row(now.strftime("%Y-%m-%d %H:%M UTC"), run_date, data["items"], data.get("feeds", []), code)
     update_board(root / "board", row, data.get("feeds", []), data["items"], state.with_name("seen.health.json"))
+    build_site(root / "runs", root / "site" / "index.html")
     high = [f'{i["agency"]}: {i["title"]}' for i in data["items"] if i["priority"] == "high"]
     return {**row, "high_titles": high, "log": log[-400:]}
 
