@@ -72,7 +72,8 @@ def test_failures_use_readable_reasons(tmp_path):
 
 def test_fragment_has_no_document_wrapper(tmp_path):
     html = site.render_page({"items": []} | site.site_data([{"run_date": "d", "items": []}], "t"), fragment=True)
-    assert "<!doctype" not in html and "<body" not in html and html.startswith("<title>")
+    assert "<!doctype" not in html and "<body" not in html
+    assert html.startswith('<link rel="artifact-thumbnail" href="thumb.png">\n<title>')
 
 
 def test_missing_folder_is_explained(tmp_path, capsys):

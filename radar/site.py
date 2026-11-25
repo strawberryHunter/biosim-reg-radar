@@ -84,7 +84,8 @@ def render_page(data: dict, fragment: bool = False) -> str:
             + f'<script type="application/json" id="radar-data">{embed_json(data)}</script>\n'
             + PAGE_SCRIPT)
     if fragment:
-        return body
+        # 아티팩트 갤러리 카드 그림 (thumb.png 는 처음 올릴 때 한 번 같이 올리면 이후 재게시에도 남는다)
+        return '<link rel="artifact-thumbnail" href="thumb.png">\n' + body
     return ('<!doctype html>\n<html lang="ko"><head><meta charset="utf-8">\n'
             '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
             f'</head><body>\n{body}</body></html>\n')
