@@ -192,3 +192,26 @@ def test_synthetic_meta_renders_nothing_extra(tmp_path):
     assert "합성 데이터" in notice(DigestMeta())
     items = run(ROOT / "data/synthetic/feeds", WL, tmp_path, "2026-11-18", None, TODAY)
     assert items and all(a.synthetic for a in items)
+
+
+def test_per_feed_results_are_recorded(tmp_path):
+    """운영자가 '무엇을 어떻게 읽었나' 를 볼 수 있게 피드별 결과(성공·그대로·실패, 건수, 제외)를 남긴다."""
+    cfg = tmp_path / "s.toml"
+    cfg.write_text(
+        "[settings]\ndelay_seconds = 0\n"
+        f'[[sources]]\nagency = "FDA"\nregion = "US"\nlanguage = "en"\nurl = "{uri("rss2_basic.xml")}"\nenabled = true\n'
+        'skip_title_patterns = ["annual report"]\n'
+        f'[[sources]]\nagency = "PMDA"\nregion = "JP"\nlanguage = "en"\nurl = "{uri("does_not_exist.xml")}"\nenabled = true\n',
+        encoding="utf-8")
+    _, meta = run_live(cfg, WL, tmp_path / "out", None, None, TODAY)
+    fda, pmda = meta.feeds
+    assert (fda["agency"], fda["kind"], fda["status"], fda["items"], fda["skipped"]) == ("FDA", "rss", "ok", 3, 1)
+    assert (pmda["status"], pmda["items"]) == ("failed", 0) and pmda["error"].startswith("URLError")
+    data = json.loads((tmp_path / "out" / f"items_{TODAY}.json").read_text(encoding="utf-8"))
+    assert [f["status"] for f in data["feeds"]] == ["ok", "failed"]
+
+
+def test_daily_workflow_runs_after_us_and_eu_close():
+    """매일 실행은 미국 동부 업무 마감(18시 이후)과 EMA 18:00 CET 갱신 이후다."""
+    text = (ROOT / ".github" / "workflows" / "daily.yml").read_text(encoding="utf-8")
+    assert '- cron: "37 23 * * 0-4"' in text
