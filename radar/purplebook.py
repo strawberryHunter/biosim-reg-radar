@@ -20,7 +20,7 @@ import re
 import time
 import urllib.error
 import urllib.request
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from typing import Callable
 
 from .fetch import RetryPolicy, ValidatorCache, download
@@ -86,14 +86,28 @@ def changes_section(rows: list[list[str]]) -> tuple[dict[str, int], list[list[st
 
 # ---------- 행 → 공지 ----------
 
-def _event(code: str, lic: str, approved: str | None, inter: str | None, month: str | None) -> str:
-    """행이 뜻하는 사건. 상호교체 지정은 그 날짜가 이번 보고 월에 속할 때만 사건으로 본다."""
-    if code == "N":
-        if lic.startswith("351(k)"):
-            return "interchangeable" if "Interchangeable" in lic and inter and inter == approved else "biosimilar"
-        return "originator"
-    if code == "U" and inter and month and inter.startswith(month):
+def recent_cutoff(month: str | None, fetched_on: str) -> str:
+    """"최근 허가" 로 볼 가장 이른 날: 보고 월의 전달 1일 (보고 월을 모르면 수집일 62일 전)."""
+    if month:
+        y, m = int(month[:4]), int(month[5:7])
+        y, m = (y - 1, 12) if m == 1 else (y, m - 1)
+        return f"{y}-{m:02d}-01"
+    return (date.fromisoformat(fetched_on) - timedelta(days=62)).isoformat()
+
+
+def _event(code: str, lic: str, approved: str | None, inter: str | None, month: str | None, cutoff: str) -> str:
+    """행이 뜻하는 사건.
+
+    - 상호교체 지정: 지정일이 이번 보고 월에 속할 때만 (N·U 모두). 처음부터 상호교체로 허가된 신규 제품 포함
+    - N 은 "신규 허가" 만이 아니라 **기존 제품의 새 제형·포장(presentation) 추가**에도 쓰인다
+      (2026-10 실제 파일: 2024년 허가 제품의 프리필드 시린지가 N). 허가일이 최근(cutoff 이후)일 때만 허가로 본다
+    """
+    if lic.startswith("351(k) Interchangeable") and inter and month and inter.startswith(month):
         return "interchangeable"
+    if code == "N":
+        if not approved or approved < cutoff:
+            return "presentation"
+        return "biosimilar" if lic.startswith("351(k)") else "originator"
     return "added" if code == "R" else "updated"
 
 
@@ -106,6 +120,7 @@ def _title(event: str, name: str, ref: str, applicant: str, when: str | None) ->
         "interchangeable": f"FDA Purple Book: interchangeable designation{on} — {name}{ref_part}, {applicant}",
         "originator": f"FDA Purple Book: new biologic approved{on} (351(a)) — {name}, {applicant}",
         "added": f"FDA Purple Book: product added to list — {name}, {applicant}",
+        "presentation": f"FDA Purple Book: new presentation listed — {name}, {applicant}",
         "updated": f"FDA Purple Book: listing updated — {name}, {applicant}",
     }[event]
 
@@ -121,13 +136,15 @@ def row_to_announcement(r: list[str], col: dict[str, int], month: str | None, fi
     get = lambda name: r[col[name]].strip() if col.get(name) is not None and col[name] < len(r) else ""
     code, lic, bla, product = get(CODE_COL), get("License Type"), get("BLA Number"), get("Product Number")
     approved, inter = parse_us_date(get("Approval Date")), parse_us_date(get("Inter. Approval Date"))
-    event = _event(code, lic, approved, inter, month)
+    event = _event(code, lic, approved, inter, month, recent_cutoff(month, fetched_on))
     when = inter if event == "interchangeable" else approved if event in ("biosimilar", "originator") else None
     ref = _name(get("Ref. Product Proprietary Name"), get("Ref. Product Proper Name"))
     ref = "" if ref == "(이름 없음)" else ref
     title = _title(event, _name(get("Proprietary Name"), get("Proper Name")), ref, get("Applicant"), when)
     return Announcement(
-        id=f"purplebook:{bla}:{product}:{code}:{month or fetched_on}", agency="FDA", region="US",
+        # 허가·지정은 제품(BLA) 단위 사건이라 제형마다 행이 여러 개여도 id 를 하나로 모은다 (중복 제거가 합친다).
+        id=(f"purplebook:{bla}:{event}:{when}" if when else f"purplebook:{bla}:{product}:{code}:{month or fetched_on}"),
+        agency="FDA", region="US",
         # 게시일은 우리가 이 월간 파일에서 처음 본 날로 둔다. 허가일은 제목에 있다.
         # (파일이 다음 달 초에 나오므로 허가일로 두면 --since 기간 밖으로 밀려 빠질 수 있다)
         published=fetched_on, date_estimated=True,

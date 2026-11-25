@@ -112,6 +112,11 @@ def _check_source(i: int, s: dict) -> None:
         raise ValueError(f"sources.toml [[sources]] #{i + 1} ({s['agency']}): enabled but url is empty or not http(s)/file")
     if s.get("type") == "purplebook" and s.get("enabled") and not {"{year}", "{month}"} <= set(re.findall(r"\{\w+\}", s["url"])):
         raise ValueError(f"sources.toml [[sources]] #{i + 1}: purplebook url must contain {{year}} and {{month}}")
+    for pat in s.get("skip_title_patterns", []):
+        try:
+            re.compile(pat)
+        except re.error as e:
+            raise ValueError(f"sources.toml [[sources]] #{i + 1}: bad skip_title_patterns {pat!r}: {e}") from e
 
 
 def load_sources(path: str | Path, cache: ValidatorCache | None = None) -> tuple[LiveSettings, list[RSSSource]]:
@@ -126,6 +131,12 @@ def load_sources(path: str | Path, cache: ValidatorCache | None = None) -> tuple
 
 
 def _build(s: dict, settings: LiveSettings, cache: ValidatorCache | None):
+    src = _build_source(s, settings, cache)
+    src.skip_patterns = [re.compile(p, re.I) for p in s.get("skip_title_patterns", [])]
+    return src
+
+
+def _build_source(s: dict, settings: LiveSettings, cache: ValidatorCache | None):
     common = dict(timeout=settings.timeout_seconds, user_agent=settings.user_agent, policy=settings.policy(), cache=cache)
     if s.get("type") == "purplebook":
         return PurpleBookSource(s["url"], **common)
@@ -142,6 +153,7 @@ class Collected:
     counts: dict[str, int] = field(default_factory=dict)      # 기관별 피드 원본 건수 (성공한 피드만)
     failures: dict[str, str] = field(default_factory=dict)    # 기관별 실패 사유
     unchanged: set[str] = field(default_factory=set)          # 지난번 이후 바뀐 것이 없는(304) 기관
+    skipped: dict[str, int] = field(default_factory=dict)     # 기관별 skip_title_patterns 로 뺀 건수
 
     @property
     def all_failed(self) -> bool:
@@ -174,6 +186,14 @@ def collect(sources: list[RSSSource], delay_seconds: float, fetched_on: str,
             # 304 는 "0건" 이 아니라 "그대로" 다. 연속 0건 감지·건수 급변 계산에 넣지 않는다.
             out.unchanged.add(src.agency)
             continue
-        out.items.extend(got)
-        out.counts[src.agency] = out.counts.get(src.agency, 0) + len(got)
+        out.counts[src.agency] = out.counts.get(src.agency, 0) + len(got)  # 원본 건수 (고장 감지용)
+        kept = skip_titles(got, getattr(src, "skip_patterns", []))
+        if len(kept) < len(got):
+            out.skipped[src.agency] = out.skipped.get(src.agency, 0) + len(got) - len(kept)
+        out.items.extend(kept)
     return out
+
+
+def skip_titles(items: list[Announcement], patterns: list[re.Pattern]) -> list[Announcement]:
+    """sources.toml 의 skip_title_patterns 에 맞는 제목을 뺀다. 뺀 건수는 다이제스트 "수집 상태" 에 표시된다."""
+    return [a for a in items if not any(p.search(a.title) for p in patterns)]

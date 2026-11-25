@@ -43,6 +43,6 @@ def test_tutorial_quotes_current_demo_output():
     """튜토리얼에 옮겨 적은 데모 출력 줄이 실제 출력에 그대로 있다."""
     tut = (DOCS / "TUTORIAL.md").read_text(encoding="utf-8")
     out = (DOCS / "tutorial_output" / "digest_2026-11-24.md").read_text(encoding="utf-8")
-    for line in ("신규 23건 · 높음 13 · 보통 6 · 낮음 4", "> 실제 피드: FDA, MFDS, PMDA, EMA",
+    for line in ("신규 24건 · 높음 14 · 보통 6 · 낮음 4", "> 실제 피드: FDA, MFDS, PMDA, EMA",
                  "- 수집 실패: PMDA (ParseError: no element found: line 4, column 0)"):
         assert line in tut and line in out

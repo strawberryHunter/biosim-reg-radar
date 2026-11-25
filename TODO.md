@@ -228,6 +228,18 @@ RSS 는 "공지" 를 주지만, 허가 목록·회수 기록 같은 **데이터*
 - [ ] 나머지 공식 데이터(openFDA·Health Canada 공개 데이터, EMA post-authorisation JSON 등)용 Source. 이용 조건 확인 후
 - [ ] 공급(supply) 유형 신설 여부 — 지금 공급 부족 공지는 FYI 로 분류된다 (④, RA 결정)
 
+## 실제 데이터 시험 실행 결과 (2026-11-25, `docs/examples/sources.real-trial.toml`)
+
+> 실제 피드 14개로 1회 실행. 결과는 저장소에 넣지 않음. 튜토리얼 11장 참고.
+
+- [x] Purple Book N 행 오해석 수정 (새 제형 ≠ 신규 허가, 제형별 중복 합치기)
+- [x] 사이트 갱신 알림 피드(FDA What's New) 대응: 피드별 `skip_title_patterns` + 뺀 건수 표시 (66건 → 42건, 잘못된 높음 4건 제거)
+- [x] 실행 간 중복 제거·조건부 요청이 실제 서버에서 동작 확인 (두 번째 실행 0건, 11개 피드 ETag/Last-Modified 기억)
+- [ ] **의료기기·일반 소비재 회수**(MedWatch, Health Canada)가 안전성 보통으로 나옴 — 뺄지·낮출지 (RA 결정)
+- [ ] FDA 경고장이 제목에 단서가 없어 참고로 나옴 — URL(`/warning-letters/`) 기반 실사 분류 규칙을 둘지 (RA 결정, classify.py 변경 필요)
+- [ ] 포트폴리오 성분이 든 FYI(정보 갱신·새 제형)가 가산점으로 높음까지 올라옴 — FYI 유형에도 가산할지 (RA 결정)
+- [ ] MFDS 는 이 실행 환경(해외 클라우드)에서 연결이 끊김(`ws_closed_mid_exchange`). 국내 망에서 다시 확인
+
 ## 3단계 — 분류기를 실제 표현에 맞추기
 
 > 3단계 구현 완료 (브랜치 `claude/classifier-ja`, PR #1 의 분류 보강 포함). 정확도 측정은 도구만 준비 — 실제 제목과 RA 라벨이 있어야 잴 수 있다.

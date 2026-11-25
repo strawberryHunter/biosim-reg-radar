@@ -12,9 +12,10 @@
  },
  "stale": {},
  "volume": {},
+ "skipped": {},
  "items": [
   {
-   "id": "purplebook:769002:001:N:2026-10",
+   "id": "purplebook:769002:interchangeable:2026-10-14",
    "agency": "FDA",
    "region": "US",
    "published": "2026-11-24",
@@ -32,7 +33,7 @@
    "date_estimated": true
   },
   {
-   "id": "purplebook:769003:001:U:2026-10",
+   "id": "purplebook:769003:interchangeable:2026-10-09",
    "agency": "FDA",
    "region": "US",
    "published": "2026-11-24",
@@ -176,7 +177,7 @@
    "date_estimated": false
   },
   {
-   "id": "purplebook:769001:001:N:2026-10",
+   "id": "purplebook:769001:biosimilar:2026-10-21",
    "agency": "FDA",
    "region": "US",
    "published": "2026-11-24",
@@ -246,6 +247,24 @@
    "owner": "RA",
    "action": "FYI",
    "date_estimated": false
+  },
+  {
+   "id": "purplebook:769007:002:N:2026-10",
+   "agency": "FDA",
+   "region": "US",
+   "published": "2026-11-24",
+   "title": "FDA Purple Book: new presentation listed — Oldsyn (infliximab-syne), Contoso Biologics, Inc.",
+   "url": "file://<repo>/tests/fixtures/purplebook/purplebook_2026_october.csv?bla=769007&product=002",
+   "topic": "other",
+   "priority": "high",
+   "score": 9,
+   "molecules": [
+    "infliximab"
+   ],
+   "biosimilar": true,
+   "owner": "RA",
+   "action": "FYI",
+   "date_estimated": true
   },
   {
    "id": "ema-dhpc:https://example.org/ema/dhpc/combosyn:2026-11-19",
@@ -332,7 +351,7 @@
    "date_estimated": true
   },
   {
-   "id": "purplebook:769005:001:N:2026-10",
+   "id": "purplebook:769005:originator:2026-10-02",
    "agency": "FDA",
    "region": "US",
    "published": "2026-11-24",

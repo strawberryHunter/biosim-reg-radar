@@ -5,6 +5,7 @@
  "failures": {},
  "stale": {},
  "volume": {},
+ "skipped": {},
  "items": [
   {
    "id": "FDA-2026-11-24-001",

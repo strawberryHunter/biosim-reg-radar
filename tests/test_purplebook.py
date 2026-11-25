@@ -31,16 +31,16 @@ def items():
     return parse_purplebook(CSV, FILE_URL, TODAY)
 
 
-def by_bla(bla: str):
-    return next(a for a in items() if f":{bla}:" in a.id)
+def by_bla(bla: str, product: str = "001"):
+    return next(a for a in items() if f"bla={bla}&product={product}" in a.url)
 
 
 # ---------- 파일 구조 ----------
 
 def test_only_change_section_is_read():
-    """변경 구역 6행만 읽는다. 아래 전체 목록(머리글 반복 뒤)은 읽지 않는다."""
+    """변경 구역 8행만 읽는다. 아래 전체 목록(머리글 반복 뒤)은 읽지 않는다."""
     got = items()
-    assert len(got) == 6
+    assert len(got) == 8
     assert not any("allergen" in a.title for a in got)
 
 
@@ -102,7 +102,8 @@ def test_update_rows_do_not_carry_topic_words():
 
 def test_ids_urls_and_dates():
     a = by_bla("769001")
-    assert a.id == "purplebook:769001:001:N:2026-10"          # 다음 날 같은 파일을 다시 읽어도 같은 id
+    assert a.id == "purplebook:769001:biosimilar:2026-10-21"  # 허가·지정은 제품 단위 사건 id (다음 날에도 같음)
+    assert by_bla("769004").id == "purplebook:769004:001:U:2026-10"  # 갱신은 제형·코드·보고 월 단위
     assert a.url == FILE_URL + "?bla=769001&product=001"       # 제품마다 다른 주소 (병행 운영 대조용)
     assert (a.published, a.date_estimated) == (TODAY, True)    # 우리가 처음 본 날. 허가일은 제목에
     assert (a.agency, a.region) == ("FDA", "US")
@@ -150,7 +151,7 @@ def source(server: Server) -> PurpleBookSource:
 def test_falls_back_to_last_month_when_this_month_not_published():
     server = Server({OCT: CSV})
     got = source(server).fetch(fetched_on=TODAY)
-    assert len(got) == 6 and server.seen[-1] == OCT
+    assert len(got) == 8 and server.seen[-1] == OCT
     assert got[0].url.startswith(OCT + "?bla=")
 
 
@@ -170,7 +171,7 @@ def test_server_error_is_not_treated_as_missing():
 
 def test_second_day_gets_304_and_returns_nothing():
     src = source(Server({OCT: CSV}))
-    assert len(src.fetch(fetched_on=TODAY)) == 6
+    assert len(src.fetch(fetched_on=TODAY)) == 8
     src.opener = Server({OCT: 304})
     assert src.fetch(fetched_on="2026-11-06") == [] and src.last_status == "not_modified"
 
@@ -208,9 +209,36 @@ def test_live_run_end_to_end_with_local_file(tmp_path):
     template = (FX / "purplebook_{year}_{month}.csv").as_uri().replace("%7B", "{").replace("%7D", "}")
     items, meta = run_live(write_cfg(tmp_path, template), ROOT / "config/watchlist.toml", tmp_path / "out",
                            None, tmp_path / "seen.json", TODAY)
-    assert len(items) == 6 and meta.failures == {}
+    assert len(items) == 7 and meta.failures == {}  # 같은 제품의 지정 행 2개는 하나로 합쳐진다
     md = (tmp_path / "out" / f"digest_{TODAY}.md").read_text(encoding="utf-8")
     assert "interchangeable designation on 2026-10-09" in md and "> 실제 피드: FDA" in md
     again, _ = run_live(write_cfg(tmp_path, template), ROOT / "config/watchlist.toml", tmp_path / "out2",
                         None, tmp_path / "seen.json", "2026-11-06")
     assert again == []  # 다음 날 같은 파일: 이미 보낸 공지
+
+
+# ---------- 실제 파일에서 발견한 경우 (2026-10 파일) ----------
+
+def test_new_presentation_of_old_product_is_not_an_approval():
+    """N 은 기존 제품의 새 제형 추가에도 쓰인다. 2024년 허가 제품의 새 제형은 '허가' 가 아니다."""
+    a = by_bla("769007", "002")
+    assert a.title == "FDA Purple Book: new presentation listed — Oldsyn (infliximab-syne), Contoso Biologics, Inc."
+    assert classify(a, WL).topic == "other"
+
+
+def test_designation_on_several_presentations_becomes_one_announcement():
+    """같은 제품의 바이알(U)·시린지(N) 행이 같은 지정일로 나오면 공지는 하나."""
+    from radar.dedupe import SeenStore
+
+    vial, syringe = by_bla("769003", "001"), by_bla("769003", "003")
+    assert vial.id == syringe.id == "purplebook:769003:interchangeable:2026-10-09"
+    assert vial.title == syringe.title
+    assert len(SeenStore(None).filter_new([vial, syringe])) == 1
+
+
+def test_recent_cutoff():
+    from radar.purplebook import recent_cutoff
+
+    assert recent_cutoff("2026-10", TODAY) == "2026-09-01"   # 보고 월의 전달 1일부터 '최근'
+    assert recent_cutoff("2026-01", TODAY) == "2025-12-01"
+    assert recent_cutoff(None, "2026-11-05") == "2026-09-04"  # 보고 월을 모르면 62일
