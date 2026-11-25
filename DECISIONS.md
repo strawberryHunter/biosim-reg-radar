@@ -253,3 +253,7 @@
 
 - [2026-11-25] 매뉴얼은 HTML 원본(`docs/manual/manual.html`)을 Playwright·Chromium 으로 A4 PDF 로 찍어 `docs/MANUAL.pdf` 로 커밋 — 런타임 의존성이 아니라 문서 생성용 개발 도구이고, 이 환경에 이미 설치되어 있다. 원본 HTML 도 커밋해 누구나 고칠 수 있다 — PDF 라이브러리(reportlab 등) 추가 / Markdown→PDF 도구 — (확인 필요: PDF 를 저장소에 둘지, 릴리스 첨부로 뺄지)
 - [2026-11-25] 출력 예시는 합성 데이터(`sample_output/`)만 사용. 실제 피드 시험 결과의 공지 제목은 넣지 않았다(CLAUDE.md 7항) — 실제 예시 — (확인 불필요)
+
+## 실제 피드 시험 모니터링 스크립트 (2026-11-25)
+
+- [2026-11-25] 시험 모니터링 스크립트를 gitignore 폴더(`reports/trial/`)에서 `scripts/trial_monitor.py` 로 옮기고 테스트 추가 — 컨테이너가 바뀌어도 정기 실행이 같은 코드로 이어지게. 출력은 계속 `reports/trial/`(gitignore)라 실제 공지 제목은 저장소에 들어가지 않는다. 기본 경로(합성)와 분리된 수동 도구이고 `radar/` 는 이 스크립트에 의존하지 않는다 — 그대로 저장소 밖에 둠 — (확인 불필요)
