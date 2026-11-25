@@ -28,6 +28,7 @@ RUNS_HDR = ["run_at", "run_date_kst", "new_items", "high", "medium", "low",
 FEEDS_HDR = ["agency", "kind", "feed", "status", "items", "filtered", "error", "checked_at"]
 FOUND_HDR = ["found_at", "agency", "published", "priority", "topic", "score", "molecules", "title", "url", "id"]
 HEALTH_HDR = ["agency", "zero_runs", "last_nonzero", "recent_counts"]
+SCHEDULE = "매일 02:37 · 08:37 (KST)"   # 정기 수집 시각 (미국·유럽 업무 마감 뒤). 홈페이지에 그대로 보인다
 
 
 def run_radar(sources: Path, state: Path, out: Path, run_date: str, since: str) -> tuple[int, str]:
@@ -106,7 +107,7 @@ def build_site(runs: Path, out: Path, trigger: str = "") -> None:
     """쌓인 실행 결과로 홈페이지를 다시 만든다 (radar.site, 아티팩트로 올릴 수 있게 --fragment)."""
     if any(runs.rglob("items_*.json")):
         subprocess.run([sys.executable, "-m", "radar.site", "--reports", str(runs), "--out", str(out), "--fragment",
-                        "--trigger-id", trigger],
+                        "--trigger-id", trigger, "--schedule", SCHEDULE],
                        cwd=ROOT, check=True, capture_output=True, text=True)
 
 
