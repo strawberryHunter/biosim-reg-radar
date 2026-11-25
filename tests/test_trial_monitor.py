@@ -1,0 +1,49 @@
+"""scripts/trial_monitor.py: 실제 피드 시험 모니터링의 현황판 CSV 갱신. 피드는 tests/fixtures 의 합성 XML(file://)."""
+from __future__ import annotations
+
+import csv
+import importlib.util
+from datetime import datetime, timezone
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+FX = ROOT / "tests" / "fixtures" / "feeds"
+spec = importlib.util.spec_from_file_location("trial_monitor", ROOT / "scripts" / "trial_monitor.py")
+tm = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(tm)
+
+
+def sources(tmp: Path) -> Path:
+    p = tmp / "s.toml"
+    p.write_text(
+        "[settings]\ndelay_seconds = 0\n"
+        f'[[sources]]\nagency = "FDA"\nregion = "US"\nlanguage = "en"\nurl = "{(FX / "rss2_basic.xml").as_uri()}"\nenabled = true\n'
+        f'[[sources]]\nagency = "PMDA"\nregion = "JP"\nlanguage = "en"\nurl = "{(FX / "nope.xml").as_uri()}"\nenabled = true\n',
+        encoding="utf-8")
+    return p
+
+
+def rows(path: Path) -> list[dict]:
+    with open(path, encoding="utf-8", newline="") as f:
+        return list(csv.DictReader(f))
+
+
+def test_two_runs_fill_board_and_second_finds_nothing_new(tmp_path):
+    src, root = sources(tmp_path), tmp_path / "trial"
+    first = tm.monitor(src, root, datetime(2026, 11, 24, 0, 0, tzinfo=timezone.utc))
+    second = tm.monitor(src, root, datetime(2026, 11, 24, 6, 0, tzinfo=timezone.utc))
+    # rss2_basic.xml 3건 중 11-10 게시분은 최근 7일 밖이라 빠진다
+    assert (first["new_items"], first["feeds_ok"], first["feeds_failed"]) == (2, 1, 1)
+    assert second["new_items"] == 0
+    board = root / "board"
+    assert [r["new_items"] for r in rows(board / "runs.csv")] == ["2", "0"]
+    assert len(rows(board / "found.csv")) == 2                       # 두 번째 실행은 덧붙이지 않음
+    feeds = {r["agency"]: r for r in rows(board / "feeds_latest.csv")}
+    assert feeds["PMDA"]["status"] == "failed" and feeds["PMDA"]["error"].startswith("URLError")
+    assert {r["agency"] for r in rows(board / "health.csv")} == {"FDA"}  # 실패한 기관은 건수 기록 없음
+
+
+def test_missing_items_file_is_recorded_as_empty_run(tmp_path):
+    assert tm.load_items(tmp_path, "2026-11-24") == {"items": [], "feeds": []}
+    row = tm.run_row("t", "2026-11-24", [], [], 2)
+    assert row["new_items"] == 0 and row["exit_code"] == 2

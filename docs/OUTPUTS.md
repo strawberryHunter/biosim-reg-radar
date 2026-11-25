@@ -78,7 +78,24 @@ scripts/daily.sh
 
 웹훅이 없으면 실행 기록에 `SLACK_WEBHOOK_URL not set; skipped posting (dry run).` 이 찍히고 나머지는 정상으로 끝납니다.
 
-## 5. 결과가 이상할 때
+## 5. 실제 피드 시험 모니터링 (`scripts/trial_monitor.py`)
+
+약관 확인 전 시험용입니다. `docs/examples/sources.real-trial.toml` 의 실제 기관 피드를 읽습니다.
+
+```bash
+python scripts/trial_monitor.py
+```
+
+| 결과 | 위치 |
+|---|---|
+| 실행마다 다이제스트 4종 | `reports/trial/runs/<UTC 시각>/` |
+| 이미 본 공지·피드 건강·ETag | `reports/trial/state/seen*.json` |
+| 현황판 CSV | `reports/trial/board/runs.csv` (실행 기록) · `feeds_latest.csv` (피드별 마지막 결과) · `found.csv` (찾은 공지 누적) · `health.csv` (기관별 건수) |
+| 화면 요약 | 한 줄 JSON — 새 공지 수, 높음 제목, 피드 정상·변경 없음·실패 수 |
+
+실제 공지 제목이 들어가므로 `reports/` 는 저장소에 올라가지 않습니다. 현황판 CSV 는 대시보드에 올려 볼 수 있습니다.
+
+## 6. 결과가 이상할 때
 
 | 보이는 것 | 뜻 |
 |---|---|

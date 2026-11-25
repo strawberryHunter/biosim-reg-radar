@@ -34,6 +34,7 @@ config/sources.toml     실제 피드 목록. 운영 담당이 고침. --source 
 data/synthetic/feeds/   합성 공지 데이터
 scripts/make_synthetic_feeds.py
 scripts/tutorial_demo.py   docs/tutorial_output/ 재생성 (tests/test_tutorial.py 가 일치 확인)
+scripts/trial_monitor.py   실제 피드 시험 모니터링 1회 + 현황판 CSV(reports/trial/board/). 수동·정기 점검용, 기본 경로 아님
 docs/TUTORIAL.md           사용자 튜토리얼. 출력 예시는 합성 데이터만
 docs/manual/manual.html    사용 매뉴얼 원본 → docs/MANUAL.pdf (node scripts/build_manual.js, 개발 도구. tests/test_manual.py 가 수치·옵션 확인)
 tests/
