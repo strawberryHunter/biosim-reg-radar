@@ -10,7 +10,7 @@
 | 내 컴퓨터에서 직접 (`python -m radar.cli …`) | `--out` 폴더 (기본 `reports/`) | `reports/digest_날짜.html` 을 브라우저로 열기 |
 | 내 컴퓨터에서 매일 스크립트 (`scripts/daily.sh`) | `reports/` + 상태 `.radar-state/` | 위와 같음 |
 | **GitHub Actions 매일 실행** (평일 08:37 KST) | 실행 기록의 Summary + 첨부 파일 `digest`, `site` | Actions 탭 → daily-digest → 최근 실행 |
-| **홈페이지** (`radar.site`) | `reports/site/index.html` — 지금까지 찾은 공지를 날짜별로 쌓아 거르기·검색 | 브라우저로 열기 (매일 스크립트·Actions 가 자동으로 만듦) |
+| **홈페이지** (`radar.site`) | `reports/site/index.html` — 지금까지 찾은 공지를 쌓아 먼저 볼 것·거르기·검색·상세·주간 브리핑 (글꼴은 옆 `fonts/`) | 브라우저로 열기 (매일 스크립트·Actions 가 자동으로 만듦) |
 | Slack 발송 켬 (`RADAR_POST=true` + 웹훅) | Slack 채널 | 채널 메시지 (높음만) |
 
 ## 1. 내 컴퓨터에서 직접 실행
