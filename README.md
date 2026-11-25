@@ -43,6 +43,7 @@ python -m radar.cli --since 2026-11-18 --date 2026-11-24 --out reports
 코드를 건드리지 않고 [`config/watchlist.toml`](config/watchlist.toml)만 수정합니다.
 
 - `molecules.portfolio` — 관심 성분 목록
+- `molecules.aliases` — 성분별 다른 이름(한글 성분명, 제품명). 제목에 하나라도 있으면 해당 성분으로 일치
 - `regions.weights` — 시장별 중요도
 - `topics` — 유형별 가중치, 담당 팀, 권장 조치 문구
 - `thresholds` — 높음/보통 기준 점수

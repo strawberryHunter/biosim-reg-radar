@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from radar.classify import classify, detect_topic, load_watchlist
+from radar.classify import classify, detect_molecules, detect_topic, load_watchlist
 from radar.cli import run
 from radar.dedupe import SeenStore
 from radar.models import Announcement
@@ -28,9 +28,68 @@ def ann(title, region="US", summary=""):
     ("Warning letter issued to drug substance manufacturer", "inspection"),
     ("바이오시밀러 약가 산정 결과 고시", "pricing"),
     ("민원 처리 안내서 개정 안내", "other"),
+    # 초안: MFDS 행정예고·입법예고, 영문 concept paper·의견 요청
+    ("동등생물의약품 평가 가이드라인 개정 행정예고", "guidance_draft"),
+    ("의약품 품목허가·신고·심사 규정 일부개정고시안 행정예고", "guidance_draft"),
+    ("약사법 시행규칙 일부개정령안 입법예고", "guidance_draft"),
+    ("Concept paper on the revision of the biosimilar quality guideline", "guidance_draft"),
+    ("Request for comments: removing comparative efficacy study requirement for biosimilars", "guidance_draft"),
+    ("Prescribing information format guidance for industry - draft", "guidance_draft"),
+    # 최종: 제목에 final 이 없는 형식, 한글 제정·민원인 안내서·일부개정고시
+    ("Guidance for Industry: Clinical immunogenicity considerations for biosimilar products", "guidance_final"),
+    ("Guideline on similar biological medicinal products containing monoclonal antibodies adopted", "guidance_final"),
+    ("동등생물의약품 평가 가이드라인 제정", "guidance_final"),
+    ("바이오시밀러 품질평가 민원인 안내서 개정", "guidance_final"),
+    ("의약품 품목허가·신고·심사 규정 일부개정고시", "guidance_final"),
+    # 최종 가이던스는 safety 보다 먼저 (규칙 순서)
+    ("Final guidance: clinical safety and efficacy considerations for biosimilars", "guidance_final"),
+    ("Revised guideline on safety and efficacy follow-up of biosimilars", "guidance_final"),
+    ("Final guidance on labeling for biosimilar products", "guidance_final"),
+    # 안전성 표현
+    ("Boxed warning added to tocilizumab products", "safety"),
+    ("PRAC recommends new warnings for denosumab-containing products", "safety"),
+    ("DHPC: risk of hypocalcaemia with denosumab", "safety"),
+    ("REMS modification for omalizumab products", "safety"),
+    ("트라스투주맙 제제 사용상의 주의사항 변경", "safety"),
+    ("인플릭시맙 제제 판매중지 및 사용중지 조치", "safety"),
+    # 허가: EU 의견, 부정적 결정, 적응증 추가, 한글 표현
+    ("CHMP positive opinion recommending marketing authorisation for adalimumab biosimilar SYN-11", "approval"),
+    ("CHMP negative opinion on ustekinumab biosimilar SYN-13", "approval"),
+    ("Complete response letter issued for aflibercept biosimilar SYN-14", "approval"),
+    ("Withdrawal of application for marketing authorisation: rituximab biosimilar SYN-15", "approval"),
+    ("FDA approves labeling update adding new indication for trastuzumab biosimilar SYN-21", "approval"),
+    ("아달리무맙 동등생물의약품 허가", "approval"),
+    ("리툭시맙 바이오시밀러 품목허가 취소", "approval"),
+    # 약가 표현
+    ("아달리무맙 바이오시밀러 요양급여 대상 등재", "pricing"),
+    ("건강보험 약제 상한금액표 개정 고시", "pricing"),
+    ("PBAC outcome: bevacizumab biosimilar recommended for PBS", "pricing"),
+    ("Health technology assessment outcome for ustekinumab biosimilars", "pricing"),
+    # 실사
+    ("바이오의약품 제조업자 행정처분(제조업무정지) 공개", "inspection"),
+    ("Recall of GMP certificate for Contoso Biologics site", "inspection"),
+    # 과잉 매칭 방지: approved·listing·GMP 가 들어가도 해당 유형이 아님
+    ("IND approved for phase 3 comparative study of SYN-22", "other"),
+    ("Fee schedule approved for fiscal year", "other"),
+    ("임상시험계획 허가 승인 (SYN-24 비교임상)", "other"),
+    ("Product listing requirements updated for drug establishments", "other"),
+    ("Price of GMP-grade reagents", "pricing"),
 ])
 def test_topic_rules(title, topic):
     assert detect_topic(title) == topic
+
+
+def test_molecule_aliases_from_watchlist():
+    """watchlist 의 한글 별칭이 맞으면 영문 INN 으로 일치 처리한다."""
+    a = classify(ann("트라스투주맙 제제 사용상의 주의사항 변경", region="KR"), WL)
+    assert a.molecules == ["trastuzumab"]
+    assert a.topic == "safety"
+    assert a.priority == "high"  # safety 5 + KR 2 + 성분 3 = 10
+
+
+def test_detect_molecules_without_aliases_is_unchanged():
+    assert detect_molecules("아달리무맙 허가", ["adalimumab"]) == []
+    assert detect_molecules("adalimumab approved", ["adalimumab"]) == ["adalimumab"]
 
 
 def test_portfolio_molecule_raises_priority():
