@@ -2,6 +2,7 @@
 
     python scripts/trial_monitor.py                       # docs/examples/sources.real-trial.toml, 결과는 reports/trial/
     python scripts/trial_monitor.py --sources my.toml --root /tmp/trial
+    python scripts/trial_monitor.py --mfds-relay          # 식약처는 GitHub Actions 중계로 (scripts/mfds_relay.py)
 
 1) radar.cli --source live 를 실행한다 (실행일 = 오늘 KST, 최근 7일, 상태 유지로 새 공지만)
 2) <root>/board/ 의 runs.csv · feeds_latest.csv · found.csv · health.csv 를 갱신한다
@@ -129,10 +130,19 @@ def main(argv: list[str] | None = None) -> int:
         raise SystemExit("Python 3.11 이상이 필요합니다. docs/TUTORIAL.md 1장 '준비' 참고")
     ap = argparse.ArgumentParser(description="Real-feed trial run + board CSVs")
     ap.add_argument("--sources", type=Path, default=ROOT / "docs/examples/sources.real-trial.toml")
+    ap.add_argument("--mfds-relay", action="store_true",
+                    help="fetch MFDS feeds through the probe-mfds GitHub Actions workflow (needs gh)")
     ap.add_argument("--trigger-id", default="", help="scheduled task id for the home page's 'collect now' button")
     ap.add_argument("--root", type=Path, default=ROOT / "reports/trial", help="state, runs/ and board/ live here")
     args = ap.parse_args(argv)
-    summary = monitor(args.sources, args.root, datetime.now(timezone.utc), args.trigger_id)
+    sources, relay = args.sources, ""
+    if args.mfds_relay:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import mfds_relay
+        sources, relay = mfds_relay.prepare(args.sources, args.root)
+    summary = monitor(sources, args.root, datetime.now(timezone.utc), args.trigger_id)
+    if relay:
+        summary["relay"] = relay
     print(json.dumps(summary, ensure_ascii=False))
     return 0
 

@@ -56,9 +56,17 @@ def merge_items(runs: list[dict]) -> list[dict]:
     return sorted(seen.values(), key=lambda r: (r["found"], r["score"]), reverse=True)
 
 
+def feed_host(url: str) -> str:
+    """피드 주소의 사이트 이름. 중계된 파일(file://…/relay/<사이트>/x.xml)은 원래 사이트 + "(중계)"."""
+    if url.startswith("file://"):
+        parts = url.split("/")
+        return f"{parts[-2]} (중계)" if "relay" in parts else "로컬 파일"
+    return url.split("://", 1)[-1].split("/", 1)[0]
+
+
 def feed_rows(run: dict) -> list[dict]:
     """마지막 실행의 피드별 결과. 실패 사유는 다이제스트와 같은 짧은 말로."""
-    return [{"agency": f["agency"], "kind": f["kind"], "host": f["url"].split("://", 1)[-1].split("/", 1)[0],
+    return [{"agency": f["agency"], "kind": f["kind"], "host": feed_host(f["url"]),
              "status": f["status"], "items": f["items"], "skipped": f.get("skipped", 0),
              "error": failure_text(f["error"]) if f.get("error") else ""} for f in run.get("feeds", [])]
 
