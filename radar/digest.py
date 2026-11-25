@@ -177,8 +177,9 @@ def to_slack(items: list[Announcement], run_date: str, meta: DigestMeta | None =
         text += "\n" + "\n".join(slack_escape(s) for s in status)
     blocks = [{"type": "section", "text": {"type": "mrkdwn", "text": text}}]
     for a in high[:8]:
+        title = slack_escape(a.title).replace("|", "/")
         blocks.append({"type": "section", "text": {"type": "mrkdwn",
-                       "text": f"• *{a.agency}* <{a.url}|{slack_escape(a.title).replace("|", "/")}>\n  담당 {a.owner} · {a.action}"}})
+                       "text": f"• *{a.agency}* <{a.url}|{title}>\n  담당 {a.owner} · {a.action}"}})
     return {"text": text, "blocks": blocks}
 
 
