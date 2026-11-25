@@ -101,14 +101,15 @@ def update_board(board: Path, row: dict, feeds: list[dict], items: list[dict], h
     write_csv(board / "health.csv", HEALTH_HDR, health_rows(health_file))
 
 
-def build_site(runs: Path, out: Path) -> None:
+def build_site(runs: Path, out: Path, trigger: str = "") -> None:
     """쌓인 실행 결과로 홈페이지를 다시 만든다 (radar.site, 아티팩트로 올릴 수 있게 --fragment)."""
     if any(runs.rglob("items_*.json")):
-        subprocess.run([sys.executable, "-m", "radar.site", "--reports", str(runs), "--out", str(out), "--fragment"],
+        subprocess.run([sys.executable, "-m", "radar.site", "--reports", str(runs), "--out", str(out), "--fragment",
+                        "--trigger-id", trigger],
                        cwd=ROOT, check=True, capture_output=True, text=True)
 
 
-def monitor(sources: Path, root: Path, now: datetime) -> dict:
+def monitor(sources: Path, root: Path, now: datetime, trigger: str = "") -> dict:
     """한 번 실행하고 현황판을 갱신한 뒤 요약을 돌려준다."""
     run_date = now.astimezone(KST).date().isoformat()
     since = (date.fromisoformat(run_date) - timedelta(days=7)).isoformat()
@@ -118,7 +119,7 @@ def monitor(sources: Path, root: Path, now: datetime) -> dict:
     data = load_items(out, run_date)
     row = run_row(now.strftime("%Y-%m-%d %H:%M UTC"), run_date, data["items"], data.get("feeds", []), code)
     update_board(root / "board", row, data.get("feeds", []), data["items"], state.with_name("seen.health.json"))
-    build_site(root / "runs", root / "site" / "index.html")
+    build_site(root / "runs", root / "site" / "index.html", trigger)
     high = [f'{i["agency"]}: {i["title"]}' for i in data["items"] if i["priority"] == "high"]
     return {**row, "high_titles": high, "log": log[-400:]}
 
@@ -128,9 +129,10 @@ def main(argv: list[str] | None = None) -> int:
         raise SystemExit("Python 3.11 이상이 필요합니다. docs/TUTORIAL.md 1장 '준비' 참고")
     ap = argparse.ArgumentParser(description="Real-feed trial run + board CSVs")
     ap.add_argument("--sources", type=Path, default=ROOT / "docs/examples/sources.real-trial.toml")
+    ap.add_argument("--trigger-id", default="", help="scheduled task id for the home page's 'collect now' button")
     ap.add_argument("--root", type=Path, default=ROOT / "reports/trial", help="state, runs/ and board/ live here")
     args = ap.parse_args(argv)
-    summary = monitor(args.sources, args.root, datetime.now(timezone.utc))
+    summary = monitor(args.sources, args.root, datetime.now(timezone.utc), args.trigger_id)
     print(json.dumps(summary, ensure_ascii=False))
     return 0
 
