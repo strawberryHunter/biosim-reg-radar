@@ -1,0 +1,80 @@
+{
+ "run_date": "2026-12-01",
+ "mode": "live",
+ "agencies": [
+  "FDA",
+  "EMA",
+  "MFDS",
+  "PMDA",
+  "HC",
+  "TGA"
+ ],
+ "failures": {},
+ "stale": {},
+ "items": [
+  {
+   "id": "https://example.org/syn/a",
+   "agency": "FDA",
+   "region": "US",
+   "published": "2026-12-01",
+   "title": "Synthetic approval A for SYN-A",
+   "url": "https://example.org/syn/a",
+   "topic": "approval",
+   "priority": "high",
+   "score": 11,
+   "molecules": [],
+   "biosimilar": true,
+   "owner": "RA",
+   "action": "FYI",
+   "date_estimated": false
+  },
+  {
+   "id": "https://example.org/syn/d",
+   "agency": "PMDA",
+   "region": "US",
+   "published": "2026-12-01",
+   "title": "Synthetic approval D for SYN-D",
+   "url": "https://example.org/syn/d",
+   "topic": "approval",
+   "priority": "high",
+   "score": 10,
+   "molecules": [],
+   "biosimilar": true,
+   "owner": "RA",
+   "action": "FYI",
+   "date_estimated": false
+  },
+  {
+   "id": "https://example.org/syn/b",
+   "agency": "EMA",
+   "region": "US",
+   "published": "2026-12-01",
+   "title": "Synthetic guideline B",
+   "url": "https://example.org/syn/b",
+   "topic": "guidance_final",
+   "priority": "medium",
+   "score": 8,
+   "molecules": [],
+   "biosimilar": true,
+   "owner": "RA",
+   "action": "FYI",
+   "date_estimated": false
+  },
+  {
+   "id": "https://example.org/syn/c",
+   "agency": "MFDS",
+   "region": "US",
+   "published": "2026-12-01",
+   "title": "합성 공지 C 약가",
+   "url": "https://example.org/syn/c",
+   "topic": "pricing",
+   "priority": "low",
+   "score": 5,
+   "molecules": [],
+   "biosimilar": true,
+   "owner": "RA",
+   "action": "FYI",
+   "date_estimated": false
+  }
+ ]
+}

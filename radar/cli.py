@@ -14,7 +14,7 @@ from pathlib import Path
 
 from .classify import classify, load_watchlist
 from .dedupe import SeenStore
-from .digest import to_html, to_markdown, to_slack
+from .digest import to_html, to_items_json, to_markdown, to_slack
 from .feedparse import KST
 from .health import SourceHealth, health_path_for
 from .models import Announcement, DigestMeta
@@ -59,6 +59,8 @@ def _write_reports(items: list[Announcement], out: Path, run_date: str,
     (out / f"digest_{run_date}.html").write_text(to_html(items, run_date, meta), encoding="utf-8")
     slack = json.dumps(to_slack(items, run_date, meta), ensure_ascii=False, indent=2)
     (out / f"slack_{run_date}.json").write_text(slack, encoding="utf-8")
+    items_json = json.dumps(to_items_json(items, run_date, meta), ensure_ascii=False, indent=1)
+    (out / f"items_{run_date}.json").write_text(items_json, encoding="utf-8")
 
 
 def run(feeds: Path, watchlist: Path, out: Path, since: str | None, state: Path | None,

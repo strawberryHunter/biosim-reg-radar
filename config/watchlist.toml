@@ -44,6 +44,14 @@ medium = 6
 # HTML 다이제스트에는 항상 전체가 들어간다. 줄을 지우면 상한 없이 전부 적는다.
 low_items_max = 10
 
+[cutover]
+# 병행 운영(TODO.md 5단계) 후 실제 운영으로 넘어갈지 볼 때 쓰는 기준. RA 팀이 합의해서 고친다.
+# python -m radar.shadow 가 각 기준의 충족 여부만 보여 준다. 결정은 사람이 한다. 줄을 지우면 그 기준은 보지 않는다.
+max_missed_high = 0          # RA 가 "높음" 이라고 본 공지가 높음으로 오지 않은 건수
+max_missed_total = 2         # RA 목록에 있는데 다이제스트에 없거나 낮음으로 온 건수
+max_false_high_ratio = 0.3   # 높음 중 RA 가 "볼 필요 없음" 으로 판정한 비율 (review.csv 필요)
+max_items_per_day = 15       # 하루 높음+보통 건수 (5분 안에 읽을 분량)
+
 [dedupe]
 # 이미 보낸 공지를 몇 일 동안 기억할지 (실행 간 중복 제거, --state 사용 시).
 # 피드가 보통 수 주 분량만 유지하므로 그보다 넉넉히 둔다.

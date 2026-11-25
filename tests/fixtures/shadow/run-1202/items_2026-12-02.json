@@ -1,0 +1,50 @@
+{
+ "run_date": "2026-12-02",
+ "mode": "live",
+ "agencies": [
+  "FDA",
+  "EMA",
+  "MFDS",
+  "PMDA",
+  "HC",
+  "TGA"
+ ],
+ "failures": {
+  "HC": "timeout"
+ },
+ "stale": {},
+ "items": [
+  {
+   "id": "https://example.org/syn/a",
+   "agency": "FDA",
+   "region": "US",
+   "published": "2026-12-01",
+   "title": "Synthetic approval A for SYN-A",
+   "url": "https://example.org/syn/a",
+   "topic": "approval",
+   "priority": "high",
+   "score": 11,
+   "molecules": [],
+   "biosimilar": true,
+   "owner": "RA",
+   "action": "FYI",
+   "date_estimated": false
+  },
+  {
+   "id": "https://example.org/syn/e",
+   "agency": "TGA",
+   "region": "US",
+   "published": "2026-12-01",
+   "title": "Synthetic interchangeability E",
+   "url": "https://example.org/syn/e",
+   "topic": "interchangeability",
+   "priority": "high",
+   "score": 10,
+   "molecules": [],
+   "biosimilar": true,
+   "owner": "RA",
+   "action": "FYI",
+   "date_estimated": false
+  }
+ ]
+}

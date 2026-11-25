@@ -127,3 +127,20 @@ def to_slack(items: list[Announcement], run_date: str, meta: DigestMeta | None =
         blocks.append({"type": "section", "text": {"type": "mrkdwn",
                        "text": f"• *{a.agency}* <{a.url}|{a.title}>\n  담당 {a.owner} · {a.action}"}})
     return {"text": text, "blocks": blocks}
+
+
+ITEM_FIELDS = ("id", "agency", "region", "published", "title", "url", "topic", "priority", "score", "molecules",
+               "biosimilar", "owner", "action", "date_estimated")
+
+
+def to_items_json(items: list[Announcement], run_date: str, meta: DigestMeta | None = None) -> dict:
+    """다이제스트에 실린 공지를 기계가 읽는 형태로. 병행 운영 점검(radar.shadow)이 RA 목록과 대조할 때 쓴다."""
+    meta = meta or DigestMeta()
+    return {
+        "run_date": run_date,
+        "mode": meta.mode,
+        "agencies": meta.agencies,
+        "failures": meta.failures,
+        "stale": meta.stale,
+        "items": [{k: getattr(a, k) for k in ITEM_FIELDS} for a in sort_items(items)],
+    }

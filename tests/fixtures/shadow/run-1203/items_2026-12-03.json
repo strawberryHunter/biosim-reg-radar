@@ -1,0 +1,50 @@
+{
+ "run_date": "2026-12-03",
+ "mode": "live",
+ "agencies": [
+  "FDA",
+  "EMA",
+  "MFDS",
+  "PMDA",
+  "HC",
+  "TGA"
+ ],
+ "failures": {},
+ "stale": {
+  "TGA": 3
+ },
+ "items": [
+  {
+   "id": "https://example.org/syn/f",
+   "agency": "FDA",
+   "region": "US",
+   "published": "2026-12-01",
+   "title": "Synthetic inspection F",
+   "url": "https://example.org/syn/f",
+   "topic": "inspection",
+   "priority": "medium",
+   "score": 6,
+   "molecules": [],
+   "biosimilar": true,
+   "owner": "RA",
+   "action": "FYI",
+   "date_estimated": false
+  },
+  {
+   "id": "합성 공지 G: 안전성 정보",
+   "agency": "MFDS",
+   "region": "US",
+   "published": "2026-12-01",
+   "title": "합성 공지 G: 안전성 정보",
+   "url": "",
+   "topic": "safety",
+   "priority": "low",
+   "score": 4,
+   "molecules": [],
+   "biosimilar": true,
+   "owner": "RA",
+   "action": "FYI",
+   "date_estimated": false
+  }
+ ]
+}
