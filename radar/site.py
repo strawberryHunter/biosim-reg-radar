@@ -1360,7 +1360,24 @@ PAGE_SCRIPT = r"""<script>
   }
   function sourceBlock(i) {
     var b = blk('원문'), dl = el('dl', 'kv');
-    dl.appendChild(el('dt', null, '기관')); dl.appendChild(el('dd', null, [agencyName(i.agency), regionName(i.region), topicName(i.topic)].filter(Boolean).join(' · ')));
+    if (i.added && APP.canWrite && R) {      // 직접 추가한 소식은 제목 · 기관을 고칠 수 있다 (분류 · 점수는 고친 값으로 다시 계산)
+      var ti = el('input'), ag = el('select');
+      ti.type = 'text'; ti.id = 's-edit-title'; ti.value = i.title; ti.setAttribute('aria-label', '제목');
+      ag.id = 's-edit-agency'; ag.setAttribute('aria-label', '기관'); option(ag, '', '기관 미확인');
+      Object.keys(R.agencies).forEach(function (k) { option(ag, k, k === R.agencies[k][1] ? k : k + ' · ' + R.agencies[k][1]); });
+      ag.value = i.agency;
+      var saveEdit = function () {
+        var t = ti.value.trim();
+        if (!t) { ti.value = i.title; toast('제목 없음 · 제목 필요'); return; }
+        write('added', i.key, Object.assign({}, S.added[i.key], { title: t.slice(0, 300), agency: ag.value, region: R.agencies[ag.value] ? R.agencies[ag.value][0] : '' }));
+        toast('고침');
+      };
+      ti.addEventListener('change', saveEdit); ag.addEventListener('change', saveEdit);
+      dl.appendChild(el('dt', null, '제목')); dl.appendChild(el('dd')).appendChild(ti);
+      dl.appendChild(el('dt', null, '기관')); dl.appendChild(el('dd')).appendChild(ag);
+    } else {
+      dl.appendChild(el('dt', null, '기관')); dl.appendChild(el('dd', null, [agencyName(i.agency), regionName(i.region), topicName(i.topic)].filter(Boolean).join(' · ')));
+    }
     if (i.url) { dl.appendChild(el('dt', null, '주소')); var dd = el('dd'), a = el('a', null, i.url); a.href = i.url; a.target = '_blank'; a.rel = 'noopener'; dd.appendChild(a); dl.appendChild(dd); }
     b.appendChild(dl);
     if (i.added && APP.canWrite) {
