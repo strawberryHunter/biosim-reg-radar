@@ -1,0 +1,58 @@
+name: probe-mfds
+
+# 식약처(MFDS) RSS 가 GitHub Actions 서버에서 열리는지 확인하는 수동 점검 (자동 실행 없음).
+# Claude Code 클라우드 환경에서는 보안 프록시와 식약처 HTTPS 가 맞지 않아 연결이 끊긴다.
+# 여기서 열리면 실제 운영(RADAR_SOURCE=live)을 Actions 에서 돌릴 때 MFDS 도 수집된다.
+# 피드 원문은 저장소가 아니라 1일 보존 첨부로만 남긴다.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: TLS handshake
+        run: |
+          echo | openssl s_client -connect www.mfds.go.kr:443 -servername www.mfds.go.kr 2>/dev/null \
+            | grep -E "Protocol|Cipher|Verify return code" || echo "TLS handshake failed"
+      - name: Fetch and parse MFDS feeds with radar
+        run: |
+          mkdir -p probe
+          python - <<'PY'
+          from radar.sources import RSSSource
+          feeds = {"data0009": "행정예고", "seohan001": "안전성 서한", "ntc0021": "보도자료"}
+          ok = 0
+          for brd, name in feeds.items():
+              url = f"https://www.mfds.go.kr/www/rss/brd.do?brdId={brd}"
+              src = RSSSource("MFDS", "KR", url, language="ko")
+              try:
+                  items = src.fetch()
+              except Exception as e:  # 점검용: 실패 사유를 그대로 출력
+                  print(f"FAIL {name} ({brd}): {type(e).__name__}: {e}")
+                  continue
+              ok += 1
+              print(f"OK   {name} ({brd}): {len(items)} items, newest {max((a.published for a in items), default='-')}")
+          print(f"{ok}/{len(feeds)} feeds reachable")
+          PY
+      - name: Keep raw feeds for one day
+        if: always()
+        run: |
+          for brd in data0009 seohan001 ntc0021; do
+            curl -sS --max-time 30 -o "probe/$brd.xml" "https://www.mfds.go.kr/www/rss/brd.do?brdId=$brd" || true
+          done
+          ls -la probe
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mfds-probe
+          path: probe/
+          retention-days: 1
+          if-no-files-found: ignore
