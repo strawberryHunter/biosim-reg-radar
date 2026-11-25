@@ -157,7 +157,8 @@ def test_health_counts_zero_runs_and_resets(tmp_path):
     for d in ("2026-11-20", "2026-11-23", "2026-11-24"):
         h.update({"TGA": 0, "FDA": 2}, d)
     assert h.stale(3) == {"TGA": 3}
-    assert h.state["FDA"] == {"zero_runs": 0, "last_nonzero": "2026-11-24"}
+    assert (h.state["FDA"]["zero_runs"], h.state["FDA"]["last_nonzero"]) == (0, "2026-11-24")
+    assert h.state["FDA"]["history"] == [2, 2, 2]
     h.update({"TGA": 1}, "2026-11-25")
     assert h.stale(1) == {}
 

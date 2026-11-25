@@ -40,8 +40,12 @@ python -m radar.cli --since 2026-11-18 --date 2026-11-24 --out reports
 | `--llm` | 한 줄 요약 추가 (`ANTHROPIC_API_KEY` 필요, 공개 공지 텍스트만 전송) |
 | `--post` | Slack 전송 (`SLACK_WEBHOOK_URL` 필요, 없으면 dry run) |
 
-`--source live` 는 기관 하나가 실패해도 나머지로 다이제스트를 만들고, 하단 "수집 상태" 에 실패 기관과
-연속 0건 피드를 적습니다. 켜진 피드가 없거나 전부 실패하면 종료 코드 2 로 끝납니다.
+`--source live` 는 기관 하나가 실패해도 나머지로 다이제스트를 만들고, 하단 "수집 상태" 에 실패 기관,
+연속 0건 피드, 건수가 평소와 크게 달라진 피드를 적습니다. 켜진 피드가 없거나 전부 실패하면 종료 코드 2 로 끝납니다.
+
+수집은 일시적 오류(연결 실패·시간 초과·HTTP 429/5xx)를 간격을 늘려 가며 다시 시도하고,
+`--state` 를 주면 지난번 응답의 ETag 로 조건부 요청을 보내 바뀐 것이 없는 피드는 본문을 다시 받지 않습니다.
+설정은 `config/sources.toml [settings]` 에 있습니다.
 
 ## 운영 담당이 고치는 곳
 
@@ -168,10 +172,11 @@ RA 팀이 평소 방식으로 찾은 공지와 비교합니다. **전환 여부�
 radar/
   models.py      공지 데이터 구조
   sources.py     FixtureSource(데모), RSSSource(다운로드), sources.toml 로드, 기관별 실패 격리 수집
+  fetch.py       HTTP 다운로드: 일시적 오류 재시도, 조건부 요청(ETag/Last-Modified)
   feedparse.py   RSS 2.0/1.0·Atom 파싱, 날짜(KST)·인코딩·HTML 정규화. 네트워크 없음
   classify.py    유형·성분 탐지, 점수, 담당/조치 매핑
   dedupe.py      id 키·제목+게시일 키 기반 중복 제거, seen.json 보존기간 정리
-  health.py      피드 연속 0건(조용한 고장) 감지
+  health.py      피드 연속 0건·건수 급변(조용한 고장) 감지
   summarize.py   선택적 LLM 한 줄 요약
   evaluate.py    RA 라벨 CSV 로 분류기 정확도 측정 (결과는 화면에만)
   shadow.py      병행 운영 점검: 다이제스트(items_*.json)와 RA 목록 대조 (결과는 화면에만)

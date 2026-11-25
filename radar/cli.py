@@ -16,6 +16,7 @@ from .classify import classify, load_watchlist
 from .dedupe import SeenStore
 from .digest import to_html, to_items_json, to_markdown, to_slack
 from .feedparse import KST
+from .fetch import ValidatorCache, validators_path_for
 from .health import SourceHealth, health_path_for
 from .models import Announcement, DigestMeta
 from .sources import Collected, FixtureSource, collect, load_sources
@@ -71,8 +72,9 @@ def run(feeds: Path, watchlist: Path, out: Path, since: str | None, state: Path 
     return _pipeline(items, wl, out, since, state, run_date, use_llm, DigestMeta())
 
 
-def _collect_live(sources_cfg: Path, run_date: str, health: SourceHealth) -> tuple[Collected, DigestMeta]:
-    settings, sources = load_sources(sources_cfg)
+def _collect_live(sources_cfg: Path, run_date: str, health: SourceHealth,
+                  cache: ValidatorCache) -> tuple[Collected, DigestMeta]:
+    settings, sources = load_sources(sources_cfg, cache)
     if not sources:
         raise LiveRunError(f"{sources_cfg}: no enabled sources (check terms of use, then set url and enabled = true)")
     got = collect(sources, settings.delay_seconds, fetched_on=run_date)
@@ -80,16 +82,20 @@ def _collect_live(sources_cfg: Path, run_date: str, health: SourceHealth) -> tup
         raise LiveRunError("synthetic items found in live run")
     health.update(got.counts, run_date)
     agencies = list(dict.fromkeys(s.agency for s in sources))
-    return got, DigestMeta("live", agencies, got.failures, health.stale(settings.stale_after_runs))
+    volume = health.volume_changes(settings.volume_change_factor, settings.volume_min_history)
+    return got, DigestMeta("live", agencies, got.failures, health.stale(settings.stale_after_runs), volume)
 
 
 def run_live(sources_cfg: Path, watchlist: Path, out: Path, since: str | None, state: Path | None,
              run_date: str, use_llm: bool = False) -> tuple[list, DigestMeta]:
     """실제 피드 실행. 일부 기관이 실패해도 다이제스트를 쓰고, 전부 실패하면 쓴 뒤 LiveRunError."""
     health = SourceHealth(health_path_for(state))
-    got, meta = _collect_live(sources_cfg, run_date, health)
+    # 조건부 요청(ETag)은 --state 가 있을 때만 켠다. 304 로 빠진 공지가 이미 보낸 것임을 seen.json 이 보장하기 때문이다.
+    cache = ValidatorCache(validators_path_for(state))
+    got, meta = _collect_live(sources_cfg, run_date, health, cache)
     items = _pipeline(got.items, load_watchlist(watchlist), out, since, state, run_date, use_llm, meta)
     health.save()
+    cache.save()
     if got.all_failed:
         raise LiveRunError(f"all sources failed: {meta.failures}")
     return items, meta

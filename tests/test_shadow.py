@@ -79,7 +79,7 @@ def test_false_high_with_review(runs, manual):
 def test_volume_and_collection(runs, manual):
     rep = review_runs(runs, manual)
     assert rep.per_day == [("2026-12-01", 2, 1), ("2026-12-02", 2, 0), ("2026-12-03", 0, 1)]
-    assert rep.collection == [("2026-12-02", {"HC": "timeout"}, {}), ("2026-12-03", {}, {"TGA": 3})]
+    assert rep.collection == [("2026-12-02", {"HC": "timeout"}, {}, {}), ("2026-12-03", {}, {"TGA": 3}, {})]
 
 
 # ---------- 합의 기준 ----------
