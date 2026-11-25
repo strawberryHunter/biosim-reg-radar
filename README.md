@@ -6,6 +6,8 @@
 > **이 저장소의 모든 데이터는 합성(가짜) 데이터입니다.** 기관 코드(FDA, EMA, MFDS 등)는 라우팅 라벨로만 쓰였고,
 > 제목·제품 코드(`SYN-xxx`)·회사명·URL은 모두 지어낸 것입니다. 실제 공지가 아닙니다.
 
+> **처음이라면 [튜토리얼](docs/TUTORIAL.md)부터 보세요.** 실행 → 결과 읽기 → 설정 바꾸기 → 실제 피드 모드 체험까지 출력 예시와 함께 따라갈 수 있습니다.
+
 ## 하는 일
 
 ```
@@ -52,7 +54,8 @@ python -m radar.cli --since 2026-11-18 --date 2026-11-24 --out reports
 [`config/sources.toml`](config/sources.toml) — 실제 피드 목록(기관·지역·언어·URL·사용 여부)과 요청 제한 시간·간격·User-Agent·연속 0건 임계값.
 **각 기관의 이용 약관을 확인하기 전에는 URL 을 채우거나 `enabled` 를 켜지 않습니다.** 지금은 전부 꺼져 있습니다.
 
-RSS 외에 `type = "purplebook"` 항목으로 **FDA Purple Book 월간 파일**을 읽을 수 있습니다. 파일 맨 위 "이번 달 바뀐 것" 구역에서
+RSS 외에 `type = "ema_medicines"` 항목으로 **EMA 의약품 데이터(JSON)** 에서 CHMP 의견·허가·신청 철회·거부·허가 종료 사건을,
+`type = "purplebook"` 항목으로 **FDA Purple Book 월간 파일**을 읽을 수 있습니다. 파일 맨 위 "이번 달 바뀐 것" 구역에서
 바이오시밀러 신규 허가, 상호교체 지정, 신규 생물의약품을 공지로 만듭니다. 주소 틀은 `sources.toml` 주석에 있습니다.
 
 ## 팀이 직접 고치는 곳
@@ -178,6 +181,7 @@ radar/
   fetch.py       HTTP 다운로드: 일시적 오류 재시도, 조건부 요청(ETag/Last-Modified)
   feedparse.py   RSS 2.0/1.0·Atom 파싱, 날짜(KST)·인코딩·HTML 정규화. 네트워크 없음
   purplebook.py  FDA Purple Book 월간 파일(바이오시밀러·상호교체 변경) 수집
+  ema.py         EMA 의약품 데이터 JSON(의견·허가·철회 사건) 수집
   classify.py    유형·성분 탐지, 점수, 담당/조치 매핑
   dedupe.py      id 키·제목+게시일 키 기반 중복 제거, seen.json 보존기간 정리
   health.py      피드 연속 0건·건수 급변(조용한 고장) 감지
@@ -191,6 +195,8 @@ config/sources.toml     실제 피드 목록 (운영 담당)
 data/synthetic/feeds/
 scripts/make_synthetic_feeds.py
 scripts/daily.sh        매일 실행 스크립트 (워크플로·로컬 공용)
+scripts/tutorial_demo.py  튜토리얼 5장 데모 (합성 피드로 실제 피드 모드 체험)
+docs/TUTORIAL.md        튜토리얼, docs/tutorial_output/ 은 데모 출력
 tests/
   fixtures/feeds/   파서 테스트용 합성 RSS/Atom XML
 ```
