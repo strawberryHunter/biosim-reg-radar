@@ -51,15 +51,21 @@ def feed_items() -> list[dict]:
              ("「동등생물의약품 평가 가이드라인」 일부개정고시(안) 행정예고", "의견제출기간: 2026. 11. 24. ~ 2026. 12. 14.", "KR"),
              ("Final guidance: interchangeability", "This guidance takes effect on 1 February 2027.", "US"),
              ("Updated fee schedule", "Comments due by December 7, 2026", "AU"), ("WHO guideline on biosimilars", "", "INT")]
-    return rows + [{"title": t, "summary": s, "region": r} for t, s, r in extra]
+    scope = [("[보도참고] 제조일자 없는 한식메주 회수 조치", "KR", ""), ("「건강기능식품에 관한 법률 시행규칙」 일부개정령(안) 입법예고", "KR", ""),
+             ("「조직은행 허가 규정」 일부개정고시안 행정예고(식품의약품안전처 공고 제2026-540호)", "KR", ""),
+             ("Breathing Systems Recall: Intersurgical Inc. Removes Tubes", "US", "http://www.fda.gov/medical-devices/medical-device-recalls/x"),
+             ("Recall: adalimumab biosimilar autoinjector, medical device component", "US", "http://www.fda.gov/medical-devices/x"),
+             ("Voluntary Nationwide Recall of Ibuprofen 800mg Tablets", "US", "http://www.fda.gov/safety/recalls/x")]
+    return (rows + [{"title": t, "summary": s, "region": r} for t, s, r in extra]
+            + [{"title": t, "summary": "", "region": r, "url": u} for t, r, u in scope])
 
 
 def test_page_classifier_matches_python_on_every_synthetic_item(tmp_path):
     items = feed_items()
-    got = js(tmp_path, *[["rx.classify", i["title"], i.get("summary", ""), i["region"]] for i in items])
+    got = js(tmp_path, *[["rx.classify", i["title"], i.get("summary", ""), i["region"], i.get("url", "")] for i in items])
     for i, g in zip(items, got):
         a = classify(Announcement(id="x", agency="", region=i["region"], published="2026-11-24", title=i["title"],
-                                  summary=i.get("summary", ""), url=""), WL)
+                                  summary=i.get("summary", ""), url=i.get("url", "")), WL)
         assert g == {k: getattr(a, k) for k in FIELDS}, i["title"]
     assert len(items) > 50
 

@@ -139,6 +139,20 @@ def _subject_problems(subjects: object) -> list[str]:
     return out
 
 
+def _scope_problems(scope: object) -> list[str]:
+    """[scope] exclude_title 은 정규식 목록, exclude_url 은 주소 조각 목록."""
+    if not isinstance(scope, dict):
+        return ["[scope] 는 exclude_title = [...], exclude_url = [...] 형식이어야 합니다"]
+    out = [f"[scope] {k} = [\"...\", ...] 목록이어야 합니다" for k in ("exclude_title", "exclude_url")
+           if not (isinstance(scope.get(k, []), list) and all(isinstance(x, str) for x in scope.get(k, [])))]
+    for pat in scope.get("exclude_title", []) if not out else []:
+        try:
+            re.compile(pat)
+        except re.error as e:
+            out.append(f"[scope] exclude_title 의 '{pat}' 는 정규식 오류입니다 ({e})")
+    return out
+
+
 def watchlist_problems(wl: dict) -> list[str]:
     """설정 값의 형식 문제를 모두 모아 돌려준다. 문제가 없으면 빈 목록."""
     out: list[str] = []
@@ -162,6 +176,7 @@ def watchlist_problems(wl: dict) -> list[str]:
     out += [f"[agencies] {k} = [\"지역\", \"표시 이름\", \"사이트 주소\", ...] 형식이어야 합니다" for k, v in wl.get("agencies", {}).items()
             if not (isinstance(v, list) and len(v) >= 2 and all(isinstance(x, str) for x in v))]
     out += [f"[deadlines] {k} 는 숫자여야 합니다" for k, v in wl.get("deadlines", {}).items() if not _is_num(v)]
+    out += _scope_problems(wl.get("scope", {}))
     out += [f"[checklists] {k} = [\"부서: 할 일\", ...] 목록이어야 합니다" for k, v in wl.get("checklists", {}).items()
             if not (isinstance(v, list) and all(isinstance(x, str) for x in v))]
     return out
@@ -185,6 +200,12 @@ def detect_molecules(text: str, portfolio: list[str], aliases: dict[str, list[st
 def detect_subjects(text: str, subjects: dict[str, list[str]]) -> list[str]:
     """watchlist [subjects] 의 주제 묶음 중 단어(정규식)가 하나라도 맞는 것. 순서는 설정 파일 순서."""
     return [name for name, pats in subjects.items() if any(re.search(p, text, re.I) for p in pats)]
+
+
+def out_of_scope(title: str, url: str, scope: dict) -> bool:
+    """watchlist [scope]: 제목의 단어(정규식)나 주소 조각이 맞으면 의약품이 아닌 공지(식품·화장품·의료기기 구역 등)."""
+    return (any(re.search(p, title, re.I) for p in scope.get("exclude_title", []))
+            or any(part in url for part in scope.get("exclude_url", [])))
 
 
 def _iso(m: re.Match) -> str:
@@ -233,7 +254,7 @@ def rules_for_page(wl: dict) -> dict:
     mol = wl["molecules"]
     return {"topic_rules": [list(r) for r in TOPIC_RULES], "biosimilar": BIOSIMILAR_RE.pattern,
             "subjects": wl.get("subjects", {}), "checklists": wl.get("checklists", {}),
-            "agencies": wl.get("agencies", {}), "deadlines": wl.get("deadlines", {}),
+            "agencies": wl.get("agencies", {}), "deadlines": wl.get("deadlines", {}), "scope": wl.get("scope", {}),
             "dates": {"date": DATE_PATTERN, "comment": COMMENT_PATTERN, "effective": EFFECTIVE_PATTERN,
                       "effective_after": EFFECTIVE_AFTER_PATTERN, "window": DATE_WINDOW},
             "topics": wl["topics"], "regions": wl["regions"]["weights"], "thresholds": wl["thresholds"],
@@ -247,6 +268,8 @@ def classify(a: Announcement, wl: dict) -> Announcement:
     mol_cfg = wl["molecules"]
     a.molecules = detect_molecules(a.title, mol_cfg["portfolio"], mol_cfg.get("aliases"))
     a.biosimilar = bool(BIOSIMILAR_RE.search(text))
+    if not a.molecules and not a.biosimilar and out_of_scope(a.title, a.url, wl.get("scope", {})):
+        a.topic = "other"   # 범위 밖 공지는 유형을 기타로 내린다 (숨기지 않음). 우리 성분·바이오시밀러 언급이 있으면 그대로 둔다
 
     t_weight, owner, action = wl["topics"].get(a.topic, wl["topics"]["other"])
     r_weight = wl["regions"]["weights"].get(a.region, 1)

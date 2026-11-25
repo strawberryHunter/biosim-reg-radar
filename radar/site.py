@@ -652,6 +652,10 @@ PAGE_SCRIPT = r"""<script>
     var topicRx = R.topic_rules.map(function (r) { return [r[0], rx(r[1])]; }), bioRx = rx(R.biosimilar);
     var subjRx = Object.keys(R.subjects).map(function (k) { return [k, R.subjects[k].map(function (p) { return rx(p); })]; });
     var commentRx = rx(R.dates.comment, 'gi'), effRx = rx(R.dates.effective, 'gi'), afterRx = rx(R.dates.effective_after);
+    var scopeRx = ((R.scope || {}).exclude_title || []).map(function (p) { return rx(p); }), scopeUrl = (R.scope || {}).exclude_url || [];
+    function outOfScope(title, url) {           // 의약품이 아닌 공지: 제목의 단어나 주소 조각
+      return scopeRx.some(function (r) { return r.test(title); }) || scopeUrl.some(function (part) { return (url || '').indexOf(part) >= 0; });
+    }
     function detectTopic(text) {
       for (var k = 0; k < topicRx.length; k++) if (topicRx[k][1].test(text)) return topicRx[k][0];
       return 'other';
@@ -681,10 +685,12 @@ PAGE_SCRIPT = r"""<script>
       }
       return [c.length ? c.sort()[c.length - 1] : '', e.length ? e.sort()[0] : ''];
     }
-    function classify(title, summary, region) { // radar.classify.classify 와 같은 순서
+    function classify(title, summary, region, url) { // radar.classify.classify 와 같은 순서
       var text = title + ' ' + (summary || ''), topic = detectTopic(title);
       if (topic === 'other') topic = detectTopic(text);
-      var mols = detectMolecules(title), bio = bioRx.test(text), t = R.topics[topic] || R.topics.other;
+      var mols = detectMolecules(title), bio = bioRx.test(text);
+      if (!mols.length && !bio && outOfScope(title, url)) topic = 'other';   // 범위 밖은 기타로. 성분·바이오시밀러 언급이 있으면 그대로
+      var t = R.topics[topic] || R.topics.other;
       var rw = R.regions[region] != null ? R.regions[region] : 1;
       var score = t[0] + rw + (mols.length ? R.bonus.molecule : 0) + (bio ? R.bonus.biosimilar : 0), d = extractDates(text);
       return { topic: topic, molecules: mols, biosimilar: bio, score: score, owner: t[1], action: t[2],
@@ -700,7 +706,7 @@ PAGE_SCRIPT = r"""<script>
       return hit;
     }
     return { detectTopic: detectTopic, detectMolecules: detectMolecules, detectSubjects: detectSubjects, extractDates: extractDates,
-      classify: classify, agencyFromUrl: agencyFromUrl };
+      classify: classify, agencyFromUrl: agencyFromUrl, outOfScope: outOfScope };
   }
   function nextDue(cd, ed, today) {             // 아직 안 지난 날짜 중 가장 가까운 것. 없으면 null
     var out = null;
@@ -947,7 +953,7 @@ PAGE_SCRIPT = r"""<script>
   function rebuild() {                // 수집된 공지 + 직접 추가한 소식. 날짜는 담당자가 고친 값이 먼저
     var rows = D.items.slice();
     Object.keys(S.added).forEach(function (key) {
-      var a = S.added[key] || {}, c = RX ? RX.classify(a.title || '', a.summary || '', a.region || '') : {};
+      var a = S.added[key] || {}, c = RX ? RX.classify(a.title || '', a.summary || '', a.region || '', a.url || '') : {};
       rows.push(Object.assign({ id: 'added:' + key, key: key, agency: a.agency || '', region: a.region || '', published: a.published || a.found || TODAY,
         title: a.title || '', url: /^https?:\/\//.test(a.url || '') ? a.url : '', summary: a.summary || '', found: a.found || TODAY, date_estimated: false,
         added: true, by: a.by || '', topic: 'other', priority: 'low', score: 0, molecules: [], biosimilar: false, owner: '', action: '', subjects: [],
@@ -961,6 +967,11 @@ PAGE_SCRIPT = r"""<script>
         if (i.comment_due == null) { i.comment_due = d[0]; i.effective = d[1]; }
       }
       i.subjects = i.subjects || [];
+      i.scoped = !!RX && !i.molecules.length && !i.biosimilar && RX.outOfScope(i.title, i.url);
+      if (i.scoped && i.topic !== 'other') {    // 범위 밖 규칙이 생기기 전에 수집한 기록: 지금 규칙으로 다시 계산해 보여 준다
+        var c = RX.classify(i.title, i.summary, i.region, i.url);
+        i.topic = c.topic; i.score = c.score; i.priority = c.priority; i.owner = c.owner; i.action = c.action;
+      }
       var o = note(i.key).dates || {};
       i.cd = o.comment_due != null ? o.comment_due : (i.comment_due || '');
       i.ed = o.effective != null ? o.effective : (i.effective || '');
@@ -1034,7 +1045,8 @@ PAGE_SCRIPT = r"""<script>
     c.appendChild(statusLine(i));
     var f = el('div', 'cfoot'); f.appendChild(prioTag(i, true));
     i.molecules.slice(0, 2).forEach(function (m) { f.appendChild(el('span', 'tag', m)); });
-    if (i.subjects[0]) {
+    if (i.scoped) f.appendChild(el('span', 'tag', '범위 밖'));
+    else if (i.subjects[0]) {
       var sb = button('tag', i.subjects[0]); sb.title = '이 주제만 보기';
       sb.addEventListener('click', function (e) { e.stopPropagation(); setFilter('subject', i.subjects[0]); }); f.appendChild(sb);
     }
@@ -1309,6 +1321,7 @@ PAGE_SCRIPT = r"""<script>
   }
   function scoreBlock(i) {
     var b = blk('영향도 근거'), why = el('div', 'why');
+    if (i.scoped) why.appendChild(row('범위 밖', '의약품 아닌 공지', '유형 → 기타', true));
     scoreParts(R, BONUS, i).forEach(function (p) {
       if (p[0] === 'topic') why.appendChild(row('유형', topicName(i.topic), p[1] + '점'));
       else if (p[0] === 'region') why.appendChild(row('시장', regionName(i.region), '+' + p[1]));
@@ -1427,9 +1440,10 @@ PAGE_SCRIPT = r"""<script>
     box.replaceChildren(); $('a-err').replaceChildren();
     if (ADD.bulk) { box.appendChild(el('span', 'tag info', '주소 ' + ADD.bulk.length + '건')); return; }
     if (!a.title && !a.body) { box.appendChild(el('span', 'who', '붙여넣으면 분류 표시')); return; }
-    var region = sel.value && R.agencies[sel.value] ? R.agencies[sel.value][0] : '', c = RX.classify(a.title, a.body, region);
+    var region = sel.value && R.agencies[sel.value] ? R.agencies[sel.value][0] : '', c = RX.classify(a.title, a.body, region, a.url);
     box.appendChild(el('span', 'tag ' + c.priority, PRIO[c.priority] + ' ' + c.score));
     box.appendChild(el('span', 'tag', topicName(c.topic)));
+    if (!c.molecules.length && !c.biosimilar && RX.outOfScope(a.title, a.url)) box.appendChild(el('span', 'tag', '범위 밖'));
     c.subjects.forEach(function (s) { box.appendChild(el('span', 'tag', s)); });
     c.molecules.forEach(function (m) { box.appendChild(el('span', 'tag', m)); });
     if (c.comment_due) box.appendChild(el('span', 'tag info', '의견 마감 ' + c.comment_due));
@@ -1567,8 +1581,10 @@ PAGE_SCRIPT = r"""<script>
     }), [1, 4]));
     var p4 = panel('주제 단어', '점수에 안 씀');
     p4.appendChild(table(['주제', '단어'], Object.keys(R.subjects).map(function (s) { return [s, R.subjects[s].join(', ')]; })));
+    var sc = R.scope || {}, p5 = panel('범위 밖', '유형을 기타로 · 성분 · 바이오시밀러 언급 시 제외');
+    p5.appendChild(table(['구분', '값'], [['제목 단어', (sc.exclude_title || []).join(', ')], ['주소', (sc.exclude_url || []).join(', ')]]));
     var cols = el('div', 'cols'); cols.appendChild(p1); cols.appendChild(p2);
-    box.appendChild(cols); box.appendChild(p3); box.appendChild(p4);
+    box.appendChild(cols); box.appendChild(p3); box.appendChild(p5); box.appendChild(p4);
   }
   function drawFeeds() {
     var tb = $('feeds'), failed = D.feeds.filter(function (f) { return f.status === 'failed'; }).length;
