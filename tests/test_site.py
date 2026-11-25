@@ -39,7 +39,7 @@ def test_builds_from_sample_output(tmp_path):
     summary = site.build(ROOT / "sample_output", out, now=NOW)
     assert summary == {"out": str(out), "runs": 1, "items": 17, "high": 9}
     html = out.read_text(encoding="utf-8")
-    assert html.startswith("<!doctype html>") and "<title>Biosim Reg Radar</title>" in html
+    assert html.startswith("<!doctype html>") and "<title>RegRadar</title>" in html
     data = page_data(html)
     assert data["mode"] == "synthetic" and data["built_at"] == "2026-11-25 00:00 UTC"
 

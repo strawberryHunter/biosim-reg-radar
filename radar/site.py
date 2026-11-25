@@ -121,7 +121,7 @@ def _main(argv: list[str] | None) -> int:
 # ---------- 페이지 (정적 부분) ----------
 # 화면 구성: 위에서부터 요약 → 거르기 → 날짜별 공지 → 수집 상태 → 순위 규칙. 데이터는 스크립트가 그린다.
 
-PAGE_HEAD = """<title>Biosim Reg Radar</title>
+PAGE_HEAD = """<title>RegRadar</title>
 <script type="application/json" id="claude-artifacts-manifest">{"permissions": []}</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -156,8 +156,22 @@ a { color: var(--accent); }
 a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 header.top { display: grid; gap: 10px; }
+.brand { display: flex; align-items: center; gap: 14px; }
+.brand svg { width: 52px; height: 52px; flex: none; }
+.brand .ring { fill: none; stroke: var(--line); stroke-width: 1.5; }
+.brand .sweep { fill: var(--accent); opacity: .22; transform-origin: 26px 26px; }
+.brand .arm { stroke: var(--accent); stroke-width: 2; stroke-linecap: round; transform-origin: 26px 26px; }
+.brand .blip { fill: var(--high); }
+.brand .blip.b2 { fill: var(--mid); }
+@media (prefers-reduced-motion: no-preference) {
+  .brand .sweep, .brand .arm { animation: sweep 6s linear infinite; }
+  @keyframes sweep { to { transform: rotate(360deg); } }
+}
+.wordmark { display: grid; gap: 4px; }
+.wordmark b { font-size: clamp(30px, 5vw, 42px); line-height: 1; letter-spacing: -0.02em; font-weight: 700; }
+.wordmark b span { color: var(--accent); }
 .eyebrow { font: 500 12px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
-h1 { font-size: clamp(26px, 4vw, 36px); line-height: 1.2; margin: 0; letter-spacing: -0.01em; text-wrap: balance; }
+h1 { font-size: clamp(18px, 2.4vw, 22px); line-height: 1.35; margin: 6px 0 0; font-weight: 600; text-wrap: balance; }
 h2 { font-size: 18px; margin: 0 0 12px; }
 .lead { margin: 0; color: var(--muted); max-width: 68ch; }
 .demo { background: var(--mid-soft); color: var(--mid); border-radius: 6px; padding: 8px 12px; font-weight: 500; }
@@ -230,8 +244,16 @@ footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line)
 
 PAGE_BODY = """<div class="wrap">
 <header class="top">
-  <div class="eyebrow">Biosim Reg Radar · 글로벌 규제 동향</div>
-  <h1>바이오시밀러 규제기관 공지, 무엇을 먼저 볼지</h1>
+  <div class="brand">
+    <svg viewBox="0 0 52 52" aria-hidden="true">
+      <circle class="ring" cx="26" cy="26" r="24"/><circle class="ring" cx="26" cy="26" r="15"/><circle class="ring" cx="26" cy="26" r="6"/>
+      <path class="sweep" d="M26 26 L26 2 A24 24 0 0 1 46.8 14 Z"/>
+      <line class="arm" x1="26" y1="26" x2="26" y2="3"/>
+      <circle class="blip" cx="37" cy="13" r="2.6"/><circle class="blip b2" cx="15" cy="34" r="2.2"/>
+    </svg>
+    <div class="wordmark"><b>Reg<span>Radar</span></b><span class="eyebrow">바이오시밀러 규제 레이더</span></div>
+  </div>
+  <h1>오늘 각국 규제기관 공지 중 무엇을 먼저 볼지</h1>
   <p class="lead" id="lead">각국 규제기관 공지를 모아 우리 성분·시장·공지 유형으로 점수를 매긴 목록입니다. 판단은 담당자가 합니다.</p>
   <div class="demo" id="demo" hidden>데모용 합성 데이터입니다. 실제 규제기관 공지가 아닙니다.</div>
   <div class="stats" id="stats"></div>
