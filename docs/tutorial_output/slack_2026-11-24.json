@@ -1,11 +1,11 @@
 {
-  "text": "*규제 동향 2026-11-24* — 신규 24건, 높음 14건\n수집 실패: PMDA (ParseError: no element found: line 4, column 0)",
+  "text": "*규제 동향 2026-11-24* — 신규 24건, 높음 14건\n수집 실패: PMDA — 피드 형식 오류 · ParseError: no element found: line 4, column 0",
   "blocks": [
     {
       "type": "section",
       "text": {
         "type": "mrkdwn",
-        "text": "*규제 동향 2026-11-24* — 신규 24건, 높음 14건\n수집 실패: PMDA (ParseError: no element found: line 4, column 0)"
+        "text": "*규제 동향 2026-11-24* — 신규 24건, 높음 14건\n수집 실패: PMDA — 피드 형식 오류 · ParseError: no element found: line 4, column 0"
       }
     },
     {

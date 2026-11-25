@@ -111,7 +111,7 @@ def test_live_digest_header_and_status(tmp_path):
     assert items and meta.mode == "live"
     assert "> 실제 피드: FDA, PMDA" in md
     assert "합성 데이터" not in md and "합성 데이터" not in page
-    assert "## 수집 상태" in md and "- 수집 실패: PMDA (URLError" in md
+    assert "## 수집 상태" in md and "- 수집 실패: PMDA — 파일 없음 · URLError" in md
     assert "수집 실패: PMDA" in page and "수집 실패: PMDA" in slack["text"]
 
 

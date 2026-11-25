@@ -48,7 +48,7 @@ def test_skipped_items_are_counted_not_hidden(tmp_path):
 
 def test_skip_count_is_shown_in_digest():
     meta = DigestMeta("live", ["FDA"], skipped={"FDA": 9})
-    assert "제목 필터로 제외: FDA 9건 (sources.toml skip_title_patterns)" in status_lines(meta)
+    assert "제목 필터로 제외: FDA 9건 (공지가 아닌 안내 페이지 · sources.toml skip_title_patterns)" in status_lines(meta)
     assert "## 수집 상태" in to_markdown([], "2026-11-24", meta=meta)
 
 
