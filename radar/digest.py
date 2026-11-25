@@ -34,8 +34,17 @@ def sort_items(items: list[Announcement]) -> list[Announcement]:
     return sorted(items, key=lambda a: (PRIO_ORDER[a.priority], -a.score, a.published), reverse=False)
 
 
+def low_lines(low: list[Announcement], low_max: int | None) -> list[str]:
+    """참고(낮음) 목록. 길면 점수순 상위 low_max 건만 적고, 나머지는 건수만 남긴다 (HTML 에는 전체가 있다)."""
+    shown = low if low_max is None else low[:low_max]
+    lines = [f"- {a.agency} {date_label(a)} — {a.title}" for a in shown]
+    if len(low) > len(shown):
+        lines.append(f"- 외 {len(low) - len(shown)}건 (HTML 다이제스트에 전체 목록)")
+    return lines
+
+
 def to_markdown(items: list[Announcement], run_date: str, summaries: dict[str, str] | None = None,
-                meta: DigestMeta | None = None) -> str:
+                meta: DigestMeta | None = None, low_max: int | None = None) -> str:
     summaries = summaries or {}
     meta = meta or DigestMeta()
     items = sort_items(items)
@@ -61,7 +70,7 @@ def to_markdown(items: list[Announcement], run_date: str, summaries: dict[str, s
     low = [a for a in items if a.priority == "low"]
     if low:
         lines += ["## 참고 (낮음)", ""]
-        lines += [f"- {a.agency} {date_label(a)} — {a.title}" for a in low]
+        lines += low_lines(low, low_max)
         lines.append("")
     by_agency = Counter(a.agency for a in items)
     lines += ["## 기관별 건수", "", " · ".join(f"{k} {v}" for k, v in sorted(by_agency.items())), ""]
