@@ -91,3 +91,25 @@ region = "EU"
 language = "en"
 url = ""
 enabled = false
+
+# EMA DHPC(의료 전문가 대상 안전성 서한) JSON. type = "ema_dhpc". 배포일이 최근 data_lookback_days 일 안인 것.
+# 제목에 "DHPC" 가 들어가 안전성(safety)으로 분류된다.
+#   https://www.ema.europa.eu/en/documents/report/dhpc-output-json-report_en.json
+[[sources]]
+type = "ema_dhpc"
+agency = "EMA"
+region = "EU"
+language = "en"
+url = ""
+enabled = false
+
+# EMA 의약품 공급 부족 JSON. type = "ema_shortages". 처음 게시(부족 보고)·마지막 갱신(해소·단종 포함) 날짜를 공지로.
+# 공급 유형이 아직 없어 FYI 로 분류된다 (TODO.md ④).
+#   https://www.ema.europa.eu/en/documents/report/shortages-output-json-report_en.json
+[[sources]]
+type = "ema_shortages"
+agency = "EMA"
+region = "EU"
+language = "en"
+url = ""
+enabled = false

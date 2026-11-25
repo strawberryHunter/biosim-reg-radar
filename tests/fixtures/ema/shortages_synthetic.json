@@ -1,0 +1,73 @@
+{
+    "meta": {
+        "total_records": 4,
+        "timestamp": "2026-11-24T18:05:14Z",
+        "_note": "SYNTHETIC test data. Not real EMA records."
+    },
+    "data": [
+        {
+            "category": "Human",
+            "medicine_affected": "Refmira",
+            "supply_shortage_status": "Shortage ongoing",
+            "international_non_proprietary_name_inn_or_common_name": "adalimumab",
+            "therapeutic_area_mesh": "",
+            "pharmaceutical_forms_affected": "",
+            "strengths_affected": "",
+            "availability_of_alternatives": "Yes",
+            "start_of_shortage_date": "",
+            "expected_resolution_date": "",
+            "expected_resolution": "End of 2027",
+            "first_published_date": "20/11/2026",
+            "last_updated_date": "",
+            "shortage_url": "https://example.org/ema/shortages/refmira"
+        },
+        {
+            "category": "Human",
+            "medicine_affected": "Oldshort (synthetinib)",
+            "supply_shortage_status": "Shortage resolved",
+            "international_non_proprietary_name_inn_or_common_name": "",
+            "therapeutic_area_mesh": "",
+            "pharmaceutical_forms_affected": "",
+            "strengths_affected": "",
+            "availability_of_alternatives": "",
+            "start_of_shortage_date": "",
+            "expected_resolution_date": "",
+            "expected_resolution": "",
+            "first_published_date": "30/06/2026",
+            "last_updated_date": "16/11/2026",
+            "shortage_url": "https://example.org/ema/shortages/oldshort"
+        },
+        {
+            "category": "Human",
+            "medicine_affected": "Refeye",
+            "supply_shortage_status": "Medicine discontinued",
+            "international_non_proprietary_name_inn_or_common_name": "aflibercept",
+            "therapeutic_area_mesh": "",
+            "pharmaceutical_forms_affected": "",
+            "strengths_affected": "",
+            "availability_of_alternatives": "No",
+            "start_of_shortage_date": "",
+            "expected_resolution_date": "",
+            "expected_resolution": "",
+            "first_published_date": "01/03/2026",
+            "last_updated_date": "22/11/2026",
+            "shortage_url": "https://example.org/ema/shortages/refeye"
+        },
+        {
+            "category": "Human",
+            "medicine_affected": "Ancient",
+            "supply_shortage_status": "Shortage ongoing",
+            "international_non_proprietary_name_inn_or_common_name": "synthase",
+            "therapeutic_area_mesh": "",
+            "pharmaceutical_forms_affected": "",
+            "strengths_affected": "",
+            "availability_of_alternatives": "Unknown",
+            "start_of_shortage_date": "",
+            "expected_resolution_date": "",
+            "expected_resolution": "",
+            "first_published_date": "12/02/2026",
+            "last_updated_date": "03/03/2026",
+            "shortage_url": "https://example.org/ema/shortages/ancient"
+        }
+    ]
+}
