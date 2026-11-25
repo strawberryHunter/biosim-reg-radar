@@ -151,3 +151,11 @@ def test_pages_deploy_is_opt_in_and_scoped(workflow):
     assert pages["permissions"] == {"pages": "write", "id-token": "write"}
     assert pages["steps"][0]["uses"].startswith("actions/deploy-pages@")
     assert "permissions" not in workflow["jobs"]["digest"]          # 수집 작업은 읽기 권한 그대로
+
+
+def test_mfds_probe_is_manual_only():
+    """식약처 점검 워크플로는 수동 실행만 (실제 기관 사이트 접속을 기본 동작으로 만들지 않는다)."""
+    yaml = pytest.importorskip("yaml")
+    wf = yaml.safe_load((ROOT / ".github" / "workflows" / "probe-mfds.yml").read_text(encoding="utf-8"))
+    triggers = wf.get("on", wf.get(True))       # PyYAML 은 'on' 키를 True 로 읽는다
+    assert set(triggers) == {"workflow_dispatch"} and wf["permissions"] == {"contents": "read"}
