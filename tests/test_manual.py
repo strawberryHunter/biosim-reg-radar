@@ -30,3 +30,14 @@ def test_manual_cli_options_exist():
 def test_manual_pdf_is_committed():
     pdf = ROOT / "docs/MANUAL.pdf"
     assert pdf.read_bytes()[:5] == b"%PDF-"
+
+
+def test_outputs_guide_lists_files_the_cli_writes(tmp_path):
+    """docs/OUTPUTS.md 의 파일 목록은 실제로 생기는 파일과 같아야 한다."""
+    from radar.cli import main
+
+    assert main(["--since", "2026-11-18", "--date", "2026-11-24", "--out", str(tmp_path)]) == 0
+    guide = (ROOT / "docs/OUTPUTS.md").read_text(encoding="utf-8")
+    for f in tmp_path.iterdir():
+        assert f"`{f.name}`" in guide, f.name
+    assert "17 new items, 9 high priority" in guide

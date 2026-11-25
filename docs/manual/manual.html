@@ -58,9 +58,9 @@
       <tr><th style="width:32%">이 매뉴얼에서 찾을 것</th><th>쪽</th></tr>
       <tr><td>1. 한눈에 보기 — 무엇이 들어가고 무엇이 나오나</td><td>2</td></tr>
       <tr><td>2. 입력 — 무엇을 어디에 쓰나</td><td>3</td></tr>
-      <tr><td>3. 출력 — 어떤 결과가 나오고 어떻게 읽나</td><td>5</td></tr>
-      <tr><td>4. 사용법 — 역할별 할 일</td><td>7</td></tr>
-      <tr><td>5. 실제 운영으로 가는 길 · 문제 해결 · 명령 모음</td><td>8</td></tr>
+      <tr><td>3. 출력 — 어떤 결과가 어디에 나오고 어떻게 읽나</td><td>5</td></tr>
+      <tr><td>4. 사용법 — 역할별 할 일</td><td>8</td></tr>
+      <tr><td>5. 실제 운영으로 가는 길 · 문제 해결 · 명령 모음</td><td>9</td></tr>
     </table>
   </div>
   <p class="meta">저장소: github.com/strawberryHunter/biosim-reg-radar · 자세한 단계별 튜토리얼은 docs/TUTORIAL.md ·
@@ -194,6 +194,16 @@ skip_title_patterns = ["^What's New"]   # 공지가 아닌 안내 페이지 제�
     <tr><td><code>slack_날짜.json</code></td><td>Slack 채널</td><td>높음만, 기관·제목(링크)·담당·조치</td></tr>
     <tr><td><code>items_날짜.json</code></td><td>병행 운영 점검 도구</td><td>실린 공지 전체 + 수집 상태(기계용)</td></tr>
   </table>
+
+  <h3>결과가 나오는 곳</h3>
+  <table>
+    <tr><th style="width:30%">어떻게 돌렸나</th><th style="width:34%">결과 위치</th><th>사람이 보는 곳</th></tr>
+    <tr><td>내 컴퓨터 <code>python -m radar.cli</code></td><td><code>--out</code> 폴더 (기본 <code>reports/</code>)</td><td><code>digest_날짜.html</code> 을 브라우저로</td></tr>
+    <tr><td>매일 스크립트 <code>scripts/daily.sh</code></td><td><code>reports/</code> + 상태 <code>.radar-state/</code></td><td>위와 같음</td></tr>
+    <tr><td><b>GitHub Actions</b> (평일 08:37)</td><td>실행 기록 Summary + 첨부 <code>digest</code></td><td>Actions → daily-digest → 최근 실행</td></tr>
+    <tr><td>Slack 켬 (<code>RADAR_POST=true</code>)</td><td>Slack 채널</td><td>채널 메시지 (높음만)</td></tr>
+  </table>
+  <p class="muted">이미 보낸 공지는 다시 나오지 않아, 같은 날 두 번째 실행은 "신규 0건" 이 정상입니다. 자세히: docs/OUTPUTS.md</p>
 
   <figure>
     <img src="digest.png" alt="HTML 다이제스트 예시 (합성 데이터)">
