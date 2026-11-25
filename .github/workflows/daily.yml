@@ -27,6 +27,11 @@ on:
         type: choice
         options: [default, "true", "false"]
         default: default
+      pages:
+        description: "Publish home page to GitHub Pages (default = repository variable RADAR_PAGES)"
+        type: choice
+        options: [default, "true", "false"]
+        default: default
 
 permissions:
   contents: read
@@ -42,9 +47,18 @@ jobs:
     env:
       RADAR_SOURCE: ${{ (inputs.source != 'default' && inputs.source) || vars.RADAR_SOURCE || 'synthetic' }}
       RADAR_POST: ${{ (inputs.post != 'default' && inputs.post) || vars.RADAR_POST || '' }}
+      RADAR_PAGES: ${{ (inputs.pages != 'default' && inputs.pages) || vars.RADAR_PAGES || '' }}
+    outputs:
+      pages: ${{ steps.mode.outputs.pages }}
       RADAR_STATE_DIR: .radar-state
       RADAR_OUT: reports
     steps:
+      # 이번 실행이 읽은 스위치 값을 기록에 남긴다 (변수는 비밀값이 아니다). Pages 가 왜 안 올라갔는지 여기서 본다.
+      - name: Show switches
+        id: mode
+        run: |
+          echo "RADAR_SOURCE=$RADAR_SOURCE RADAR_POST=${RADAR_POST:-} RADAR_PAGES=${RADAR_PAGES:-}"
+          echo "pages=$([ "${RADAR_PAGES:-}" = "true" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
@@ -100,7 +114,7 @@ jobs:
           if-no-files-found: ignore
 
       - name: Prepare Pages
-        if: vars.RADAR_PAGES == 'true' && hashFiles('reports/site/index.html') != ''
+        if: always() && env.RADAR_PAGES == 'true' && hashFiles('reports/site/index.html') != ''
         uses: actions/upload-pages-artifact@v3
         with:
           path: reports/site
@@ -108,7 +122,7 @@ jobs:
   # 홈페이지를 GitHub Pages 로 게시 (RADAR_PAGES=true 일 때만). 쓰기 권한은 이 작업에만 준다.
   pages:
     needs: digest
-    if: always() && vars.RADAR_PAGES == 'true' && needs.digest.result != 'cancelled'
+    if: always() && needs.digest.outputs.pages == 'true' && needs.digest.result != 'cancelled'
     runs-on: ubuntu-latest
     permissions:
       pages: write

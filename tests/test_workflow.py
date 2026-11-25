@@ -143,9 +143,11 @@ def test_workflow_keeps_reports_even_when_run_fails(workflow):
 def test_pages_deploy_is_opt_in_and_scoped(workflow):
     """홈페이지 Pages 게시는 RADAR_PAGES=true 일 때만, 쓰기 권한은 그 작업에만 (Pages 는 공개 사이트)."""
     prep = next(s for s in _steps(workflow) if s.get("uses", "").startswith("actions/upload-pages-artifact"))
-    assert "vars.RADAR_PAGES == 'true'" in prep["if"] and prep["with"]["path"] == "reports/site"
+    assert "env.RADAR_PAGES == 'true'" in prep["if"] and prep["with"]["path"] == "reports/site"
+    env = workflow["jobs"]["digest"]["env"]["RADAR_PAGES"]
+    assert "vars.RADAR_PAGES" in env and "inputs.pages" in env and env.endswith("'' }}")   # 기본은 꺼짐
     pages = workflow["jobs"]["pages"]
-    assert "vars.RADAR_PAGES == 'true'" in pages["if"] and pages["needs"] == "digest"
+    assert "needs.digest.outputs.pages == 'true'" in pages["if"] and pages["needs"] == "digest"
     assert pages["permissions"] == {"pages": "write", "id-token": "write"}
     assert pages["steps"][0]["uses"].startswith("actions/deploy-pages@")
     assert "permissions" not in workflow["jobs"]["digest"]          # 수집 작업은 읽기 권한 그대로
