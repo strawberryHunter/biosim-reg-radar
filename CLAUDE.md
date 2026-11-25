@@ -21,18 +21,20 @@ radar/
   feedparse.py   피드 바이트 → Announcement. 날짜·인코딩·HTML 정규화. 네트워크 접근 없음
   purplebook.py  FDA Purple Book 월간 CSV 의 변경 구역(N/R/U) → Announcement. sources.toml type = "purplebook"
   ema.py         EMA JSON → Announcement. type = "ema_medicines"(의견·허가·철회 날짜) / "ema_dhpc" / "ema_shortages"
-  classify.py    유형 판정, 성분 매칭, 점수 계산, 담당·조치 매핑
+  classify.py    유형 판정, 성분 매칭, 점수 계산, 담당·조치 매핑. 점수와 별개로 주제 묶음([subjects])·본문 날짜(의견 마감·시행)도 찾는다
   dedupe.py      id 키·제목+게시일 키 중복 제거 + 실행 간 상태(seen.json, 보존기간)
   health.py      피드 연속 0건·건수 급변 감지(<state>.health.json). 로직만, 렌더링 없음
   summarize.py   선택적 LLM 한 줄 요약. 순위에 관여하지 않음
   evaluate.py    RA 라벨 CSV 로 분류기 정확도 측정. 결과는 화면에만, 라벨 파일은 eval/(gitignore)
   shadow.py      병행 운영 점검. items_*.json 과 RA 목록 대조, [cutover] 기준 충족 여부만 표시. 결정은 사람이
   digest.py      Markdown / HTML / Slack 렌더링
-  site.py        여러 실행의 items_*.json → 홈페이지 한 장(거르기·검색). daily.sh 가 상태 폴더에 기록을 쌓아 만든다
+  site.py        여러 실행의 items_*.json → 홈페이지 한 장(앱 화면: 사이드바·카드·상세 서랍·소식 추가·주간 브리핑). daily.sh 가 상태 폴더에 기록을 쌓아 만든다
+                 스크립트의 ==RULES== 구역은 classify.py 와 같은 답을 내야 한다 (tests/test_site_rules.py 가 node 로 대조)
   cli.py         실행 진입점
   errors.py      사용자가 고칠 수 있는 오류(없는 파일·설정 형식)를 한국어 안내 + 종료 코드 2 로. RADAR_DEBUG=1 이면 traceback
 config/watchlist.toml   팀이 직접 고치는 유일한 파일
 config/sources.toml     실제 피드 목록. 운영 담당이 고침. --source live 일 때만 읽음
+assets/fonts/           홈페이지 글꼴 Pretendard (SIL OFL). site.py 가 페이지 옆 fonts/ 로 복사
 data/synthetic/feeds/   합성 공지 데이터
 scripts/make_synthetic_feeds.py
 scripts/tutorial_demo.py   docs/tutorial_output/ 재생성 (tests/test_tutorial.py 가 일치 확인)

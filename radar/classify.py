@@ -9,6 +9,7 @@ from __future__ import annotations
 import os
 import re
 import tomllib
+from datetime import date
 from pathlib import Path
 
 from .models import Announcement
@@ -66,6 +67,25 @@ BIOSIMILAR_RE = re.compile(
     r"|바이오시밀러|동등생물의약품"
     r"|バイオ後続品|バイオシミラー|後続\s*[0-9０-９]|(?<=[ァ-ヶー])BS",
     re.I)
+# 점수 가산점. 홈페이지 상세 서랍의 "점수 근거" 도 이 값으로 계산한다 (radar/site.py).
+MOLECULE_BONUS = 3
+BIOSIMILAR_BONUS = 2
+
+# 본문 날짜 찾기. 패턴 문자열은 홈페이지의 "소식 추가" 분류(자바스크립트)도 그대로 쓴다 (rules_for_page).
+# 그룹: 1-3 = 2026.12.7 / 2026-12-07 / 2026년 12월 7일, 4-6 = Dec 7, 2026, 7-9 = 7 December 2026
+DATE_PATTERN = (r"(20\d{2})\s*[.\-/년]\s*(\d{1,2})\s*[.\-/월]\s*(\d{1,2})(?:\s*일|\.)?"
+                r"|(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2}),?\s+(20\d{2})"
+                r"|(\d{1,2})\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?,?\s+(20\d{2})")
+# 날짜 바로 뒤가 "부터 시행" 이면 시행일. 아니면 같은 줄의 날짜 앞 60자 안 단어로 정한다 (둘 다 있으면 날짜에 더 가까운 쪽).
+COMMENT_PATTERN = r"comment|의견|consultation|パブリックコメント|意見"
+EFFECTIVE_PATTERN = r"effective|takes? effect|comes? into (force|effect)|apply from|시행|施行|適用"
+EFFECTIVE_AFTER_PATTERN = r"^\s*(부터)?\s*(시행|施行|適用)"
+DATE_WINDOW = 60
+_MONTHS = ("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec")
+_DATE_RE = re.compile(DATE_PATTERN, re.I)
+_COMMENT_RE = re.compile(COMMENT_PATTERN, re.I)
+_EFFECTIVE_RE = re.compile(EFFECTIVE_PATTERN, re.I)
+_EFFECTIVE_AFTER_RE = re.compile(EFFECTIVE_AFTER_PATTERN, re.I)
 
 
 def default_watchlist() -> Path:
@@ -102,6 +122,23 @@ def _topic_problems(topics: object) -> list[str]:
     return out
 
 
+def _subject_problems(subjects: object) -> list[str]:
+    """[subjects] 는 주제 이름 → 단어(정규식) 목록. 정규식이 틀리면 어느 주제의 어느 단어인지 알려 준다."""
+    if not isinstance(subjects, dict):
+        return ["[subjects] 는 \"주제\" = [\"단어\", ...] 형식이어야 합니다"]
+    out = []
+    for name, pats in subjects.items():
+        if not (isinstance(pats, list) and all(isinstance(p, str) for p in pats)):
+            out.append(f"[subjects] {name} = [\"단어\", ...] 목록이어야 합니다")
+            continue
+        for pat in pats:
+            try:
+                re.compile(pat)
+            except re.error as e:
+                out.append(f"[subjects] {name} 의 '{pat}' 는 정규식 오류입니다 ({e})")
+    return out
+
+
 def watchlist_problems(wl: dict) -> list[str]:
     """설정 값의 형식 문제를 모두 모아 돌려준다. 문제가 없으면 빈 목록."""
     out: list[str] = []
@@ -121,6 +158,12 @@ def watchlist_problems(wl: dict) -> list[str]:
         if key in wl.get(sec, {}) and not _is_num(wl[sec][key]):
             out.append(f"[{sec}] {key} 는 숫자여야 합니다")
     out += [f"[cutover] {k} 는 숫자여야 합니다" for k, v in wl.get("cutover", {}).items() if not _is_num(v)]
+    out += _subject_problems(wl.get("subjects", {}))
+    out += [f"[agencies] {k} = [\"지역\", \"표시 이름\", \"사이트 주소\", ...] 형식이어야 합니다" for k, v in wl.get("agencies", {}).items()
+            if not (isinstance(v, list) and len(v) >= 2 and all(isinstance(x, str) for x in v))]
+    out += [f"[deadlines] {k} 는 숫자여야 합니다" for k, v in wl.get("deadlines", {}).items() if not _is_num(v)]
+    out += [f"[checklists] {k} = [\"부서: 할 일\", ...] 목록이어야 합니다" for k, v in wl.get("checklists", {}).items()
+            if not (isinstance(v, list) and all(isinstance(x, str) for x in v))]
     return out
 
 
@@ -139,6 +182,65 @@ def detect_molecules(text: str, portfolio: list[str], aliases: dict[str, list[st
             if any(name.lower() in low for name in [m, *aliases.get(m, [])])]
 
 
+def detect_subjects(text: str, subjects: dict[str, list[str]]) -> list[str]:
+    """watchlist [subjects] 의 주제 묶음 중 단어(정규식)가 하나라도 맞는 것. 순서는 설정 파일 순서."""
+    return [name for name, pats in subjects.items() if any(re.search(p, text, re.I) for p in pats)]
+
+
+def _iso(m: re.Match) -> str:
+    """날짜 패턴 맞은 것 → YYYY-MM-DD. 없는 날짜(2월 30일 등)는 ""."""
+    g = m.groups()
+    if g[0]:
+        y, mo, d = int(g[0]), int(g[1]), int(g[2])
+    elif g[3]:
+        y, mo, d = int(g[5]), _MONTHS.index(g[3].lower()) + 1, int(g[4])
+    else:
+        y, mo, d = int(g[8]), _MONTHS.index(g[7].lower()) + 1, int(g[6])
+    try:
+        return date(y, mo, d).isoformat()
+    except ValueError:
+        return ""
+
+
+def _last_at(rx: re.Pattern, s: str) -> int:
+    """s 안에서 마지막으로 맞은 위치. 없으면 -1."""
+    hits = [m.start() for m in rx.finditer(s)]
+    return hits[-1] if hits else -1
+
+
+def extract_dates(text: str) -> tuple[str, str]:
+    """본문에서 (의견 제출 마감일, 시행일). 마감은 가장 늦은 날짜(기간의 끝), 시행은 가장 이른 날짜. 없으면 ""."""
+    comment: list[str] = []
+    effective: list[str] = []
+    for m in _DATE_RE.finditer(text):
+        iso = _iso(m)
+        if not iso:
+            continue
+        if _EFFECTIVE_AFTER_RE.match(text[m.end():m.end() + 12]):      # "2027년 1월 1일부터 시행" — 앞줄의 "의견" 보다 확실하다
+            effective.append(iso)
+            continue
+        before = text[max(0, m.start() - DATE_WINDOW):m.start()].rsplit("\n", 1)[-1]   # 같은 줄 안에서만 본다
+        c, e = _last_at(_COMMENT_RE, before), _last_at(_EFFECTIVE_RE, before)
+        if c >= 0 and c >= e:
+            comment.append(iso)
+        elif e >= 0:
+            effective.append(iso)
+    return (max(comment) if comment else "", min(effective) if effective else "")
+
+
+def rules_for_page(wl: dict) -> dict:
+    """홈페이지의 "소식 추가" 가 수집된 공지와 같은 규칙으로 분류하도록 넘기는 값 (패턴 문자열·가중치·체크리스트)."""
+    mol = wl["molecules"]
+    return {"topic_rules": [list(r) for r in TOPIC_RULES], "biosimilar": BIOSIMILAR_RE.pattern,
+            "subjects": wl.get("subjects", {}), "checklists": wl.get("checklists", {}),
+            "agencies": wl.get("agencies", {}), "deadlines": wl.get("deadlines", {}),
+            "dates": {"date": DATE_PATTERN, "comment": COMMENT_PATTERN, "effective": EFFECTIVE_PATTERN,
+                      "effective_after": EFFECTIVE_AFTER_PATTERN, "window": DATE_WINDOW},
+            "topics": wl["topics"], "regions": wl["regions"]["weights"], "thresholds": wl["thresholds"],
+            "molecules": mol["portfolio"], "aliases": mol.get("aliases", {}),
+            "bonus": {"molecule": MOLECULE_BONUS, "biosimilar": BIOSIMILAR_BONUS}}
+
+
 def classify(a: Announcement, wl: dict) -> Announcement:
     text = f"{a.title} {a.summary}"
     a.topic = detect_topic(a.title) if detect_topic(a.title) != "other" else detect_topic(text)
@@ -150,11 +252,13 @@ def classify(a: Announcement, wl: dict) -> Announcement:
     r_weight = wl["regions"]["weights"].get(a.region, 1)
     score = t_weight + r_weight
     if a.molecules:
-        score += 3
+        score += MOLECULE_BONUS
     if a.biosimilar:
-        score += 2
+        score += BIOSIMILAR_BONUS
     a.score = score
     th = wl["thresholds"]
     a.priority = "high" if score >= th["high"] else "medium" if score >= th["medium"] else "low"
     a.owner, a.action = owner, action
+    a.subjects = detect_subjects(text, wl.get("subjects", {}))
+    a.comment_due, a.effective = extract_dates(text)
     return a
