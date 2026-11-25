@@ -47,6 +47,7 @@ python -m radar.cli --since 2026-11-18 --date 2026-11-24 --out reports
 - `regions.weights` — 시장별 중요도
 - `topics` — 유형별 가중치, 담당 팀, 권장 조치 문구
 - `thresholds` — 높음/보통 기준 점수
+- `dedupe.retention_days` — 이미 보낸 공지를 기억하는 기간(일, `--state` 사용 시)
 
 ## 합성 데이터 다시 만들기
 
@@ -78,9 +79,10 @@ python -m pytest -q
 ```
 radar/
   models.py      공지 데이터 구조
-  sources.py     FixtureSource(데모), RSSSource(운영 예시)
+  sources.py     FixtureSource(데모), RSSSource(운영 예시, 다운로드만)
+  feedparse.py   RSS 2.0/1.0·Atom 파싱, 날짜(KST)·인코딩·HTML 정규화. 네트워크 없음
   classify.py    유형·성분 탐지, 점수, 담당/조치 매핑
-  dedupe.py      지문(fingerprint) 기반 중복 제거
+  dedupe.py      id 키·제목+게시일 키 기반 중복 제거, seen.json 보존기간 정리
   summarize.py   선택적 LLM 한 줄 요약
   digest.py      Markdown / HTML / Slack 렌더링
   cli.py         실행 진입점
@@ -88,4 +90,5 @@ config/watchlist.toml
 data/synthetic/feeds/
 scripts/make_synthetic_feeds.py
 tests/
+  fixtures/feeds/   파서 테스트용 합성 RSS/Atom XML
 ```

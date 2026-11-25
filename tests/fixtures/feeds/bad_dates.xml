@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 합성 테스트 데이터. 실제 기관 공지가 아님. -->
+<rss version="2.0">
+  <channel>
+    <title>Synthetic Bad Dates Feed</title>
+    <item><title>Dotted date notice</title><link>https://example.org/syn/501</link><pubDate>2026.11.19</pubDate></item>
+    <item><title>Space separated date notice</title><link>https://example.org/syn/502</link><pubDate>2026-11-21 14:00:00</pubDate></item>
+    <item><title>Garbage date notice</title><link>https://example.org/syn/503</link><pubDate>sometime next week</pubDate></item>
+    <item><title>Missing date notice</title><link>https://example.org/syn/504</link></item>
+    <item><link>https://example.org/syn/505</link><pubDate>Thu, 19 Nov 2026 09:00:00 +0000</pubDate></item>
+  </channel>
+</rss>

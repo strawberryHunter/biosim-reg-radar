@@ -23,11 +23,9 @@ def run(feeds: Path, watchlist: Path, out: Path, since: str | None, state: Path 
     items = FixtureSource(feeds).fetch()
     if since:
         items = [a for a in items if a.published >= since]
-    if state:
-        store = SeenStore(state)
-        items = store.filter_new(items)
-    else:
-        items = SeenStore(Path(os.devnull + ".none")).filter_new(items)
+    retention = wl.get("dedupe", {}).get("retention_days", 90)
+    store = SeenStore(state, retention_days=retention, today=run_date)
+    items = store.filter_new(items)
     items = [classify(a, wl) for a in items]
     summaries = summarize(items) if use_llm else {}
 

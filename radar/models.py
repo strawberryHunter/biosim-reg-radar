@@ -14,6 +14,8 @@ class Announcement:
     url: str
     language: str = "en"
     synthetic: bool = False
+    # 원본에서 날짜를 읽지 못해 수집일로 대신 채웠으면 True
+    date_estimated: bool = False
 
     # filled by the classifier
     topic: str = "other"

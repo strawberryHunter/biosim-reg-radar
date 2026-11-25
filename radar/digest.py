@@ -10,6 +10,11 @@ PRIO_ORDER = {"high": 0, "medium": 1, "low": 2}
 PRIO_KO = {"high": "높음", "medium": "보통", "low": "낮음"}
 
 
+def date_label(a: Announcement) -> str:
+    """게시일 표시. 원본에서 날짜를 못 읽어 수집일로 채운 항목은 그 사실을 함께 적는다."""
+    return f"{a.published} (수집일 기준)" if a.date_estimated else a.published
+
+
 def sort_items(items: list[Announcement]) -> list[Announcement]:
     return sorted(items, key=lambda a: (PRIO_ORDER[a.priority], -a.score, a.published), reverse=False)
 
@@ -34,12 +39,12 @@ def to_markdown(items: list[Announcement], run_date: str, summaries: dict[str, s
         for a in group:
             title = summaries.get(a.id, a.title).replace("|", "/")
             mol = f" `{', '.join(a.molecules)}`" if a.molecules else ""
-            lines.append(f"| {a.agency} | {a.published} | [{title}]({a.url}){mol} | {a.topic} | {a.owner} | {a.action} |")
+            lines.append(f"| {a.agency} | {date_label(a)} | [{title}]({a.url}){mol} | {a.topic} | {a.owner} | {a.action} |")
         lines.append("")
     low = [a for a in items if a.priority == "low"]
     if low:
         lines += ["## 참고 (낮음)", ""]
-        lines += [f"- {a.agency} {a.published} — {a.title}" for a in low]
+        lines += [f"- {a.agency} {date_label(a)} — {a.title}" for a in low]
         lines.append("")
     by_agency = Counter(a.agency for a in items)
     lines += ["## 기관별 건수", "", " · ".join(f"{k} {v}" for k, v in sorted(by_agency.items())), ""]
@@ -49,7 +54,7 @@ def to_markdown(items: list[Announcement], run_date: str, summaries: dict[str, s
 def to_html(items: list[Announcement], run_date: str) -> str:
     items = sort_items(items)
     rows = "\n".join(
-        f"<tr class='{a.priority}'><td>{PRIO_KO[a.priority]}</td><td>{a.agency}</td><td>{a.published}</td>"
+        f"<tr class='{a.priority}'><td>{PRIO_KO[a.priority]}</td><td>{a.agency}</td><td>{date_label(a)}</td>"
         f"<td><a href='{html.escape(a.url)}'>{html.escape(a.title)}</a></td><td>{a.topic}</td>"
         f"<td>{html.escape(', '.join(a.molecules))}</td><td>{html.escape(a.owner)}</td><td>{a.score}</td></tr>"
         for a in items

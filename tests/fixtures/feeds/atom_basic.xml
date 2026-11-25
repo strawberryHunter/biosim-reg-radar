@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 합성 테스트 데이터. 실제 기관 공지가 아님. -->
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Synthetic Atom Feed</title>
+  <id>urn:example:feed</id>
+  <updated>2026-11-24T08:00:00Z</updated>
+  <entry>
+    <title>Draft reflection paper on switching studies for biosimilar products</title>
+    <id>urn:example:entry:801</id>
+    <link rel="related" href="https://example.org/syn/801/related"/>
+    <link rel="alternate" href="https://example.org/syn/801"/>
+    <published>2026-11-23T16:30:00+01:00</published>
+    <updated>2026-11-24T10:00:00+01:00</updated>
+    <summary type="html">&lt;p&gt;[SYNTHETIC] Fictional &lt;b&gt;draft&lt;/b&gt; paper.&lt;/p&gt;</summary>
+  </entry>
+  <entry>
+    <title type="text">Public consultation on electronic product information (ePI) format</title>
+    <id>urn:example:entry:802</id>
+    <link href="https://example.org/syn/802"/>
+    <updated>2026-11-20T23:30:00Z</updated>
+    <content type="text">[SYNTHETIC] Fictional consultation.</content>
+  </entry>
+</feed>

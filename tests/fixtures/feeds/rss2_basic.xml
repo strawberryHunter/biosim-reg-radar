@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 합성 테스트 데이터. 실제 기관 공지가 아님. -->
+<rss version="2.0">
+  <channel>
+    <title>Synthetic Agency News</title>
+    <link>https://example.org/</link>
+    <item>
+      <title>Marketing authorisation granted for adalimumab biosimilar SYN-901</title>
+      <link>https://example.org/syn/901</link>
+      <guid isPermaLink="false">syn-guid-901</guid>
+      <pubDate>Mon, 23 Nov 2026 22:30:00 -0500</pubDate>
+      <description>[SYNTHETIC] Fictional approval notice.</description>
+    </item>
+    <item>
+      <title>Agency annual report on review performance published</title>
+      <link>https://example.org/syn/902</link>
+      <pubDate>Wed, 18 Nov 2026 09:00:00 GMT</pubDate>
+      <description>[SYNTHETIC] Fictional annual report.</description>
+    </item>
+    <item>
+      <title>Older synthetic notice outside the window</title>
+      <pubDate>Tue, 10 Nov 2026 09:00:00 +0000</pubDate>
+      <description>[SYNTHETIC] No link and no guid.</description>
+    </item>
+  </channel>
+</rss>

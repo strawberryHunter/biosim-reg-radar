@@ -16,9 +16,10 @@
 ```
 radar/
   models.py      Announcement 데이터 구조. 로직 없음
-  sources.py     피드 수집. FixtureSource(합성) / RSSSource(운영 예시)
+  sources.py     피드 수집. FixtureSource(합성) / RSSSource(운영 예시, 다운로드만)
+  feedparse.py   피드 바이트 → Announcement. 날짜·인코딩·HTML 정규화. 네트워크 접근 없음
   classify.py    유형 판정, 성분 매칭, 점수 계산, 담당·조치 매핑
-  dedupe.py      제목 지문 기반 중복 제거 + 실행 간 상태(seen.json)
+  dedupe.py      id 키·제목+게시일 키 중복 제거 + 실행 간 상태(seen.json, 보존기간)
   summarize.py   선택적 LLM 한 줄 요약. 순위에 관여하지 않음
   digest.py      Markdown / HTML / Slack 렌더링
   cli.py         실행 진입점
