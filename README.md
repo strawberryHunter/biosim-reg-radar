@@ -80,9 +80,32 @@ python -m pytest -q
 ## 실제 운영으로 옮길 때
 
 - 각 기관 사이트의 이용 약관과 RSS/API 제공 여부를 먼저 확인
-- `RSSSource`는 RSS 2.0 최소 구현. 기관별로 HTML 파싱이 필요한 곳은 별도 Source 클래스 추가
+- `RSSSource`는 RSS 2.0·RSS 1.0·Atom 을 읽음. 기관별로 HTML 파싱이 필요한 곳은 별도 Source 클래스 추가
 - 사내 문서는 절대 `--llm` 경로로 보내지 않음 (공개 공지 텍스트만 대상)
-- `.github/workflows/daily.yml`은 평일 아침 실행 예시
+- 전환 계획 전체는 [`TODO.md`](TODO.md), 작업 중 내린 판단은 [`DECISIONS.md`](DECISIONS.md)
+
+## 매일 실행 (GitHub Actions)
+
+[`.github/workflows/daily.yml`](.github/workflows/daily.yml)이 평일 07:37 KST 에 [`scripts/daily.sh`](scripts/daily.sh)를 실행합니다.
+최근 7일치를 보되, 이미 보낸 공지는 실행 사이에 유지되는 상태(`actions/cache`)로 걸러서 같은 공지를 매일 반복하지 않습니다.
+실행이 실패해도 다이제스트는 실행 요약(Summary)과 artifact 에 남습니다.
+
+운영 전환은 코드가 아니라 저장소 설정(Settings → Secrets and variables → Actions)으로 합니다.
+
+| 이름 | 종류 | 기본 | 의미 |
+|---|---|---|---|
+| `RADAR_SOURCE` | 변수 | `synthetic` | `live` 로 바꾸면 `config/sources.toml` 의 실제 피드 (TODO 5단계 병행 운영 이후) |
+| `RADAR_POST` | 변수 | 없음 | `true` 일 때만 Slack 발송 (5단계 이후) |
+| `SLACK_WEBHOOK_URL` | 시크릿 | — | Slack 발송 주소 |
+| `ANTHROPIC_API_KEY` | 시크릿 | — | 있으면 한 줄 요약(`--llm`). 없어도 정상 실행 |
+
+수동 실행(Actions → daily-digest → Run workflow)에서 고른 값은 저장소 변수보다 우선합니다.
+같은 방식으로 로컬에서도 실행할 수 있습니다.
+
+```bash
+RADAR_DRY_RUN=1 scripts/daily.sh       # 실행할 명령만 확인
+scripts/daily.sh                        # 합성 데이터, 상태는 .radar-state/
+```
 
 ## 구조
 
@@ -101,6 +124,7 @@ config/watchlist.toml   RA 팀 조정 항목
 config/sources.toml     실제 피드 목록 (운영 담당)
 data/synthetic/feeds/
 scripts/make_synthetic_feeds.py
+scripts/daily.sh        매일 실행 스크립트 (워크플로·로컬 공용)
 tests/
   fixtures/feeds/   파서 테스트용 합성 RSS/Atom XML
 ```
