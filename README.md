@@ -111,7 +111,7 @@ python -m radar.evaluate --labels eval/labels.csv --show-titles  # 틀린 제목
 
 ## 매일 실행 (GitHub Actions)
 
-[`.github/workflows/daily.yml`](.github/workflows/daily.yml)이 평일 07:37 KST 에 [`scripts/daily.sh`](scripts/daily.sh)를 실행합니다.
+[`.github/workflows/daily.yml`](.github/workflows/daily.yml)이 평일 08:37 KST(23:37 UTC — 미국 동부 업무 마감·EMA 18:00 CET 갱신 이후)에 [`scripts/daily.sh`](scripts/daily.sh)를 실행합니다.
 최근 7일치를 보되, 이미 보낸 공지는 실행 사이에 유지되는 상태(`actions/cache`)로 걸러서 같은 공지를 매일 반복하지 않습니다.
 실행이 실패해도 다이제스트는 실행 요약(Summary)과 artifact 에 남습니다.
 

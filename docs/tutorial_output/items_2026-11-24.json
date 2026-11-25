@@ -13,6 +13,71 @@
  "stale": {},
  "volume": {},
  "skipped": {},
+ "feeds": [
+  {
+   "agency": "FDA",
+   "kind": "rss",
+   "url": "file://<repo>/tests/fixtures/feeds/rss2_basic.xml",
+   "status": "ok",
+   "items": 3,
+   "skipped": 0,
+   "error": ""
+  },
+  {
+   "agency": "MFDS",
+   "kind": "rss",
+   "url": "file://<repo>/tests/fixtures/feeds/euc_kr.xml",
+   "status": "ok",
+   "items": 1,
+   "skipped": 0,
+   "error": ""
+  },
+  {
+   "agency": "PMDA",
+   "kind": "rss",
+   "url": "file://<repo>/tests/fixtures/feeds/broken.xml",
+   "status": "failed",
+   "items": 0,
+   "skipped": 0,
+   "error": "ParseError: no element found: line 4, column 0"
+  },
+  {
+   "agency": "FDA",
+   "kind": "purplebook",
+   "url": "file://<repo>/tests/fixtures/purplebook/purplebook_{year}_{month}.csv",
+   "status": "ok",
+   "items": 8,
+   "skipped": 0,
+   "error": ""
+  },
+  {
+   "agency": "EMA",
+   "kind": "ema_medicines",
+   "url": "file://<repo>/tests/fixtures/ema/medicines_synthetic.json",
+   "status": "ok",
+   "items": 7,
+   "skipped": 0,
+   "error": ""
+  },
+  {
+   "agency": "EMA",
+   "kind": "ema_dhpc",
+   "url": "file://<repo>/tests/fixtures/ema/dhpc_synthetic.json",
+   "status": "ok",
+   "items": 3,
+   "skipped": 0,
+   "error": ""
+  },
+  {
+   "agency": "EMA",
+   "kind": "ema_shortages",
+   "url": "file://<repo>/tests/fixtures/ema/shortages_synthetic.json",
+   "status": "ok",
+   "items": 3,
+   "skipped": 0,
+   "error": ""
+  }
+ ],
  "items": [
   {
    "id": "purplebook:769002:interchangeable:2026-10-14",

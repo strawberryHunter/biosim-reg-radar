@@ -187,6 +187,8 @@ def is_not_found(e: urllib.error.URLError) -> bool:
 class PurpleBookSource:
     """sources.toml 의 type = "purplebook" 항목. url 은 {year}·{month} 가 들어간 파일 주소 틀이다."""
 
+    kind = "purplebook"
+
     def __init__(self, url_template: str, timeout: float = 20, user_agent: str = "biosim-reg-radar/0.1",
                  policy: RetryPolicy | None = None, cache: ValidatorCache | None = None,
                  sleep: Callable[[float], None] = time.sleep, opener: Callable = urllib.request.urlopen):
