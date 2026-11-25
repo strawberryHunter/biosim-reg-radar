@@ -104,6 +104,24 @@
    "date_estimated": false
   },
   {
+   "id": "ema-dhpc:https://example.org/ema/dhpc/tocisyn:2026-11-18",
+   "agency": "EMA",
+   "region": "EU",
+   "published": "2026-11-18",
+   "title": "EMA DHPC on 2026-11-18 (medication error; quality defect) — Tocisyn (tocilizumab)",
+   "url": "https://example.org/ema/dhpc/tocisyn",
+   "topic": "safety",
+   "priority": "high",
+   "score": 11,
+   "molecules": [
+    "tocilizumab"
+   ],
+   "biosimilar": false,
+   "owner": "PV / RA",
+   "action": "Check whether class labeling change applies to our products",
+   "date_estimated": false
+  },
+  {
    "id": "ema:EMEA/H/C/009004:refusal:2026-11-20",
    "agency": "EMA",
    "region": "EU",
@@ -119,6 +137,24 @@
    "biosimilar": true,
    "owner": "RA / BD",
    "action": "Check competitor launch timing and label differences",
+   "date_estimated": false
+  },
+  {
+   "id": "ema-dhpc:https://example.org/ema/dhpc/infsyn:2026-11-21",
+   "agency": "EMA",
+   "region": "EU",
+   "published": "2026-11-21",
+   "title": "EMA DHPC on 2026-11-21 (safety signal), outcome: variation — Infsyn (infliximab)",
+   "url": "https://example.org/ema/dhpc/infsyn",
+   "topic": "safety",
+   "priority": "high",
+   "score": 11,
+   "molecules": [
+    "infliximab"
+   ],
+   "biosimilar": false,
+   "owner": "PV / RA",
+   "action": "Check whether class labeling change applies to our products",
    "date_estimated": false
   },
   {
@@ -212,6 +248,58 @@
    "date_estimated": false
   },
   {
+   "id": "ema-dhpc:https://example.org/ema/dhpc/combosyn:2026-11-19",
+   "agency": "EMA",
+   "region": "EU",
+   "published": "2026-11-19",
+   "title": "EMA DHPC on 2026-11-19 (restriction of indication; referral - article 20 procedure), outcome: suspension — Combosyn (synthmab, synthinib)",
+   "url": "https://example.org/ema/dhpc/combosyn",
+   "topic": "safety",
+   "priority": "medium",
+   "score": 8,
+   "molecules": [],
+   "biosimilar": false,
+   "owner": "PV / RA",
+   "action": "Check whether class labeling change applies to our products",
+   "date_estimated": false
+  },
+  {
+   "id": "ema-shortage:https://example.org/ema/shortages/refmira:reported:2026-11-20",
+   "agency": "EMA",
+   "region": "EU",
+   "published": "2026-11-20",
+   "title": "EMA: medicine shortage reported on 2026-11-20 — Refmira (adalimumab), status: ongoing, alternatives: yes",
+   "url": "https://example.org/ema/shortages/refmira",
+   "topic": "other",
+   "priority": "medium",
+   "score": 7,
+   "molecules": [
+    "adalimumab"
+   ],
+   "biosimilar": false,
+   "owner": "RA",
+   "action": "FYI",
+   "date_estimated": false
+  },
+  {
+   "id": "ema-shortage:https://example.org/ema/shortages/refeye:updated:2026-11-22",
+   "agency": "EMA",
+   "region": "EU",
+   "published": "2026-11-22",
+   "title": "EMA: shortage update on 2026-11-22 — Refeye (aflibercept), status: medicine discontinued, alternatives: no",
+   "url": "https://example.org/ema/shortages/refeye",
+   "topic": "other",
+   "priority": "medium",
+   "score": 7,
+   "molecules": [
+    "aflibercept"
+   ],
+   "biosimilar": false,
+   "owner": "RA",
+   "action": "FYI",
+   "date_estimated": false
+  },
+  {
    "id": "ema:EMEA/H/C/009007:authorisation:2026-11-19",
    "agency": "EMA",
    "region": "EU",
@@ -266,6 +354,22 @@
    "published": "2026-11-10",
    "title": "Older synthetic notice outside the window",
    "url": "",
+   "topic": "other",
+   "priority": "low",
+   "score": 4,
+   "molecules": [],
+   "biosimilar": false,
+   "owner": "RA",
+   "action": "FYI",
+   "date_estimated": false
+  },
+  {
+   "id": "ema-shortage:https://example.org/ema/shortages/oldshort:updated:2026-11-16",
+   "agency": "EMA",
+   "region": "EU",
+   "published": "2026-11-16",
+   "title": "EMA: shortage update on 2026-11-16 — Oldshort (synthetinib), status: resolved",
+   "url": "https://example.org/ema/shortages/oldshort",
    "topic": "other",
    "priority": "low",
    "score": 4,
