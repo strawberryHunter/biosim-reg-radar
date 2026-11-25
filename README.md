@@ -7,6 +7,7 @@
 > 제목·제품 코드(`SYN-xxx`)·회사명·URL은 모두 지어낸 것입니다. 실제 공지가 아닙니다.
 
 > **처음이라면 [튜토리얼](docs/TUTORIAL.md)부터 보세요.** 실행 → 결과 읽기 → 설정 바꾸기 → 실제 피드 모드 체험까지 출력 예시와 함께 따라갈 수 있습니다.
+> 지금까지 찾은 공지를 쌓아 거르고 검색하는 **홈페이지**는 `python -m radar.site` (매일 실행이 `reports/site/index.html` 로 자동 생성).
 > 결과 파일이 **어디에 나오는지**(내 컴퓨터 · GitHub Actions · Slack)는 [docs/OUTPUTS.md](docs/OUTPUTS.md).
 > 인쇄해서 돌려 볼 요약본은 **[사용 매뉴얼 PDF](docs/MANUAL.pdf)** (9쪽: 입력 · 출력과 나오는 곳 · 역할별 사용법 · 문제 해결).
 

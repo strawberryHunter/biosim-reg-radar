@@ -9,7 +9,8 @@
 |---|---|---|
 | 내 컴퓨터에서 직접 (`python -m radar.cli …`) | `--out` 폴더 (기본 `reports/`) | `reports/digest_날짜.html` 을 브라우저로 열기 |
 | 내 컴퓨터에서 매일 스크립트 (`scripts/daily.sh`) | `reports/` + 상태 `.radar-state/` | 위와 같음 |
-| **GitHub Actions 매일 실행** (평일 08:37 KST) | 실행 기록의 Summary + 첨부 파일 `digest` | Actions 탭 → daily-digest → 최근 실행 |
+| **GitHub Actions 매일 실행** (평일 08:37 KST) | 실행 기록의 Summary + 첨부 파일 `digest`, `site` | Actions 탭 → daily-digest → 최근 실행 |
+| **홈페이지** (`radar.site`) | `reports/site/index.html` — 지금까지 찾은 공지를 날짜별로 쌓아 거르기·검색 | 브라우저로 열기 (매일 스크립트·Actions 가 자동으로 만듦) |
 | Slack 발송 켬 (`RADAR_POST=true` + 웹훅) | Slack 채널 | 채널 메시지 (높음만) |
 
 ## 1. 내 컴퓨터에서 직접 실행
@@ -49,6 +50,7 @@ scripts/daily.sh
 |---|---|
 | 다이제스트 4종 | `reports/` (`RADAR_OUT` 으로 바꿀 수 있음) |
 | 이미 보낸 공지 | `.radar-state/seen-synthetic.json` (실제 모드는 `seen-live.json`) |
+| 홈페이지 | `reports/site/index.html` — 실행마다 `.radar-state/history-<모드>/` 에 쌓인 기록(최근 90회)으로 다시 만듦 |
 
 같은 날 두 번 돌리면 두 번째는 `0 new items` 입니다 — 정상입니다.
 
@@ -59,7 +61,9 @@ scripts/daily.sh
 1. 저장소의 **Actions** 탭 → 왼쪽 **daily-digest** → 맨 위 실행을 누릅니다.
 2. **Summary** 화면 아래쪽에 그날 다이제스트(Markdown)가 그대로 보입니다. ← 매일 보는 곳
 3. 같은 화면 맨 아래 **Artifacts → digest** 를 누르면 네 파일(zip)을 내려받을 수 있습니다. HTML 전체 목록은 여기서.
-4. 실행이 실패해도(예: 모든 피드 수집 실패) 다이제스트와 실패 사유는 남습니다.
+4. **Artifacts → site** 는 홈페이지 한 장(`index.html`)입니다. 내려받아 브라우저로 열면 지금까지 찾은 공지를
+   우선순위·기관·유형·우리 성분으로 거르고 검색할 수 있습니다.
+5. 실행이 실패해도(예: 모든 피드 수집 실패) 다이제스트와 실패 사유는 남습니다.
 
 이미 보낸 공지 기록은 GitHub Actions 캐시(`radar-state-<모드>-…`)에 실행 사이로 이어집니다.
 그래서 처음 실행은 최근 7일치가, 그 뒤로는 새 공지만 나옵니다.
@@ -92,10 +96,19 @@ python scripts/trial_monitor.py
 | 이미 본 공지·피드 건강·ETag | `reports/trial/state/seen*.json` |
 | 현황판 CSV | `reports/trial/board/runs.csv` (실행 기록) · `feeds_latest.csv` (피드별 마지막 결과) · `found.csv` (찾은 공지 누적) · `health.csv` (기관별 건수) |
 | 화면 요약 | 한 줄 JSON — 새 공지 수, 높음 제목, 피드 정상·변경 없음·실패 수 |
+| 홈페이지 | `reports/trial/site/index.html` (Claude 아티팩트로 올리는 조각) |
 
 실제 공지 제목이 들어가므로 `reports/` 는 저장소에 올라가지 않습니다. 현황판 CSV 는 대시보드에 올려 볼 수 있습니다.
 
-## 6. 결과가 이상할 때
+## 6. 홈페이지만 다시 만들기
+
+```bash
+python -m radar.site --reports reports --out reports/site/index.html
+```
+
+`--reports` 폴더 아래(하위 폴더 포함)의 `items_*.json` 을 모두 읽어, 같은 공지는 처음 찾은 날 기준으로 한 번만 싣습니다.
+
+## 7. 결과가 이상할 때
 
 | 보이는 것 | 뜻 |
 |---|---|
