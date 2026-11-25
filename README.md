@@ -7,6 +7,7 @@
 > 제목·제품 코드(`SYN-xxx`)·회사명·URL은 모두 지어낸 것입니다. 실제 공지가 아닙니다.
 
 > **처음이라면 [튜토리얼](docs/TUTORIAL.md)부터 보세요.** 실행 → 결과 읽기 → 설정 바꾸기 → 실제 피드 모드 체험까지 출력 예시와 함께 따라갈 수 있습니다.
+> 인쇄해서 돌려 볼 요약본은 **[사용 매뉴얼 PDF](docs/MANUAL.pdf)** (8쪽: 입력 · 출력 · 역할별 사용법 · 문제 해결).
 
 ## 하는 일
 
@@ -198,6 +199,7 @@ scripts/make_synthetic_feeds.py
 scripts/daily.sh        매일 실행 스크립트 (워크플로·로컬 공용)
 scripts/tutorial_demo.py  튜토리얼 5장 데모 (합성 피드로 실제 피드 모드 체험)
 docs/TUTORIAL.md        튜토리얼, docs/tutorial_output/ 은 데모 출력
+docs/MANUAL.pdf         사용 매뉴얼. 원본 docs/manual/manual.html, node scripts/build_manual.js 로 재생성
 tests/
   fixtures/feeds/   파서 테스트용 합성 RSS/Atom XML
 ```
