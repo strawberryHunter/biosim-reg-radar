@@ -55,6 +55,7 @@ python -m radar.cli --since 2026-11-18 --date 2026-11-24 --out reports
 **각 기관의 이용 약관을 확인하기 전에는 URL 을 채우거나 `enabled` 를 켜지 않습니다.** 지금은 전부 꺼져 있습니다.
 
 RSS 외에 `type = "ema_medicines"` 항목으로 **EMA 의약품 데이터(JSON)** 에서 CHMP 의견·허가·신청 철회·거부·허가 종료 사건을,
+`type = "ema_dhpc"`·`"ema_shortages"` 로 EMA 안전성 서한(DHPC)·공급 부족을,
 `type = "purplebook"` 항목으로 **FDA Purple Book 월간 파일**을 읽을 수 있습니다. 파일 맨 위 "이번 달 바뀐 것" 구역에서
 바이오시밀러 신규 허가, 상호교체 지정, 신규 생물의약품을 공지로 만듭니다. 주소 틀은 `sources.toml` 주석에 있습니다.
 
@@ -181,7 +182,7 @@ radar/
   fetch.py       HTTP 다운로드: 일시적 오류 재시도, 조건부 요청(ETag/Last-Modified)
   feedparse.py   RSS 2.0/1.0·Atom 파싱, 날짜(KST)·인코딩·HTML 정규화. 네트워크 없음
   purplebook.py  FDA Purple Book 월간 파일(바이오시밀러·상호교체 변경) 수집
-  ema.py         EMA 의약품 데이터 JSON(의견·허가·철회 사건) 수집
+  ema.py         EMA 공개 데이터 JSON 수집: 의약품(의견·허가·철회 사건), DHPC, 공급 부족
   classify.py    유형·성분 탐지, 점수, 담당/조치 매핑
   dedupe.py      id 키·제목+게시일 키 기반 중복 제거, seen.json 보존기간 정리
   health.py      피드 연속 0건·건수 급변(조용한 고장) 감지

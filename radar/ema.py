@@ -1,4 +1,9 @@
-"""EMA 의약품 데이터(JSON) 수집 — 중앙허가 의약품의 허가·의견·철회 사건.
+"""EMA 공개 데이터(JSON) 수집 — 의약품(허가·의견·철회), DHPC(안전성 서한), 공급 부족.
+
+세 파일 모두 {"meta": {...}, "data": [...]} 형식, 빈 값 "", 날짜 "DD/MM/YYYY", 목록은 ";" 로 이은 문자열이다.
+아래는 의약품 표 설명이고, DHPC·공급 부족은 파일 끝쪽 구역에 있다.
+
+[의약품] 중앙허가 의약품의 허가·의견·철회 사건.
 
 EMA 는 중앙허가 의약품 전체 표를 하루 두 번 JSON 으로 내놓는다
 ("These data files specifically target use via automated systems." — EMA JSON 안내 페이지).
@@ -50,16 +55,16 @@ def parse_eu_date(raw: str) -> str | None:
         return None
 
 
-def load_records(data: bytes) -> list[dict]:
-    """JSON 바이트 → 의약품 레코드 목록. {"data": [...]} 와 맨 배열 모두 받는다."""
+def load_records(data: bytes, required: tuple[str, ...] = REQUIRED, label: str = "EMA medicines JSON") -> list[dict]:
+    """JSON 바이트 → 레코드 목록. {"data": [...]} 와 맨 배열 모두 받는다. 필요한 키가 없으면 ValueError."""
     doc = json.loads(data.decode("utf-8-sig"))
     records = doc.get("data") if isinstance(doc, dict) else doc
     if not isinstance(records, list):
-        raise ValueError("EMA medicines JSON: expected a 'data' array")
+        raise ValueError(f"{label}: expected a 'data' array")
     if records:
-        missing = [k for k in REQUIRED if k not in records[0]]
+        missing = [k for k in required if k not in records[0]]
         if missing:
-            raise ValueError(f"EMA medicines JSON: missing keys {missing}")
+            raise ValueError(f"{label}: missing keys {missing}")
     return records
 
 
@@ -111,18 +116,100 @@ def record_events(rec: dict, since: str) -> list[Announcement]:
     return out
 
 
+def _since(fetched_on: str, lookback_days: int) -> str:
+    return (date.fromisoformat(fetched_on) - timedelta(days=lookback_days)).isoformat()
+
+
 def parse_medicines(data: bytes, fetched_on: str, lookback_days: int) -> list[Announcement]:
-    since = (date.fromisoformat(fetched_on) - timedelta(days=lookback_days)).isoformat()
+    since = _since(fetched_on, lookback_days)
     return [a for rec in load_records(data) for a in record_events(rec, since)]
 
 
-class EmaMedicinesSource:
-    """sources.toml 의 type = "ema_medicines" 항목. url 은 medicines JSON 파일 주소."""
+# ---------- [DHPC] 의료 전문가 대상 안전성 서한 ----------
+# 레코드 하나 = DHPC 하나. 게시일은 배포일(dissemination_date), 없으면 처음 게시일.
+# 제목에 "DHPC" 가 들어가므로 기존 safety 규칙이 안전성으로 분류한다.
+
+DHPC_REQUIRED = ("category", "name_of_medicine", "active_substances", "dhpc_type", "regulatory_outcome",
+                 "dissemination_date", "first_published_date", "dhpc_url")
+
+
+def dhpc_event(rec: dict, since: str) -> Announcement | None:
+    if rec["category"].strip() != "Human":
+        return None
+    when = parse_eu_date(rec["dissemination_date"]) or parse_eu_date(rec["first_published_date"])
+    if not when or when < since:
+        return None
+    kinds = "; ".join(k.strip().lower() for k in rec["dhpc_type"].split(";") if k.strip())
+    outcome = rec["regulatory_outcome"].strip().lower()
+    name, subs = rec["name_of_medicine"].strip(), rec["active_substances"].strip().replace(";", ", ")
+    title = (f"EMA DHPC on {when}" + (f" ({kinds})" if kinds else "") + (f", outcome: {outcome}" if outcome else "")
+             + f" — {name}" + (f" ({subs})" if subs and subs.lower() != name.lower() else ""))
+    url = rec["dhpc_url"].strip()
+    return Announcement(id=f"ema-dhpc:{url}:{when}", agency="EMA", region="EU", published=when, title=title,
+                        summary=f"DHPC, {name}", url=url, language="en")
+
+
+def parse_dhpc(data: bytes, fetched_on: str, lookback_days: int) -> list[Announcement]:
+    since = _since(fetched_on, lookback_days)
+    recs = load_records(data, DHPC_REQUIRED, "EMA DHPC JSON")
+    return [a for a in (dhpc_event(r, since) for r in recs) if a]
+
+
+# ---------- [공급 부족] ----------
+# 처음 게시일 → "부족 보고", 마지막 갱신일 → "부족 정보 갱신"(해소·단종 포함). 상태는 제목에 사실로만 적는다.
+# 지금 분류 규칙에는 공급(supply) 유형이 없어 FYI 로 분류된다 (TODO.md ④, RA 결정 대기).
+
+SHORTAGE_REQUIRED = ("category", "medicine_affected", "supply_shortage_status",
+                     "international_non_proprietary_name_inn_or_common_name", "availability_of_alternatives",
+                     "first_published_date", "last_updated_date", "shortage_url")
+SHORTAGE_STATUS = {"Shortage ongoing": "ongoing", "Shortage resolved": "resolved",
+                   "Medicine discontinued": "medicine discontinued"}
+
+
+def _shortage_subject(rec: dict) -> str:
+    med = rec["medicine_affected"].strip()
+    inn = rec["international_non_proprietary_name_inn_or_common_name"].strip().replace(";", ", ")
+    subject = f"{med} ({inn})" if inn and inn.lower() not in med.lower() else med
+    status = SHORTAGE_STATUS.get(rec["supply_shortage_status"].strip(), rec["supply_shortage_status"].strip().lower())
+    alt = rec["availability_of_alternatives"].strip()
+    return f"{subject}, status: {status}" + (f", alternatives: {alt.lower()}" if alt else "")
+
+
+def shortage_events(rec: dict, since: str) -> list[Announcement]:
+    if rec["category"].strip() != "Human":
+        return []
+    first, updated = parse_eu_date(rec["first_published_date"]), parse_eu_date(rec["last_updated_date"])
+    url, subject = rec["shortage_url"].strip(), _shortage_subject(rec)
+    events = [("reported", first, "medicine shortage reported")]
+    if updated and updated != first:
+        events.append(("updated", updated, "shortage update"))
+    return [Announcement(id=f"ema-shortage:{url}:{kind}:{when}", agency="EMA", region="EU", published=when,
+                         title=f"EMA: {phrase} on {when} — {subject}", summary=f"supply, {rec['medicine_affected'].strip()}",
+                         url=url, language="en")
+            for kind, when, phrase in events if when and when >= since]
+
+
+def parse_shortages(data: bytes, fetched_on: str, lookback_days: int) -> list[Announcement]:
+    since = _since(fetched_on, lookback_days)
+    recs = load_records(data, SHORTAGE_REQUIRED, "EMA shortages JSON")
+    return [a for r in recs for a in shortage_events(r, since)]
+
+
+# ---------- 수집 ----------
+
+PARSERS = {"ema_medicines": parse_medicines, "ema_dhpc": parse_dhpc, "ema_shortages": parse_shortages}
+
+
+class EmaJsonSource:
+    """sources.toml 의 type = "ema_medicines" | "ema_dhpc" | "ema_shortages" 항목. url 은 해당 JSON 파일 주소."""
+
+    kind = "ema_medicines"
 
     def __init__(self, url: str, lookback_days: int = 14, timeout: float = 20,
                  user_agent: str = "biosim-reg-radar/0.1", policy: RetryPolicy | None = None,
                  cache: ValidatorCache | None = None, sleep: Callable[[float], None] = time.sleep,
-                 opener: Callable = urllib.request.urlopen):
+                 opener: Callable = urllib.request.urlopen, kind: str | None = None):
+        self.kind = kind or self.kind
         self.agency, self.region, self.url, self.lookback_days = "EMA", "EU", url, lookback_days
         self.timeout, self.user_agent = timeout, user_agent
         self.policy, self.cache = policy or RetryPolicy(), cache or ValidatorCache(None)
@@ -137,6 +224,12 @@ class EmaMedicinesSource:
         self.last_status = resp.status
         if resp.status == "not_modified":
             return []
-        items = parse_medicines(resp.body, fetched_on, self.lookback_days)
+        items = PARSERS[self.kind](resp.body, fetched_on, self.lookback_days)
         self.cache.remember(self.url, resp)
         return items
+
+
+class EmaMedicinesSource(EmaJsonSource):
+    """예전 이름 호환: type = "ema_medicines"."""
+
+    kind = "ema_medicines"

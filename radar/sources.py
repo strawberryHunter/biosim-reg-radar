@@ -21,12 +21,12 @@ from urllib.parse import urlsplit
 from .feedparse import parse_feed
 from .fetch import RetryPolicy, ValidatorCache, download
 from .models import Announcement
-from .ema import EmaMedicinesSource
+from .ema import EmaJsonSource
 from .purplebook import PurpleBookSource
 
 DEFAULT_USER_AGENT = "biosim-reg-radar/0.1"
 SOURCE_KEYS = ("agency", "region", "language", "url", "enabled")
-SOURCE_TYPES = ("rss", "purplebook", "ema_medicines")  # type 을 생략하면 rss
+SOURCE_TYPES = ("rss", "purplebook", "ema_medicines", "ema_dhpc", "ema_shortages")  # type 을 생략하면 rss
 # file 은 테스트(로컬 fixture)용. 운영 설정에는 http(s) 만 쓴다.
 ALLOWED_SCHEMES = {"http", "https", "file"}
 # 기관 하나의 실패로 간주해 기록하고 다음 기관으로 넘어가는 예외. 그 밖의 예외(코드 버그)는 그대로 올린다.
@@ -129,8 +129,8 @@ def _build(s: dict, settings: LiveSettings, cache: ValidatorCache | None):
     common = dict(timeout=settings.timeout_seconds, user_agent=settings.user_agent, policy=settings.policy(), cache=cache)
     if s.get("type") == "purplebook":
         return PurpleBookSource(s["url"], **common)
-    if s.get("type") == "ema_medicines":
-        return EmaMedicinesSource(s["url"], lookback_days=settings.data_lookback_days, **common)
+    if s.get("type", "").startswith("ema_"):
+        return EmaJsonSource(s["url"], lookback_days=settings.data_lookback_days, kind=s["type"], **common)
     return RSSSource(s["agency"], s["region"], s["url"], s["language"], **common)
 
 

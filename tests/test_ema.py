@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 
 from radar.classify import classify, load_watchlist
-from radar.ema import EmaMedicinesSource, load_records, parse_eu_date, parse_medicines, record_events
+from radar.ema import EmaJsonSource, EmaMedicinesSource, load_records, parse_eu_date, parse_medicines, record_events
 from radar.fetch import RetryPolicy
 from radar.sources import load_sources
 
@@ -149,7 +149,7 @@ def write_cfg(tmp_path: Path, url: str) -> Path:
 
 def test_sources_toml_builds_ema_source(tmp_path):
     _, (src,) = load_sources(write_cfg(tmp_path, "https://example.org/medicines.json"))
-    assert isinstance(src, EmaMedicinesSource) and src.lookback_days == 14
+    assert isinstance(src, EmaJsonSource) and (src.kind, src.lookback_days) == ("ema_medicines", 14)
 
 
 def test_live_run_end_to_end_with_local_file(tmp_path):

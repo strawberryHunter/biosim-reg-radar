@@ -155,10 +155,10 @@ python scripts/tutorial_demo.py --out reports/demo
 
 ```
 fetch failed: PMDA (ParseError: no element found: line 4, column 0)
-17 new items, 11 high priority -> reports/demo
+23 new items, 13 high priority -> reports/demo
 ```
 
-이 데모는 다섯 가지 수집원을 한 번에 읽습니다.
+이 데모는 일곱 가지 수집원을 한 번에 읽습니다.
 
 | 수집원 | 종류 (`type`) | 무엇을 보여 주나 |
 |---|---|---|
@@ -167,11 +167,13 @@ fetch failed: PMDA (ParseError: no element found: line 4, column 0)
 | PMDA 공지 | `rss` | **일부러 깨진 피드** → 나머지는 계속 돌고 하단에 "수집 실패" 로 표시 |
 | FDA Purple Book | `purplebook` | 월간 CSV 의 "이번 달 바뀐 것" 구역 → 바이오시밀러 허가·상호교체 지정 |
 | EMA 의약품 데이터 | `ema_medicines` | 의약품 표의 CHMP 의견·허가·신청 철회·거부·허가 종료 날짜 → 공지 |
+| EMA DHPC | `ema_dhpc` | 의료 전문가 대상 안전성 서한 → **안전성**으로 분류 |
+| EMA 공급 부족 | `ema_shortages` | 부족 보고·해소·단종 → 참고 (공급 유형은 아직 없음) |
 
 결과 다이제스트 (전체: [`docs/tutorial_output/digest_2026-11-24.md`](tutorial_output/digest_2026-11-24.md)):
 
 ```markdown
-신규 17건 · 높음 11 · 보통 3 · 낮음 3
+신규 23건 · 높음 13 · 보통 6 · 낮음 4
 
 > 실제 피드: FDA, MFDS, PMDA, EMA
 
@@ -183,6 +185,12 @@ fetch failed: PMDA (ParseError: no element found: line 4, column 0)
 | EMA | 2026-11-12 | EMA: CHMP positive opinion on 2026-11-12 — Synmira (adalimumab), biosimilar, Contoso Biologics `adalimumab` | approval | … |
 | EMA | 2026-11-20 | EMA: refusal of marketing authorisation on 2026-11-20 — Rejectimab (rituximab), biosimilar, Fabrikam Pharma `rituximab` | approval | … |
 | MFDS | 2026-11-24 | 트라스투주맙 제제 허가사항 변경 지시 (합성 SYN-401) `trastuzumab` | safety | … |
+| EMA | 2026-11-18 | EMA DHPC on 2026-11-18 (medication error; quality defect) — Tocisyn (tocilizumab) `tocilizumab` | safety | … |
+…
+
+## 우선순위 보통
+…
+| EMA | 2026-11-20 | EMA: medicine shortage reported on 2026-11-20 — Refmira (adalimumab), status: ongoing, alternatives: yes `adalimumab` | other | … |
 …
 
 ## 수집 상태

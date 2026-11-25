@@ -1,7 +1,7 @@
 """튜토리얼용 데모: 네트워크 없이 "실제 피드 모드(--source live)" 를 체험한다.
 
 tests/fixtures 의 합성 파일을 file:// 주소로 가리키는 sources.toml 을 임시로 만들고,
-RSS(FDA·MFDS) + 깨진 피드(PMDA) + FDA Purple Book 월간 파일 + EMA 의약품 JSON 을 한 번에 돌린다.
+RSS(FDA·MFDS) + 깨진 피드(PMDA) + FDA Purple Book 월간 파일 + EMA 의약품·DHPC·공급 부족 JSON 을 한 번에 돌린다.
 결과는 docs/tutorial_output/ 에 쓴다 (튜토리얼 본문이 이 파일들을 보여 준다).
 
     python scripts/tutorial_demo.py                     # docs/tutorial_output/ 갱신
@@ -36,6 +36,8 @@ def sources_toml() -> str:
         ("rss", "PMDA", "JP", "en", _uri(FX / "feeds" / "broken.xml")),   # 일부러 깨진 피드 → "수집 실패" 표시
         ("purplebook", "FDA", "US", "en", _uri(FX / "purplebook" / "purplebook_{year}_{month}.csv")),
         ("ema_medicines", "EMA", "EU", "en", _uri(FX / "ema" / "medicines_synthetic.json")),
+        ("ema_dhpc", "EMA", "EU", "en", _uri(FX / "ema" / "dhpc_synthetic.json")),
+        ("ema_shortages", "EMA", "EU", "en", _uri(FX / "ema" / "shortages_synthetic.json")),
     ]
     blocks = [f'[[sources]]\ntype = "{t}"\nagency = "{a}"\nregion = "{r}"\nlanguage = "{lang}"\nurl = "{u}"\nenabled = true\n'
               for t, a, r, lang, u in feeds]

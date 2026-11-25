@@ -20,7 +20,7 @@ radar/
   fetch.py       HTTP 다운로드: 일시적 오류 재시도·조건부 요청(ETag). RSSSource 만 부른다
   feedparse.py   피드 바이트 → Announcement. 날짜·인코딩·HTML 정규화. 네트워크 접근 없음
   purplebook.py  FDA Purple Book 월간 CSV 의 변경 구역(N/R/U) → Announcement. sources.toml type = "purplebook"
-  ema.py         EMA 의약품 JSON 의 사건 날짜(의견·허가·철회 등) → Announcement. type = "ema_medicines"
+  ema.py         EMA JSON → Announcement. type = "ema_medicines"(의견·허가·철회 날짜) / "ema_dhpc" / "ema_shortages"
   classify.py    유형 판정, 성분 매칭, 점수 계산, 담당·조치 매핑
   dedupe.py      id 키·제목+게시일 키 중복 제거 + 실행 간 상태(seen.json, 보존기간)
   health.py      피드 연속 0건·건수 급변 감지(<state>.health.json). 로직만, 렌더링 없음

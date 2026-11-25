@@ -224,7 +224,9 @@ RSS 는 "공지" 를 주지만, 허가 목록·회수 기록 같은 **데이터*
 - [x] 건수 급변 감지: 최근 원본 건수 중앙값의 5배 이상·1/5 이하면 다이제스트 "수집 상태" 에 표시
 - [x] FDA Purple Book 월간 파일 Source (`type = "purplebook"`, 브랜치 `claude/purplebook-source`). 파일 맨 위 변경 구역(N/R/U)을 그대로 쓰므로 전월 비교가 필요 없었다. `sources.toml` 항목은 꺼져 있음 — 이용 조건 확인 후 url 을 넣고 켠다
 - [x] EMA 의약품 데이터 JSON Source (`type = "ema_medicines"`, 브랜치 `claude/ema-source`). 사건 날짜 열로 최근 사건만 공지로. `sources.toml` 항목은 꺼져 있음
-- [ ] 나머지 공식 데이터(openFDA·Health Canada 공개 데이터, EMA post-authorisation·DHPC·공급 부족 JSON 등)용 Source. 이용 조건 확인 후
+- [x] EMA DHPC·공급 부족 JSON Source (`type = "ema_dhpc"`·`"ema_shortages"`, 브랜치 `claude/ema-dhpc-shortages`). 꺼져 있음
+- [ ] 나머지 공식 데이터(openFDA·Health Canada 공개 데이터, EMA post-authorisation JSON 등)용 Source. 이용 조건 확인 후
+- [ ] 공급(supply) 유형 신설 여부 — 지금 공급 부족 공지는 FYI 로 분류된다 (④, RA 결정)
 
 ## 3단계 — 분류기를 실제 표현에 맞추기
 
