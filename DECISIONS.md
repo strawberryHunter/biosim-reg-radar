@@ -271,3 +271,4 @@
 - [2026-11-25] 문서의 첫 단계를 버전 확인 → 로그인(비공개 저장소) → 가상환경 → 테스트 순으로. 가상환경을 켜면 `python`·`pip` 가 macOS·Windows 어디서나 같고, Homebrew Python 의 `pip install` 거부(PEP 668)도 피한다 — 전역 설치 안내 — (확인 불필요)
 - [2026-11-25] `daily.sh` 는 `python` 이 없으면 `python3` 를 쓴다. 합성 모드의 기본 실행일은 합성 데이터의 마지막 날(2026-11-24) — 오늘 날짜면 데이터가 끝난 뒤 처음 돌린 사람이 0건만 본다. live 는 그대로 오늘(KST) — (확인 불필요)
 - [2026-11-25] 사용자가 고칠 수 있는 오류(없는 파일, TOML 형식, watchlist 값 형식·빠진 유형, sources [settings] 오타, 날짜 형식)는 `radar/errors.py` 가 한국어 한두 줄 + 종료 코드 2 로 알린다. 숨기지 않고 원인을 그대로 적으며 `RADAR_DEBUG=1` 이면 traceback. 잘못된 watchlist 로는 다이제스트를 만들지 않는다(조용히 순위가 바뀌는 것보다 낫다) — traceback 그대로 / 기본값으로 대체 — (확인 불필요)
+- [2026-11-25] 테스트·샘플 출력은 고정된 기준 설정 `tests/fixtures/watchlist.toml` 로 돈다 (`tests/conftest.py` 가 `RADAR_WATCHLIST` 지정, CLI 기본값이 이 환경변수를 따름). 팀이 성분 추가·가중치·기준값을 바꾸면 테스트 7개 가까이가 깨져 CI 가 빨개졌다 — 정상 사용이 실패로 보이면 안 된다. 실제 설정은 `test_repo_watchlist_has_no_problems` 가 형식만 검사해, 잘못 고쳤을 때만 정확히 1개가 실패한다 — 테스트를 설정에 맞춰 매번 고치기 — (확인 불필요)

@@ -86,7 +86,7 @@ def test_memory_store_writes_nothing(tmp_path, monkeypatch):
 
 
 def test_cli_cross_run_dedupe_with_state(tmp_path):
-    feeds, wl = ROOT / "data/synthetic/feeds", ROOT / "config/watchlist.toml"
+    feeds, wl = ROOT / "data/synthetic/feeds", ROOT / "tests/fixtures/watchlist.toml"
     state = tmp_path / "seen.json"
     first = run(feeds, wl, tmp_path / "r1", "2026-11-18", state, "2026-11-24")
     second = run(feeds, wl, tmp_path / "r2", "2026-11-18", state, "2026-11-24")

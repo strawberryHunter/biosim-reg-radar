@@ -23,7 +23,7 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from .classify import load_watchlist
+from .classify import default_watchlist, load_watchlist
 from .dedupe import normalize_title
 from .errors import run_cli
 
@@ -301,7 +301,7 @@ def _main(argv: list[str] | None) -> int:
     ap.add_argument("--reports", required=True, type=Path, help="folder with items_*.json (searched recursively)")
     ap.add_argument("--manual", required=True, type=Path, help="CSV of announcements the RA team found themselves")
     ap.add_argument("--review", type=Path, help="CSV of RA verdicts on high items (needed|not_needed)")
-    ap.add_argument("--watchlist", default=ROOT / "config/watchlist.toml", type=Path)
+    ap.add_argument("--watchlist", default=default_watchlist(), type=Path)
     ap.add_argument("--show-titles", action="store_true", help="also print titles (screen only)")
     args = ap.parse_args(argv)
     review = load_review(args.review) if args.review else None

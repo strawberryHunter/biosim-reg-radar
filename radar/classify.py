@@ -6,6 +6,7 @@ on top (see radar/summarize.py), but ranking never depends on it.
 """
 from __future__ import annotations
 
+import os
 import re
 import tomllib
 from pathlib import Path
@@ -65,6 +66,11 @@ BIOSIMILAR_RE = re.compile(
     r"|바이오시밀러|동등생물의약품"
     r"|バイオ後続品|バイオシミラー|後続\s*[0-9０-９]|(?<=[ァ-ヶー])BS",
     re.I)
+
+
+def default_watchlist() -> Path:
+    """기본 watchlist 경로. 환경변수 RADAR_WATCHLIST 가 있으면 그 파일 (테스트는 고정된 기준 설정을 쓴다)."""
+    return Path(os.getenv("RADAR_WATCHLIST") or Path(__file__).resolve().parents[1] / "config" / "watchlist.toml")
 
 
 def load_watchlist(path: str | Path) -> dict:

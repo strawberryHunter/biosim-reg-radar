@@ -12,7 +12,7 @@ import urllib.request
 from datetime import date, datetime
 from pathlib import Path
 
-from .classify import classify, load_watchlist
+from .classify import classify, default_watchlist, load_watchlist
 from .dedupe import SeenStore
 from .errors import run_cli
 from .digest import to_html, to_items_json, to_markdown, to_slack
@@ -126,7 +126,7 @@ def _parser() -> argparse.ArgumentParser:
                     help="synthetic (default, demo data) or live (feeds in --sources)")
     ap.add_argument("--feeds", default=ROOT / "data/synthetic/feeds", type=Path)
     ap.add_argument("--sources", default=ROOT / "config/sources.toml", type=Path, help="live feed list")
-    ap.add_argument("--watchlist", default=ROOT / "config/watchlist.toml", type=Path)
+    ap.add_argument("--watchlist", default=default_watchlist(), type=Path)
     ap.add_argument("--out", default=ROOT / "reports", type=Path)
     ap.add_argument("--since", type=iso_date, help="YYYY-MM-DD; only items published on/after this date")
     ap.add_argument("--state", type=Path, help="JSON file of already-sent items (enables cross-run dedupe)")

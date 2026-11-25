@@ -174,7 +174,7 @@ def test_live_run_writes_validator_cache_next_to_state(tmp_path):
     cfg = tmp_path / "s.toml"
     cfg.write_text(f'[settings]\ndelay_seconds = 0\n[[sources]]\nagency = "FDA"\nregion = "US"\nlanguage = "en"\n'
                    f'url = "{(FX / "rss2_basic.xml").as_uri()}"\nenabled = true\n', encoding="utf-8")
-    run_live(cfg, Path(__file__).resolve().parents[1] / "config/watchlist.toml", tmp_path / "o", None,
+    run_live(cfg, Path(__file__).resolve().parents[1] / "tests/fixtures/watchlist.toml", tmp_path / "o", None,
              tmp_path / "seen.json", "2026-11-24")
     assert (tmp_path / "seen.http.json").exists()  # file:// 은 ETag 가 없어 내용은 비어 있다
 

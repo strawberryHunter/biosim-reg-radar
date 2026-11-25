@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 FX = Path(__file__).resolve().parent / "fixtures" / "ema"
 DHPC = (FX / "dhpc_synthetic.json").read_bytes()
 SHORT = (FX / "shortages_synthetic.json").read_bytes()
-WL = load_watchlist(ROOT / "config/watchlist.toml")
+WL = load_watchlist(ROOT / "tests/fixtures/watchlist.toml")
 TODAY = "2026-11-24"
 
 
@@ -103,5 +103,5 @@ def test_live_run_with_all_three_ema_files(tmp_path):
                                   ("ema_shortages", "shortages_synthetic.json")))
     cfg = tmp_path / "s.toml"
     cfg.write_text("[settings]\ndelay_seconds = 0\nretries = 0\n" + blocks, encoding="utf-8")
-    items, meta = run_live(cfg, ROOT / "config/watchlist.toml", tmp_path / "o", None, None, TODAY)
+    items, meta = run_live(cfg, ROOT / "tests/fixtures/watchlist.toml", tmp_path / "o", None, None, TODAY)
     assert len(items) == 7 + 3 + 3 and meta.failures == {} and meta.agencies == ["EMA"]

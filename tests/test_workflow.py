@@ -23,7 +23,8 @@ WORKFLOW = ROOT / ".github" / "workflows" / "daily.yml"
 def daily(env: dict[str, str], dry: bool = True) -> subprocess.CompletedProcess:
     """daily.sh 를 깨끗한 환경에서 실행한다 (러너의 RADAR_* 값이 새지 않게)."""
     base = {k: v for k, v in os.environ.items() if not k.startswith(("RADAR_", "ANTHROPIC_", "SLACK_"))}
-    base.update({"PYTHON": sys.executable, "RADAR_DATE": "2026-11-24", **env})
+    base.update({"PYTHON": sys.executable, "RADAR_DATE": "2026-11-24",
+                 "RADAR_WATCHLIST": os.environ["RADAR_WATCHLIST"], **env})  # conftest 의 고정 설정 유지
     if dry:
         base["RADAR_DRY_RUN"] = "1"
     return subprocess.run(["bash", str(SCRIPT)], env=base, capture_output=True, text=True)

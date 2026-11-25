@@ -133,7 +133,7 @@
 
   <div class="box"><b>자주 하는 조정</b> — 새 성분 추가: <code>portfolio</code> 에 영문 INN 을 넣고, 한글·일본어·브랜드명을 <code>aliases</code> 에 넣습니다.
     다이제스트가 길다: <code>[thresholds] medium</code> 을 올리거나 <code>low_items_max</code> 를 줄입니다.
-    고친 뒤 <code>python -m pytest -q</code> 로 확인하고 저장소에 올리면 다음 날 아침부터 적용됩니다.</div>
+    고친 뒤 다이제스트 명령을 한 번 돌려 보면 형식이 틀린 곳을 줄 번호와 함께 알려 줍니다. 저장소에 올리면 다음 날 아침부터 적용됩니다.</div>
 </section>
 
 <section class="page">
@@ -275,7 +275,7 @@ skip_title_patterns = ["^What's New"]   # 공지가 아닌 안내 페이지 제�
       <ol>
         <li><code>config/watchlist.toml</code> 을 GitHub 웹에서 연필 아이콘으로 엽니다.</li>
         <li>성분·가중치·기준값을 고칩니다 (2-1 표 참고).</li>
-        <li>"Commit changes" 로 저장하면 테스트가 자동으로 돌고, 다음 날 아침부터 적용됩니다.</li>
+        <li>"Commit changes" 로 저장하면 형식 검사가 자동으로 돕니다. 틀리면 Actions 탭에 빨간 ✕ 와 함께 어느 줄·어느 항목이 틀렸는지 나옵니다. 통과하면 다음 날 아침부터 적용됩니다.</li>
       </ol>
       <h3>운영 담당</h3>
       <ol>

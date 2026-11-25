@@ -11,7 +11,7 @@ from radar.sources import FixtureSource
 
 ROOT = Path(__file__).resolve().parents[1]
 FEEDS = ROOT / "data/synthetic/feeds"
-WL = load_watchlist(ROOT / "config/watchlist.toml")
+WL = load_watchlist(ROOT / "tests/fixtures/watchlist.toml")
 
 
 def ann(title, region="US", summary=""):
@@ -188,7 +188,7 @@ def test_dedupe_within_batch_and_across_runs(tmp_path):
 
 
 def test_end_to_end_writes_reports(tmp_path):
-    items = run(FEEDS, ROOT / "config/watchlist.toml", tmp_path, "2026-11-18", None, "2026-11-24")
+    items = run(FEEDS, ROOT / "tests/fixtures/watchlist.toml", tmp_path, "2026-11-18", None, "2026-11-24")
     assert items
     md = (tmp_path / "digest_2026-11-24.md").read_text(encoding="utf-8")
     assert "합성 데이터" in md

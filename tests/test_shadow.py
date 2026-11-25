@@ -19,7 +19,7 @@ from radar.shadow import (check_criteria, load_manual, load_review, load_runs, m
 
 ROOT = Path(__file__).resolve().parents[1]
 FX = Path(__file__).resolve().parent / "fixtures" / "shadow"
-CUTOVER = load_watchlist(ROOT / "config/watchlist.toml")["cutover"]
+CUTOVER = load_watchlist(ROOT / "tests/fixtures/watchlist.toml")["cutover"]
 
 
 @pytest.fixture
@@ -125,7 +125,7 @@ def test_works_on_real_cli_output(tmp_path):
     """cli 가 쓴 items_*.json 을 그대로 읽는다 (합성 데이터 실행)."""
     from radar.cli import run
 
-    run(ROOT / "data/synthetic/feeds", ROOT / "config/watchlist.toml", tmp_path, "2026-11-18", None, "2026-11-24")
+    run(ROOT / "data/synthetic/feeds", ROOT / "tests/fixtures/watchlist.toml", tmp_path, "2026-11-18", None, "2026-11-24")
     manual = tmp_path / "m.csv"
     manual.write_text("agency,title\nFDA,Interchangeable designation granted for denosumab biosimilar SYN-766\n",
                       encoding="utf-8")

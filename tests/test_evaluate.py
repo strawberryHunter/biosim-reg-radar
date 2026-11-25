@@ -10,7 +10,7 @@ from radar.evaluate import evaluate, load_labels, main, render
 
 ROOT = Path(__file__).resolve().parents[1]
 EXAMPLE = Path(__file__).resolve().parent / "fixtures" / "eval_labels_example.csv"
-WL = load_watchlist(ROOT / "config/watchlist.toml")
+WL = load_watchlist(ROOT / "tests/fixtures/watchlist.toml")
 TOPICS = set(WL["topics"])
 
 

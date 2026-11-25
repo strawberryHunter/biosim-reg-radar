@@ -13,7 +13,7 @@ from radar.classify import load_watchlist, watchlist_problems
 from radar.sources import load_sources
 
 ROOT = Path(__file__).resolve().parents[1]
-WL = (ROOT / "config/watchlist.toml").read_text(encoding="utf-8")
+WL = (ROOT / "tests/fixtures/watchlist.toml").read_text(encoding="utf-8")
 
 
 def broken(tmp_path: Path, old: str, new: str) -> Path:

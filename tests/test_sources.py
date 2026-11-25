@@ -171,7 +171,7 @@ def test_since_filter_works_on_parsed_rss_dates():
 
 def test_default_cli_path_is_still_synthetic(tmp_path):
     """기본 실행 경로는 합성 JSON 만 읽는다 (RSSSource 미사용)."""
-    items = run(ROOT / "data/synthetic/feeds", ROOT / "config/watchlist.toml", tmp_path,
+    items = run(ROOT / "data/synthetic/feeds", ROOT / "tests/fixtures/watchlist.toml", tmp_path,
                 "2026-11-18", None, TODAY)
     assert items and all(a.url.startswith("https://example.org/") for a in items)
     assert not any(a.date_estimated for a in items)
@@ -183,7 +183,7 @@ def test_digest_marks_estimated_dates():
     from radar.classify import classify, load_watchlist
     from radar.digest import to_html, to_markdown
 
-    wl = load_watchlist(ROOT / "config/watchlist.toml")
+    wl = load_watchlist(ROOT / "tests/fixtures/watchlist.toml")
     items = [classify(a, wl) for a in parse("bad_dates.xml")]
     md, page = to_markdown(items, TODAY), to_html(items, TODAY)
     assert md.count("(수집일 기준)") == 2
