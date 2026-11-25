@@ -146,5 +146,6 @@ def to_items_json(items: list[Announcement], run_date: str, meta: DigestMeta | N
         "stale": meta.stale,
         "volume": {a: {"count": n, "median": mid} for a, (n, mid) in meta.volume.items()},
         "skipped": meta.skipped,
+        "feeds": meta.feeds,
         "items": [{k: getattr(a, k) for k in ITEM_FIELDS} for a in sort_items(items)],
     }

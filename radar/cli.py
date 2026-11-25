@@ -83,7 +83,8 @@ def _collect_live(sources_cfg: Path, run_date: str, health: SourceHealth,
     health.update(got.counts, run_date)
     agencies = list(dict.fromkeys(s.agency for s in sources))
     volume = health.volume_changes(settings.volume_change_factor, settings.volume_min_history)
-    return got, DigestMeta("live", agencies, got.failures, health.stale(settings.stale_after_runs), volume, got.skipped)
+    return got, DigestMeta("live", agencies, got.failures, health.stale(settings.stale_after_runs), volume,
+                           got.skipped, got.feeds)
 
 
 def run_live(sources_cfg: Path, watchlist: Path, out: Path, since: str | None, state: Path | None,

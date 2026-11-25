@@ -55,6 +55,8 @@ class RSSSource:
     데모와 테스트의 기본 경로에서는 쓰지 않는다. 테스트는 file:// URL 로만 돌린다.
     """
 
+    kind = "rss"
+
     def __init__(self, agency: str, region: str, url: str, language: str = "en",
                  timeout: float = 20, user_agent: str = DEFAULT_USER_AGENT,
                  policy: RetryPolicy | None = None, cache: ValidatorCache | None = None,
@@ -154,6 +156,7 @@ class Collected:
     failures: dict[str, str] = field(default_factory=dict)    # 기관별 실패 사유
     unchanged: set[str] = field(default_factory=set)          # 지난번 이후 바뀐 것이 없는(304) 기관
     skipped: dict[str, int] = field(default_factory=dict)     # 기관별 skip_title_patterns 로 뺀 건수
+    feeds: list[dict] = field(default_factory=list)           # 피드별 결과 (운영자가 "무엇을 어떻게 읽었나" 볼 수 있게)
 
     @property
     def all_failed(self) -> bool:
@@ -181,17 +184,26 @@ def collect(sources: list[RSSSource], delay_seconds: float, fetched_on: str,
         except FETCH_ERRORS as e:
             prev = out.failures.get(src.agency)
             out.failures[src.agency] = f"{prev}; {_reason(e)}" if prev else _reason(e)
+            out.feeds.append(_feed_row(src, "failed", error=_reason(e)))
             continue
         if src.last_status == "not_modified":
             # 304 는 "0건" 이 아니라 "그대로" 다. 연속 0건 감지·건수 급변 계산에 넣지 않는다.
             out.unchanged.add(src.agency)
+            out.feeds.append(_feed_row(src, "unchanged"))
             continue
         out.counts[src.agency] = out.counts.get(src.agency, 0) + len(got)  # 원본 건수 (고장 감지용)
         kept = skip_titles(got, getattr(src, "skip_patterns", []))
         if len(kept) < len(got):
             out.skipped[src.agency] = out.skipped.get(src.agency, 0) + len(got) - len(kept)
+        out.feeds.append(_feed_row(src, "ok", items=len(got), skipped=len(got) - len(kept)))
         out.items.extend(kept)
     return out
+
+
+def _feed_row(src, status: str, items: int = 0, skipped: int = 0, error: str = "") -> dict:
+    """피드 한 개의 수집 결과. status: ok | unchanged(304) | failed."""
+    return {"agency": src.agency, "kind": src.kind, "url": src.url,
+            "status": status, "items": items, "skipped": skipped, "error": error}
 
 
 def skip_titles(items: list[Announcement], patterns: list[re.Pattern]) -> list[Announcement]:
