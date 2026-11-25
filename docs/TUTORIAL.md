@@ -17,6 +17,7 @@
 8. [병행 운영 점검: 전환해도 되는지 보기](#8-병행-운영-점검-전환해도-되는지-보기)
 9. [실제 운영으로 가는 길](#9-실제-운영으로-가는-길)
 10. [문제가 생겼을 때](#10-문제가-생겼을-때)
+11. [실제 기관 데이터로 한 번 돌려 보기](#11-실제-기관-데이터로-한-번-돌려-보기)
 
 ---
 
@@ -155,7 +156,7 @@ python scripts/tutorial_demo.py --out reports/demo
 
 ```
 fetch failed: PMDA (ParseError: no element found: line 4, column 0)
-23 new items, 13 high priority -> reports/demo
+24 new items, 14 high priority -> reports/demo
 ```
 
 이 데모는 일곱 가지 수집원을 한 번에 읽습니다.
@@ -173,7 +174,7 @@ fetch failed: PMDA (ParseError: no element found: line 4, column 0)
 결과 다이제스트 (전체: [`docs/tutorial_output/digest_2026-11-24.md`](tutorial_output/digest_2026-11-24.md)):
 
 ```markdown
-신규 23건 · 높음 13 · 보통 6 · 낮음 4
+신규 24건 · 높음 14 · 보통 6 · 낮음 4
 
 > 실제 피드: FDA, MFDS, PMDA, EMA
 
@@ -319,3 +320,45 @@ python -m radar.shadow --reports tests/fixtures/shadow --manual tests/fixtures/s
 | 다이제스트가 너무 김 | `watchlist.toml [digest] low_items_max` 를 줄이기 (HTML 에는 전체가 남음) |
 | 우리 성분인데 성분 표시가 안 붙음 | 한글·일본어·제품명이 `[molecules.aliases]` 에 없는 것. 추가 |
 | `daily.sh: RADAR_SOURCE must be …` (종료 코드 64) | 저장소 변수 오타. `synthetic` 또는 `live` 만 가능 |
+
+---
+
+## 11. 실제 기관 데이터로 한 번 돌려 보기
+
+운영 전환 전에 **실제 피드를 한 번 읽어 보고** 결과가 어떻게 나오는지 보고 싶을 때 씁니다.
+인터넷이 필요하고, 결과(`reports/`)에는 실제 공지 제목이 들어가므로 커밋하지 않습니다.
+
+```bash
+python -m radar.cli --source live --sources docs/examples/sources.real-trial.toml --since 2026-11-18 --state reports/trial/seen.json --out reports/trial
+```
+
+`--since` 는 보고 싶은 기간의 시작일로 바꿉니다. 2~3분 걸립니다 (피드 사이 2초 간격, 실패 시 재시도).
+
+예시 설정 [`docs/examples/sources.real-trial.toml`](examples/sources.real-trial.toml) 이 읽는 것:
+
+| 기관 | 수집원 |
+|---|---|
+| FDA | What's New: Drugs, What's New: Biologics, MedWatch, **Purple Book** 월간 파일 |
+| EMA | 뉴스, 공개 의견수렴, 과학 가이드라인 (RSS) + **의약품·DHPC·공급 부족** (JSON) |
+| MFDS | 행정예고, 안전성 서한, 보도자료 |
+| Health Canada | 건강제품 회수·경보 |
+
+넣지 않은 곳: **PMDA**(사이트 정책이 자동 다운로드를 금지), **TGA**(공식 피드 목록 미확인).
+
+2026-11-25 에 실제로 돌렸을 때 알게 된 것 (이 저장소의 설정·코드에 반영됨):
+
+- **FDA "What's New" 피드는 공지가 아니라 사이트 갱신 알림**입니다. 연도별 승인 목록 같은 안내 페이지가 고쳐질 때마다
+  새 날짜로 다시 올라와, 승인·안전성으로 잘못 분류되고 매일 반복됩니다. 그래서 예시 설정에 피드별 `skip_title_patterns`
+  (뺄 제목 패턴)를 넣었습니다. 뺀 건수는 하단 "수집 상태" 에 **"제목 필터로 제외: FDA N건"** 으로 남습니다
+- **Purple Book 의 N(신규) 표시는 기존 제품의 새 제형 추가에도 쓰입니다.** 허가일이 최근인 것만 "허가" 로 보고,
+  나머지는 "new presentation listed" 로 적습니다. 같은 제품의 제형별 행은 공지 하나로 합칩니다
+- 같은 날 두 번째 실행은 **0건**입니다 (중복 제거 + 바뀐 피드만 다시 받기)
+- 접속 환경에 따라 특정 기관이 막힐 수 있습니다. 그 기관은 "수집 실패" 로 표시되고 나머지는 정상으로 돌아갑니다
+
+결과에서 **아직 팀이 정해야 할 것** (지금은 규칙을 바꾸지 않았습니다):
+
+| 보인 현상 | 정할 것 |
+|---|---|
+| MedWatch·Health Canada 의 **의료기기·일반 소비재 회수**가 안전성(보통)으로 나옴 | 의료기기 공지를 뺄지, 낮출지 (`skip_title_patterns` 로 뺄 수 있음) |
+| FDA 경고장(warning letter)이 제목에 단서가 없어 참고(낮음)로 나옴 | 주소(`/warning-letters/`)로 실사 유형을 붙일지 |
+| 우리 성분이 들어간 "정보 갱신"·"새 제형" 같은 FYI 가 점수상 높음까지 올라옴 | FYI 유형에도 성분·바이오시밀러 가산을 줄지 |
