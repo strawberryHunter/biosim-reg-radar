@@ -25,19 +25,45 @@
 
 Python 3.11 이상만 있으면 됩니다. 외부 라이브러리는 쓰지 않습니다(테스트용 `pytest` 만 예외).
 
+**① Python 버전 확인** — `Python 3.11` 이상이 나와야 합니다.
+
 ```bash
-python --version
+python3 --version
 ```
+
+3.10 이하이거나 명령이 없으면 설치합니다. (macOS 에 기본으로 깔린 Python 은 3.9 라서 안 됩니다.)
+- macOS: `brew install python@3.12` → 아래 ②의 `python3` 대신 `python3.12` 를 씁니다
+- Windows: https://www.python.org/downloads/ 에서 3.12 설치 (설치 화면에서 "Add python.exe to PATH" 체크) → `python3` 대신 `py -3.12`
+
+**② 저장소 받기** — 비공개 저장소라 GitHub 로그인이 필요합니다.
 
 ```bash
 git clone https://github.com/strawberryHunter/biosim-reg-radar.git
 ```
 
+비밀번호를 물으면 GitHub 비밀번호가 아니라 토큰을 넣어야 합니다. 더 쉬운 방법은 둘 중 하나입니다.
+- GitHub CLI: `gh auth login` 한 번 한 뒤 위 명령
+- 웹: 저장소 페이지 → 초록색 **Code** → **Download ZIP** → 압축을 풀고 그 폴더에서 계속
+
 ```bash
 cd biosim-reg-radar
 ```
 
-제대로 받았는지 테스트로 확인합니다. 마지막 줄에 `passed` 가 나오면 됩니다.
+**③ 가상환경 만들기** — 이 폴더 전용 Python 을 만듭니다. 켜 두면 이후 명령의 `python`·`pip` 가 이 Python 을 가리켜서
+macOS·Windows 어디서나 아래 명령을 그대로 쓸 수 있습니다.
+
+```bash
+python3 -m venv .venv
+```
+
+```bash
+source .venv/bin/activate
+```
+
+Windows(PowerShell)는 `.venv\Scripts\Activate.ps1`. 프롬프트 앞에 `(.venv)` 가 붙으면 켜진 것입니다.
+**터미널을 새로 열 때마다 이 activate 명령을 다시** 실행합니다.
+
+**④ 테스트로 확인** — 마지막 줄에 `passed` 가 나오면 됩니다.
 
 ```bash
 pip install pytest

@@ -15,9 +15,14 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
-PYTHON="${PYTHON:-python}"
-
 fail() { echo "daily.sh: $*" >&2; exit 64; }
+
+# python 이 없고 python3 만 있는 환경(macOS 기본 등)도 그대로 돌게 한다. 가상환경을 켜면 그 python 을 쓴다.
+if [[ -z "${PYTHON:-}" ]]; then
+  if command -v python >/dev/null 2>&1; then PYTHON=python
+  elif command -v python3 >/dev/null 2>&1; then PYTHON=python3
+  else fail "python (3.11+) not found; see docs/TUTORIAL.md section 1"; fi
+fi
 
 source_mode="${RADAR_SOURCE:-synthetic}"
 case "$source_mode" in synthetic|live) ;; *) fail "RADAR_SOURCE must be synthetic or live (got: $source_mode)";; esac

@@ -9,3 +9,4 @@ seen.json
 eval/
 shadow/
 *.http.json
+.venv/

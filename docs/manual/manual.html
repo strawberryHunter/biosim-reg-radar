@@ -288,8 +288,11 @@ skip_title_patterns = ["^What's New"]   # 공지가 아닌 안내 페이지 제�
   </div>
 
   <h3>처음 한 번 — 내 컴퓨터에서 돌려 보기 (Python 3.11 이상, 추가 설치 없음)</h3>
-<pre>git clone https://github.com/strawberryHunter/biosim-reg-radar.git
+<pre>python3 --version                 # 3.11 이상인지 확인 (macOS 기본 3.9 는 안 됨 → brew install python@3.12)
+gh auth login                     # 비공개 저장소: GitHub 로그인 (또는 웹에서 Code → Download ZIP)
+git clone https://github.com/strawberryHunter/biosim-reg-radar.git
 cd biosim-reg-radar
+python3 -m venv .venv && source .venv/bin/activate     # 터미널을 새로 열 때마다 activate
 python -m radar.cli --since 2026-11-18 --date 2026-11-24 --out reports
 # → reports/digest_2026-11-24.html 을 브라우저로 열기</pre>
 

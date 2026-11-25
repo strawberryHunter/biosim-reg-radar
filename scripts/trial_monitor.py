@@ -115,6 +115,8 @@ def monitor(sources: Path, root: Path, now: datetime) -> dict:
 
 
 def main(argv: list[str] | None = None) -> int:
+    if sys.version_info < (3, 11):
+        raise SystemExit("Python 3.11 이상이 필요합니다. docs/TUTORIAL.md 1장 '준비' 참고")
     ap = argparse.ArgumentParser(description="Real-feed trial run + board CSVs")
     ap.add_argument("--sources", type=Path, default=ROOT / "docs/examples/sources.real-trial.toml")
     ap.add_argument("--root", type=Path, default=ROOT / "reports/trial", help="state, runs/ and board/ live here")
