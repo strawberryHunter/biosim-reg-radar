@@ -20,7 +20,7 @@ from radar.sources import load_sources
 ROOT = Path(__file__).resolve().parents[1]
 FX = Path(__file__).resolve().parent / "fixtures" / "ema" / "medicines_synthetic.json"
 DATA = FX.read_bytes()
-WL = load_watchlist(ROOT / "config/watchlist.toml")
+WL = load_watchlist(ROOT / "tests/fixtures/watchlist.toml")
 TODAY = "2026-11-24"
 
 
@@ -155,7 +155,7 @@ def test_sources_toml_builds_ema_source(tmp_path):
 def test_live_run_end_to_end_with_local_file(tmp_path):
     from radar.cli import run_live
 
-    items_, meta = run_live(write_cfg(tmp_path, FX.as_uri()), ROOT / "config/watchlist.toml", tmp_path / "o",
+    items_, meta = run_live(write_cfg(tmp_path, FX.as_uri()), ROOT / "tests/fixtures/watchlist.toml", tmp_path / "o",
                             "2026-11-17", tmp_path / "seen.json", TODAY)
     # --since 2026-11-17: Synmira(11-12)·Pullback(11-16) 는 빠지고 5건
     assert len(items_) == 5 and meta.failures == {}

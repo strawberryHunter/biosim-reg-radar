@@ -29,6 +29,7 @@ radar/
   shadow.py      병행 운영 점검. items_*.json 과 RA 목록 대조, [cutover] 기준 충족 여부만 표시. 결정은 사람이
   digest.py      Markdown / HTML / Slack 렌더링
   cli.py         실행 진입점
+  errors.py      사용자가 고칠 수 있는 오류(없는 파일·설정 형식)를 한국어 안내 + 종료 코드 2 로. RADAR_DEBUG=1 이면 traceback
 config/watchlist.toml   팀이 직접 고치는 유일한 파일
 config/sources.toml     실제 피드 목록. 운영 담당이 고침. --source live 일 때만 읽음
 data/synthetic/feeds/   합성 공지 데이터
@@ -95,6 +96,9 @@ LLM 호출이 실패해도 원래 제목으로 떨어지고 실행은 계속된�
 - 합성 데이터의 `_label` 은 정답 라벨이다. 분류기를 고치고 테스트가 깨지면,
   **테스트를 고치기 전에 분류기가 틀린 게 아닌지 먼저 본다.**
 - 출력 포맷을 바꾸면 `sample_output/` 을 다시 생성해서 함께 커밋한다.
+- 테스트·샘플 출력은 고정된 기준 설정 `tests/fixtures/watchlist.toml` 로 돈다(`tests/conftest.py` 가 `RADAR_WATCHLIST` 지정).
+  팀이 `config/watchlist.toml` 을 고쳐도 테스트가 깨지지 않게 하기 위해서다. 실제 설정은 형식 검사만 받는다.
+  분류·점수 로직을 바꿔 기준 설정의 결과가 달라지면 fixture 가 아니라 로직이 맞는지 먼저 본다.
 
 ## 7. 보안 / 데이터 취급
 
@@ -109,7 +113,7 @@ LLM 호출이 실패해도 원래 제목으로 떨어지고 실행은 계속된�
 
 ```bash
 python scripts/make_synthetic_feeds.py --end 2026-11-24 --days 14 --seed 7
-python -m radar.cli --since 2026-11-18 --date 2026-11-24 --out sample_output
+python -m radar.cli --since 2026-11-18 --date 2026-11-24 --watchlist tests/fixtures/watchlist.toml --out sample_output
 python -m radar.cli --since 2026-11-18 --state seen.json --out reports   # 실행 간 중복 제거
 python -m pytest -q
 ```

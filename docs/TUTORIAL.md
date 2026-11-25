@@ -25,19 +25,45 @@
 
 Python 3.11 이상만 있으면 됩니다. 외부 라이브러리는 쓰지 않습니다(테스트용 `pytest` 만 예외).
 
+**① Python 버전 확인** — `Python 3.11` 이상이 나와야 합니다.
+
 ```bash
-python --version
+python3 --version
 ```
+
+3.10 이하이거나 명령이 없으면 설치합니다. (macOS 에 기본으로 깔린 Python 은 3.9 라서 안 됩니다.)
+- macOS: `brew install python@3.12` → 아래 ②의 `python3` 대신 `python3.12` 를 씁니다
+- Windows: https://www.python.org/downloads/ 에서 3.12 설치 (설치 화면에서 "Add python.exe to PATH" 체크) → `python3` 대신 `py -3.12`
+
+**② 저장소 받기** — 비공개 저장소라 GitHub 로그인이 필요합니다.
 
 ```bash
 git clone https://github.com/strawberryHunter/biosim-reg-radar.git
 ```
 
+비밀번호를 물으면 GitHub 비밀번호가 아니라 토큰을 넣어야 합니다. 더 쉬운 방법은 둘 중 하나입니다.
+- GitHub CLI: `gh auth login` 한 번 한 뒤 위 명령
+- 웹: 저장소 페이지 → 초록색 **Code** → **Download ZIP** → 압축을 풀고 그 폴더에서 계속
+
 ```bash
 cd biosim-reg-radar
 ```
 
-제대로 받았는지 테스트로 확인합니다. 마지막 줄에 `passed` 가 나오면 됩니다.
+**③ 가상환경 만들기** — 이 폴더 전용 Python 을 만듭니다. 켜 두면 이후 명령의 `python`·`pip` 가 이 Python 을 가리켜서
+macOS·Windows 어디서나 아래 명령을 그대로 쓸 수 있습니다.
+
+```bash
+python3 -m venv .venv
+```
+
+```bash
+source .venv/bin/activate
+```
+
+Windows(PowerShell)는 `.venv\Scripts\Activate.ps1`. 프롬프트 앞에 `(.venv)` 가 붙으면 켜진 것입니다.
+**터미널을 새로 열 때마다 이 activate 명령을 다시** 실행합니다.
+
+**④ 테스트로 확인** — 마지막 줄에 `passed` 가 나오면 됩니다.
 
 ```bash
 pip install pytest
@@ -137,6 +163,10 @@ python -m radar.cli --since 2026-11-18 --date 2026-11-24 --out reports
 **해 보기**: 일본(JP) 시장 가중치를 2 → 3 으로 올리고 2장의 명령을 다시 돌려 보세요.
 PMDA 공지들의 점수가 1점씩 오르고, 경계에 있던 공지가 보통 → 높음으로 올라가는 것을 볼 수 있습니다.
 확인한 뒤에는 원래대로 되돌립니다.
+
+잘못 고치면(예: `high = "9"` 처럼 숫자에 따옴표, 대괄호 빠짐, 유형 줄 삭제) 다이제스트를 만들지 않고
+`오류: … (at line 39 …)` 처럼 **어느 줄·어느 항목**이 틀렸는지 알려 줍니다. 테스트는 고정된 기준 설정으로 돌기 때문에
+성분·가중치를 바꿔도 깨지지 않고, GitHub 에 올리면 형식 검사만 자동으로 받습니다.
 
 ```bash
 git checkout config/watchlist.toml
@@ -319,6 +349,10 @@ python -m radar.shadow --reports tests/fixtures/shadow --manual tests/fixtures/s
 | "(수집일 기준)" 표시 | 원본에 날짜가 없거나(또는 Purple Book 처럼 월간 파일) 우리가 처음 본 날을 대신 적은 것 |
 | 다이제스트가 너무 김 | `watchlist.toml [digest] low_items_max` 를 줄이기 (HTML 에는 전체가 남음) |
 | 우리 성분인데 성분 표시가 안 붙음 | 한글·일본어·제품명이 `[molecules.aliases]` 에 없는 것. 추가 |
+| `오류: …watchlist.toml: 형식 오류 — … (at line N …)` | 고친 설정의 N번째 줄 확인 (따옴표·대괄호·`=` 뒤 값). 다이제스트는 만들지 않음 |
+| `오류: …: 설정 확인 필요` + 항목 목록 | 적힌 항목을 고침 (예: `high = "9"` → `high = 9`, 지운 유형 되살리기) |
+| `오류: 파일을 찾을 수 없습니다: …` | 경로 오타. 저장소 폴더 안에서 실행했는지 확인 |
+| `Python 3.x 으로 실행했습니다. Python 3.11 이상이 필요합니다` | 1장 준비의 ① 참고. 가상환경을 켰는지(`(.venv)` 표시) 확인 |
 | `daily.sh: RADAR_SOURCE must be …` (종료 코드 64) | 저장소 변수 오타. `synthetic` 또는 `live` 만 가능 |
 
 ---

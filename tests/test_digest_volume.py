@@ -8,7 +8,7 @@ from radar.digest import low_lines, to_html, to_markdown
 from radar.models import Announcement
 
 ROOT = Path(__file__).resolve().parents[1]
-WL = load_watchlist(ROOT / "config/watchlist.toml")
+WL = load_watchlist(ROOT / "tests/fixtures/watchlist.toml")
 
 
 def low_items(n: int) -> list[Announcement]:

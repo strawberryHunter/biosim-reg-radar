@@ -9,11 +9,12 @@ import json
 import os
 import sys
 import urllib.request
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 
-from .classify import classify, load_watchlist
+from .classify import classify, default_watchlist, load_watchlist
 from .dedupe import SeenStore
+from .errors import run_cli
 from .digest import to_html, to_items_json, to_markdown, to_slack
 from .feedparse import KST
 from .fetch import ValidatorCache, validators_path_for
@@ -111,23 +112,36 @@ def post_slack(payload_path: Path) -> None:
     urllib.request.urlopen(req, timeout=20)  # noqa: S310
 
 
+def iso_date(s: str) -> str:
+    """--date / --since 값 검사. 경로가 깨지는 2026/11/24 같은 입력을 미리 막는다."""
+    try:
+        return date.fromisoformat(s).isoformat()
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"날짜는 YYYY-MM-DD 형식이어야 합니다 (받은 값: {s})") from None
+
+
 def _parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(description="Biosimilar regulatory radar (demo)")
     ap.add_argument("--source", choices=("synthetic", "live"), default="synthetic",
                     help="synthetic (default, demo data) or live (feeds in --sources)")
     ap.add_argument("--feeds", default=ROOT / "data/synthetic/feeds", type=Path)
     ap.add_argument("--sources", default=ROOT / "config/sources.toml", type=Path, help="live feed list")
-    ap.add_argument("--watchlist", default=ROOT / "config/watchlist.toml", type=Path)
+    ap.add_argument("--watchlist", default=default_watchlist(), type=Path)
     ap.add_argument("--out", default=ROOT / "reports", type=Path)
-    ap.add_argument("--since", help="YYYY-MM-DD; only items published on/after this date")
+    ap.add_argument("--since", type=iso_date, help="YYYY-MM-DD; only items published on/after this date")
     ap.add_argument("--state", type=Path, help="JSON file of already-sent items (enables cross-run dedupe)")
-    ap.add_argument("--date", default=today_kst(), help="run date YYYY-MM-DD (default: today in KST)")
+    ap.add_argument("--date", default=today_kst(), type=iso_date, help="run date YYYY-MM-DD (default: today in KST)")
     ap.add_argument("--llm", action="store_true", help="add one-line Korean summaries (needs ANTHROPIC_API_KEY)")
     ap.add_argument("--post", action="store_true", help="post high-priority items to Slack webhook")
     return ap
 
 
 def main(argv: list[str] | None = None) -> int:
+    """진입점. 없는 파일·설정 형식 오류는 traceback 대신 한국어 안내 + 종료 코드 2."""
+    return run_cli(lambda: _main(argv))
+
+
+def _main(argv: list[str] | None) -> int:
     args = _parser().parse_args(argv)
     try:
         if args.source == "live":

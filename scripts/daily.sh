@@ -8,16 +8,21 @@
 #   RADAR_SINCE_DAYS  최근 며칠치를 볼지 (기본 7). 이미 보낸 공지는 state 로 걸러진다
 #   RADAR_STATE_DIR   실행 간 상태 폴더 (기본 .radar-state). seen-<모드>.json 을 둔다
 #   RADAR_OUT         다이제스트 출력 폴더 (기본 reports)
-#   RADAR_DATE        실행일 YYYY-MM-DD (기본: 오늘, KST)
+#   RADAR_DATE        실행일 YYYY-MM-DD (기본: live 는 오늘(KST), synthetic 은 합성 데이터의 마지막 날)
 #   ANTHROPIC_API_KEY 있으면 --llm 을 켠다. 값은 어디에도 출력하지 않는다
 #   SLACK_WEBHOOK_URL --post 일 때 사용 (radar.cli 가 직접 읽음)
 #   RADAR_DRY_RUN=1   실행하지 않고 조립한 명령만 출력 (테스트용)
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
-PYTHON="${PYTHON:-python}"
-
 fail() { echo "daily.sh: $*" >&2; exit 64; }
+
+# python 이 없고 python3 만 있는 환경(macOS 기본 등)도 그대로 돌게 한다. 가상환경을 켜면 그 python 을 쓴다.
+if [[ -z "${PYTHON:-}" ]]; then
+  if command -v python >/dev/null 2>&1; then PYTHON=python
+  elif command -v python3 >/dev/null 2>&1; then PYTHON=python3
+  else fail "python (3.11+) not found; see docs/TUTORIAL.md section 1"; fi
+fi
 
 source_mode="${RADAR_SOURCE:-synthetic}"
 case "$source_mode" in synthetic|live) ;; *) fail "RADAR_SOURCE must be synthetic or live (got: $source_mode)";; esac
@@ -30,7 +35,13 @@ since_days="${RADAR_SINCE_DAYS:-7}"
 
 state_dir="${RADAR_STATE_DIR:-.radar-state}"
 out="${RADAR_OUT:-reports}"
-run_date="${RADAR_DATE:-$("$PYTHON" -c 'from radar.cli import today_kst; print(today_kst())')}"
+# 합성 모드의 기본 실행일은 합성 데이터의 마지막 날이다. 오늘 날짜로 하면 데이터가 끝난 뒤
+# (2026-12 이후) 처음 돌리는 사람도 "최근 7일" 이 비어 0건만 보게 된다.
+if [[ -n "${RADAR_DATE:-}" ]]; then run_date="$RADAR_DATE"
+elif [[ "$source_mode" == "synthetic" ]]; then
+  run_date="$("$PYTHON" -c 'from pathlib import Path; from radar.sources import FixtureSource
+print(max(a.published for a in FixtureSource(Path("data/synthetic/feeds")).fetch()))')"
+else run_date="$("$PYTHON" -c 'from radar.cli import today_kst; print(today_kst())')"; fi
 since="$("$PYTHON" -c 'import sys; from datetime import date, timedelta
 print((date.fromisoformat(sys.argv[1]) - timedelta(days=int(sys.argv[2]))).isoformat())' "$run_date" "$since_days")"
 

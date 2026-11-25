@@ -23,8 +23,9 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from .classify import load_watchlist
+from .classify import default_watchlist, load_watchlist
 from .dedupe import normalize_title
+from .errors import run_cli
 
 ROOT = Path(__file__).resolve().parents[1]
 PRIO_RANK = {"absent": 0, "low": 1, "medium": 2, "high": 3}
@@ -291,11 +292,16 @@ def render(rep: Review, cutover: dict, show_titles: bool = False) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """진입점. 없는 파일·형식 오류는 traceback 대신 한국어 안내 + 종료 코드 2."""
+    return run_cli(lambda: _main(argv))
+
+
+def _main(argv: list[str] | None) -> int:
     ap = argparse.ArgumentParser(description="Compare shadow-run digests with the RA team's own list")
     ap.add_argument("--reports", required=True, type=Path, help="folder with items_*.json (searched recursively)")
     ap.add_argument("--manual", required=True, type=Path, help="CSV of announcements the RA team found themselves")
     ap.add_argument("--review", type=Path, help="CSV of RA verdicts on high items (needed|not_needed)")
-    ap.add_argument("--watchlist", default=ROOT / "config/watchlist.toml", type=Path)
+    ap.add_argument("--watchlist", default=default_watchlist(), type=Path)
     ap.add_argument("--show-titles", action="store_true", help="also print titles (screen only)")
     args = ap.parse_args(argv)
     review = load_review(args.review) if args.review else None

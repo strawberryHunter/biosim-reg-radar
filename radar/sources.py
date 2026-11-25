@@ -124,12 +124,24 @@ def _check_source(i: int, s: dict) -> None:
 def load_sources(path: str | Path, cache: ValidatorCache | None = None) -> tuple[LiveSettings, list[RSSSource]]:
     """sources.toml 을 읽어 설정과 **켜진** 피드만 돌려준다. cache 는 조건부 요청용 ETag 저장소."""
     with open(path, "rb") as f:
-        cfg = tomllib.load(f)
-    settings = LiveSettings(**cfg.get("settings", {}))
+        try:
+            cfg = tomllib.load(f)
+        except tomllib.TOMLDecodeError as e:
+            raise ValueError(f"{path}: 형식 오류 — {e}. 따옴표·대괄호·'=' 뒤 값을 확인하세요") from e
+    settings = _settings(path, cfg.get("settings", {}))
     entries = cfg.get("sources", [])
     for i, s in enumerate(entries):
         _check_source(i, s)
     return settings, [_build(s, settings, cache) for s in entries if s["enabled"]]
+
+
+def _settings(path: str | Path, raw: dict) -> LiveSettings:
+    """[settings] 의 모르는 키는 오타일 가능성이 높아 이름을 들어 알려 준다."""
+    known = set(LiveSettings.__dataclass_fields__)
+    unknown = sorted(set(raw) - known)
+    if unknown:
+        raise ValueError(f"{path}: [settings] 에 모르는 항목 {unknown}. 쓸 수 있는 항목: {sorted(known)}")
+    return LiveSettings(**raw)
 
 
 def _build(s: dict, settings: LiveSettings, cache: ValidatorCache | None):

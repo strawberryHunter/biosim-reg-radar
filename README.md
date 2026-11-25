@@ -29,6 +29,13 @@ LLM은 선택 사항으로, 한 줄 한국어 요약에만 쓰고 순위에는 �
 
 ## 빠르게 실행
 
+Python 3.11 이상이 필요합니다 (macOS 기본 Python 3.9 는 안 됩니다). 처음 한 번 가상환경을 만들고 켭니다 —
+자세한 설치·로그인 방법은 [튜토리얼 1장](docs/TUTORIAL.md#1-준비).
+
+```bash
+python3 -m venv .venv && source .venv/bin/activate
+```
+
 ```bash
 python -m radar.cli --since 2026-11-18 --date 2026-11-24 --out reports
 ```

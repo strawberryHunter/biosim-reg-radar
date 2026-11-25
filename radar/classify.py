@@ -6,6 +6,7 @@ on top (see radar/summarize.py), but ranking never depends on it.
 """
 from __future__ import annotations
 
+import os
 import re
 import tomllib
 from pathlib import Path
@@ -67,9 +68,60 @@ BIOSIMILAR_RE = re.compile(
     re.I)
 
 
+def default_watchlist() -> Path:
+    """기본 watchlist 경로. 환경변수 RADAR_WATCHLIST 가 있으면 그 파일 (테스트는 고정된 기준 설정을 쓴다)."""
+    return Path(os.getenv("RADAR_WATCHLIST") or Path(__file__).resolve().parents[1] / "config" / "watchlist.toml")
+
+
 def load_watchlist(path: str | Path) -> dict:
+    """watchlist.toml 을 읽고 검사한다. 팀이 손으로 고치는 파일이라 틀린 곳을 줄 번호·항목으로 알려 준다."""
     with open(path, "rb") as f:
-        return tomllib.load(f)
+        try:
+            wl = tomllib.load(f)
+        except tomllib.TOMLDecodeError as e:
+            raise ValueError(f"{path}: 형식 오류 — {e}. 따옴표·대괄호·'=' 뒤 값을 확인하세요") from e
+    problems = watchlist_problems(wl)
+    if problems:
+        raise ValueError(f"{path}: 설정 확인 필요\n" + "\n".join(f"  - {p}" for p in problems))
+    return wl
+
+
+def _is_num(v: object) -> bool:
+    return isinstance(v, (int, float)) and not isinstance(v, bool)
+
+
+def _topic_problems(topics: object) -> list[str]:
+    """[topics] 에 분류 규칙이 쓰는 유형이 모두 있고, 각 값이 [가중치, 담당, 조치] 인지."""
+    if not isinstance(topics, dict):
+        return ["[topics] 절이 없습니다"]
+    needed = dict.fromkeys([t for t, _ in TOPIC_RULES] + ["other"])
+    out = [f"[topics] 에 '{t}' 가 없습니다 (분류 규칙이 쓰는 유형)" for t in needed if t not in topics]
+    for name, v in topics.items():
+        if not (isinstance(v, list) and len(v) == 3 and _is_num(v[0]) and all(isinstance(x, str) for x in v[1:])):
+            out.append(f"[topics] {name} = [가중치(숫자), \"담당\", \"조치\"] 형식이어야 합니다")
+    return out
+
+
+def watchlist_problems(wl: dict) -> list[str]:
+    """설정 값의 형식 문제를 모두 모아 돌려준다. 문제가 없으면 빈 목록."""
+    out: list[str] = []
+    portfolio = wl.get("molecules", {}).get("portfolio")
+    if not (isinstance(portfolio, list) and all(isinstance(m, str) for m in portfolio)):
+        out.append('[molecules] portfolio = ["성분", ...] 목록이 필요합니다')
+    weights = wl.get("regions", {}).get("weights")
+    if not (isinstance(weights, dict) and all(_is_num(v) for v in weights.values())):
+        out.append("[regions] weights = { US = 3, ... } 처럼 숫자여야 합니다")
+    out += _topic_problems(wl.get("topics"))
+    th = wl.get("thresholds", {})
+    if not (_is_num(th.get("high")) and _is_num(th.get("medium"))):
+        out.append("[thresholds] high, medium 은 따옴표 없는 숫자여야 합니다 (예: high = 9)")
+    elif th["high"] < th["medium"]:
+        out.append("[thresholds] high 가 medium 보다 작습니다")
+    for sec, key in (("digest", "low_items_max"), ("dedupe", "retention_days")):
+        if key in wl.get(sec, {}) and not _is_num(wl[sec][key]):
+            out.append(f"[{sec}] {key} 는 숫자여야 합니다")
+    out += [f"[cutover] {k} 는 숫자여야 합니다" for k, v in wl.get("cutover", {}).items() if not _is_num(v)]
+    return out
 
 
 def detect_topic(text: str) -> str:

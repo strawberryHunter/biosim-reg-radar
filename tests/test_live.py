@@ -16,7 +16,7 @@ from radar.sources import LiveSettings, RSSSource, collect, load_sources
 
 ROOT = Path(__file__).resolve().parents[1]
 FX = Path(__file__).resolve().parent / "fixtures" / "feeds"
-WL = ROOT / "config/watchlist.toml"
+WL = ROOT / "tests/fixtures/watchlist.toml"
 TODAY = "2026-11-24"
 
 

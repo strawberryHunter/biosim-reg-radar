@@ -22,7 +22,7 @@ from radar.sources import load_sources
 ROOT = Path(__file__).resolve().parents[1]
 FX = Path(__file__).resolve().parent / "fixtures" / "purplebook"
 CSV = (FX / "purplebook_2026_october.csv").read_bytes()
-WL = load_watchlist(ROOT / "config/watchlist.toml")
+WL = load_watchlist(ROOT / "tests/fixtures/watchlist.toml")
 FILE_URL = "https://example.org/purplebook-search-October-data-download.csv"
 TODAY = "2026-11-05"
 
@@ -207,12 +207,12 @@ def test_live_run_end_to_end_with_local_file(tmp_path):
     from radar.cli import run_live
 
     template = (FX / "purplebook_{year}_{month}.csv").as_uri().replace("%7B", "{").replace("%7D", "}")
-    items, meta = run_live(write_cfg(tmp_path, template), ROOT / "config/watchlist.toml", tmp_path / "out",
+    items, meta = run_live(write_cfg(tmp_path, template), ROOT / "tests/fixtures/watchlist.toml", tmp_path / "out",
                            None, tmp_path / "seen.json", TODAY)
     assert len(items) == 7 and meta.failures == {}  # 같은 제품의 지정 행 2개는 하나로 합쳐진다
     md = (tmp_path / "out" / f"digest_{TODAY}.md").read_text(encoding="utf-8")
     assert "interchangeable designation on 2026-10-09" in md and "> 실제 피드: FDA" in md
-    again, _ = run_live(write_cfg(tmp_path, template), ROOT / "config/watchlist.toml", tmp_path / "out2",
+    again, _ = run_live(write_cfg(tmp_path, template), ROOT / "tests/fixtures/watchlist.toml", tmp_path / "out2",
                         None, tmp_path / "seen.json", "2026-11-06")
     assert again == []  # 다음 날 같은 파일: 이미 보낸 공지
 
