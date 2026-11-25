@@ -48,3 +48,26 @@ def test_missing_items_file_is_recorded_as_empty_run(tmp_path):
     assert tm.load_items(tmp_path, "2026-11-24") == {"items": [], "feeds": []}
     row = tm.run_row("t", "2026-11-24", [], [], 2)
     assert row["new_items"] == 0 and row["exit_code"] == 2
+
+
+def test_mfds_relay_rewrites_only_relayed_boards(tmp_path):
+    """중계 파일이 있는 식약처 게시판만 file:// 로 바뀌고, 나머지 설정은 그대로."""
+    spec = importlib.util.spec_from_file_location("mfds_relay", ROOT / "scripts" / "mfds_relay.py")
+    relay = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(relay)
+    text = (ROOT / "docs/examples/sources.real-trial.toml").read_text(encoding="utf-8")
+    f = tmp_path / "relay" / "www.mfds.go.kr" / "ntc0021.xml"
+    f.parent.mkdir(parents=True)
+    f.write_text("<rss/>", encoding="utf-8")
+    out = relay.relayed_sources(text, {"ntc0021": f})
+    assert f.resolve().as_uri() in out and "brdId=ntc0021" not in out
+    assert "brdId=data0009" in out                       # 중계 파일 없는 게시판은 그대로
+    assert out.replace(f'url = "{f.resolve().as_uri()}"', "") == text.replace(
+        'url = "https://www.mfds.go.kr/www/rss/brd.do?brdId=ntc0021"', "")
+
+
+def test_site_labels_relayed_feeds():
+    from radar.site import feed_host
+    assert feed_host("file:///x/reports/trial/relay/www.mfds.go.kr/ntc0021.xml") == "www.mfds.go.kr (중계)"
+    assert feed_host("file:///tmp/feed.xml") == "로컬 파일"
+    assert feed_host("https://www.fda.gov/rss.xml") == "www.fda.gov"
