@@ -35,6 +35,7 @@ data/synthetic/feeds/   합성 공지 데이터
 scripts/make_synthetic_feeds.py
 scripts/tutorial_demo.py   docs/tutorial_output/ 재생성 (tests/test_tutorial.py 가 일치 확인)
 docs/TUTORIAL.md           사용자 튜토리얼. 출력 예시는 합성 데이터만
+docs/manual/manual.html    사용 매뉴얼 원본 → docs/MANUAL.pdf (node scripts/build_manual.js, 개발 도구. tests/test_manual.py 가 수치·옵션 확인)
 tests/
 ```
 
