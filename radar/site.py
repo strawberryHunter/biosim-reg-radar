@@ -4,7 +4,7 @@
 
 - 다이제스트는 "그날 새로 나온 것" 만 보여 준다. 홈페이지는 지금까지 찾은 공지를 날짜별로 쌓아
   기관·우선순위·유형·우리 성분으로 거르고 검색할 수 있게 한다.
-- 순위·분류는 다이제스트와 같은 값을 그대로 쓴다(규칙 기반). 페이지는 사실과 조치만 보여 준다.
+- 순위·분류는 다이제스트와 같은 규칙으로, 페이지를 만들 때의 watchlist 기준으로 다시 계산한다(apply_rules). 페이지는 사실과 조치만 보여 준다.
 - 표준 라이브러리만 쓰고, 페이지는 파일 하나로 끝난다(데이터를 안에 넣음). 외부 요청은 없다.
   글꼴(Pretendard)은 페이지 옆 fonts/ 에 같이 두고, 없으면 시스템 글꼴로 보인다.
 - --fragment 는 <!doctype>·<html>·<body> 없이 내용만 쓴다 (Claude 아티팩트로 올릴 때).
@@ -20,9 +20,11 @@ from datetime import datetime, timezone
 from urllib.parse import urlsplit
 from pathlib import Path
 
-from .classify import BIOSIMILAR_BONUS, MOLECULE_BONUS, default_watchlist, load_watchlist, rules_for_page
+from .classify import (BIOSIMILAR_BONUS, MOLECULE_BONUS, classify, default_watchlist, detect_topic, load_watchlist, out_of_scope,
+                       rate, rules_for_page)
 from .digest import failure_text
 from .errors import run_cli
+from .models import Announcement
 from .sources import public_link
 
 ITEM_KEYS = ("id", "agency", "region", "published", "title", "url", "topic", "priority", "score",
@@ -58,25 +60,45 @@ def item_key(item_id: str) -> str:
     return hashlib.sha1(item_id.encode("utf-8")).hexdigest()[:20]
 
 
-def merge_items(runs: list[dict]) -> list[dict]:
-    """여러 실행의 공지를 id 기준으로 하나씩만 남긴다. found = 처음 실린 실행일."""
+def apply_rules(row: dict, text: str | None, wl: dict) -> dict:
+    """쌓인 기록 한 건을 지금 규칙으로 다시 계산한다. text = 기록에 남은 본문 전체, 본문을 남기지 않던 때의 기록이면 None.
+
+    - 본문이 있으면 수집할 때와 같은 입력이므로 유형·성분·점수·주제·날짜를 전부 다시 계산한다.
+    - 본문이 없으면 제목만으로 정해지는 것(제목의 유형, 성분, 범위 밖)만 지금 규칙으로 바꾼다.
+      본문에서 나왔을 수 있는 것(제목에 유형 단어가 없을 때의 유형, 바이오시밀러 언급)은 수집 당시 값을 둔다.
+    유형·점수·등급이 달라지면 row["was"] 에 수집 당시 값을 남긴다 (상세 화면이 함께 보여 준다)."""
+    before = {k: row[k] for k in ("topic", "score", "priority")}
+    a = classify(Announcement(id=row["id"], agency=row["agency"], region=row["region"], published=row["published"] or "",
+                              title=row["title"], summary=text or "", url=row["url"] or ""), wl)
+    if text is None:
+        if detect_topic(a.title) == "other":
+            a.topic = row["topic"]
+        a.biosimilar = a.biosimilar or bool(row["biosimilar"])
+        if not a.molecules and not a.biosimilar and out_of_scope(a.title, a.url, wl.get("scope", {})):
+            a.topic = "other"
+        rate(a, wl)
+    else:
+        row.update(subjects=a.subjects, comment_due=a.comment_due, effective=a.effective)
+    row.update(topic=a.topic, score=a.score, priority=a.priority, molecules=a.molecules, biosimilar=a.biosimilar,
+               owner=a.owner, action=a.action)
+    if before != {k: row[k] for k in before}:
+        row["was"] = before
+    return row
+
+
+def merge_items(runs: list[dict], wl: dict | None = None) -> list[dict]:
+    """여러 실행의 공지를 id 기준으로 하나씩만 남긴다. found = 처음 실린 실행일. wl 을 주면 지금 규칙으로 다시 계산한다."""
     seen: dict[str, dict] = {}
     for run in runs:
         for item in run["items"]:
             if item["id"] not in seen:
                 row = {k: item.get(k) for k in ITEM_KEYS}
                 row["url"] = safe_url(public_link(row["url"] or "", feed_site(run, item["agency"])))
+                if wl:
+                    apply_rules(row, item.get("summary"), wl)
                 row["summary"] = (row["summary"] or "")[:SUMMARY_MAX]
                 seen[item["id"]] = row | {"found": run["run_date"], "key": item_key(item["id"])}
     return sorted(seen.values(), key=lambda r: (r["found"], r["score"]), reverse=True)
-
-
-def current_duty(items: list[dict], wl: dict) -> list[dict]:
-    """담당 · 권장 조치는 유형으로만 정해진다. 수집 당시 문구 대신 지금 watchlist 의 문구를 싣는다 (문구를 고치면 쌓인 소식에도 반영)."""
-    topics = wl["topics"]
-    for row in items:
-        _, row["owner"], row["action"] = topics.get(row["topic"], topics["other"])
-    return items
 
 
 def feed_host(url: str) -> str:
@@ -99,10 +121,9 @@ def site_data(runs: list[dict], built_at: str, trigger: str = "", schedule: str 
     wl 을 주면 "소식 추가" 가 수집된 공지와 같은 규칙으로 분류하도록 규칙을 함께 넣는다 (없으면 그 기능이 꺼진다)."""
     last = runs[-1]
     new_last = [i["id"] for i in last["items"]]
-    items = current_duty(merge_items(runs), wl) if wl else merge_items(runs)
     return {"built_at": built_at, "mode": last.get("mode", "synthetic"), "agencies": last.get("agencies", []),
             "last_run": last["run_date"], "runs": len(runs), "new_last": new_last,
-            "items": items, "feeds": feed_rows(last),
+            "items": merge_items(runs, wl), "feeds": feed_rows(last),
             "failures": {a: failure_text(w) for a, w in last.get("failures", {}).items()},
             "app": {"trigger": trigger}, "schedule": schedule,
             "bonus": {"molecule": MOLECULE_BONUS, "biosimilar": BIOSIMILAR_BONUS},
@@ -621,6 +642,7 @@ PAGE_BODY = """<div class="app">
             <dt>팀 공유</dt><dd>Claude 아티팩트에서 열면 검토 · 요약 · 할 일 · 추가한 소식을 팀 공용으로 기록.</dd>
             <dt>이 브라우저</dt><dd>파일로 열면 이 브라우저에만 기록. 저장한 소식 · 브리핑은 항상 개인별.</dd>
             <dt>요약</dt><dd>Claude 에는 소식 제목 · 본문만 전달. 성분 목록 · 메모는 보내지 않음.</dd>
+            <dt>규칙 변경</dt><dd>쌓인 소식도 지금 규칙으로 다시 계산. 달라진 소식은 영향도 근거에 수집 당시 값 표시.</dd>
           </dl></div>
         </div>
       </div>
@@ -1019,10 +1041,6 @@ PAGE_SCRIPT = r"""<script>
       }
       i.subjects = i.subjects || [];
       i.scoped = !!RX && !i.molecules.length && !i.biosimilar && RX.outOfScope(i.title, i.url);
-      if (i.scoped && i.topic !== 'other') {    // 범위 밖 규칙이 생기기 전에 수집한 기록: 지금 규칙으로 다시 계산해 보여 준다
-        var c = RX.classify(i.title, i.summary, i.region, i.url);
-        i.topic = c.topic; i.score = c.score; i.priority = c.priority; i.owner = c.owner; i.action = c.action;
-      }
       var o = note(i.key).dates || {};
       i.cd = o.comment_due != null ? o.comment_due : (i.comment_due || '');
       i.ed = o.effective != null ? o.effective : (i.effective || '');
@@ -1395,6 +1413,7 @@ PAGE_SCRIPT = r"""<script>
       else why.appendChild(row('바이오시밀러 언급', i.biosimilar ? '있음' : '없음', '+' + p[1], !p[1]));
     });
     var sum = el('div', 'sum'); sum.appendChild(el('span', null, '합계')); sum.appendChild(prioTag(i)); why.appendChild(sum);
+    if (i.was) why.appendChild(row('수집 당시', topicName(i.was.topic), PRIO[i.was.priority] + ' ' + i.was.score + '점', true));
     b.appendChild(why);
     var dl = el('dl', 'kv');
     [['담당', i.owner], ['권장 조치', i.action]].forEach(function (p) { if (p[1]) { dl.appendChild(el('dt', null, p[0])); dl.appendChild(el('dd', null, p[1])); } });
