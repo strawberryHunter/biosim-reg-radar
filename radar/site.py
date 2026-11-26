@@ -454,7 +454,9 @@ footer { margin-top: 32px; color: var(--muted); font-size: var(--t13); }
   .wrap { padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
 }
 @media (max-width: 768px) {
-  .sf .btn { padding-inline: 10px; }
+  .sf .btn { padding-inline: 8px; flex: 1; }
+  .sf .grow { display: none; }
+  #sheet .sf #s-go { flex-basis: 100%; }
   .wrap { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
   .grid { grid-template-columns: minmax(0, 1fr); }
   .hero { grid-template-columns: minmax(0, 1fr); padding: 16px 18px; }
@@ -514,7 +516,7 @@ PAGE_BODY = """<div class="app">
     <div class="search" role="search" data-icon="search">
       <input type="search" id="f-q" placeholder="제목 · 성분 · 기관 · 유형 · 주제 검색" aria-label="제목 · 성분 · 기관 · 유형 · 주제 검색" autocomplete="off"><kbd>/</kbd>
     </div>
-    <span class="tag" id="demo-chip" hidden>합성 데이터 · 실제 공지 아님</span>
+    <span class="tag" id="demo-chip" hidden>합성 데이터 · 실제 소식 아님</span>
     <span class="tag" id="store-chip"></span>
     <button type="button" class="iconbtn" id="theme" aria-label="화면 테마" data-icon="theme"></button>
   </div></div></div>
@@ -597,12 +599,12 @@ PAGE_BODY = """<div class="app">
             <dt>주간 보고</dt><dd>카드의 책갈피로 저장 → 주간 브리핑 [메일용 복사]. 이번 주에 저장한 소식이 자동 포함.</dd>
             <dt>기록 · 공유</dt><dd>목록 [Excel용 복사] 또는 CSV.</dd>
           </dl></div>
-          <div class="panel"><h2>단축키 · 저장</h2><dl class="kv">
+          <div class="panel"><h2>단축키 · 기록</h2><dl class="kv">
             <dt><code>/</code></dt><dd>검색</dd>
             <dt><code>Esc</code></dt><dd>상세 · 추가 · 메뉴 닫기</dd>
-            <dt>팀 공유</dt><dd>Claude 아티팩트에서 열면 검토 · 요약 · 할 일 · 추가한 소식이 팀 공용 기록으로 저장.</dd>
-            <dt>이 브라우저</dt><dd>파일로 열면 이 브라우저에만 저장. 저장 · 브리핑 표시는 항상 개인별.</dd>
-            <dt>요약</dt><dd>Claude 에는 공지 제목 · 본문만 전달. 성분 목록 · 메모는 보내지 않음.</dd>
+            <dt>팀 공유</dt><dd>Claude 아티팩트에서 열면 검토 · 요약 · 할 일 · 추가한 소식을 팀 공용으로 기록.</dd>
+            <dt>이 브라우저</dt><dd>파일로 열면 이 브라우저에만 기록. 저장한 소식 · 브리핑은 항상 개인별.</dd>
+            <dt>요약</dt><dd>Claude 에는 소식 제목 · 본문만 전달. 성분 목록 · 메모는 보내지 않음.</dd>
           </dl></div>
         </div>
       </div>
@@ -629,7 +631,7 @@ PAGE_BODY = """<div class="app">
   <div class="sh"><div><h2 id="a-title">소식 추가</h2></div>
     <button type="button" class="iconbtn" id="a-x" aria-label="닫기" data-icon="close"></button></div>
   <form class="sb" id="a-form" novalidate>
-    <label class="field"><span>주소 · 원문 붙여넣기</span><textarea id="a-paste" rows="3" placeholder="https://…  또는 공지 원문. 주소 여러 줄이면 여러 건"></textarea></label>
+    <label class="field"><span>주소 · 원문 붙여넣기</span><textarea id="a-paste" rows="3" placeholder="https://…  또는 원문. 주소 여러 줄이면 여러 건"></textarea></label>
     <label class="field"><span>제목</span><input type="text" id="a-name" autocomplete="off"></label>
     <label class="field"><span>기관</span><select id="a-agency"></select></label>
     <div class="blk"><h3>자동 분류</h3><div class="preview" id="a-preview"></div></div>
@@ -898,14 +900,14 @@ PAGE_SCRIPT = r"""<script>
   }
   function saveFile(name, text, type) {
     if (APP.dl) {
-      APP.dl.save({ filename: name, data: text }).then(function () { toast(name + ' 저장'); }, function (e) {
-        if (!e || e.code !== 'declined') toast('저장 실패 (' + (e && e.code || '오류') + ') · [Excel용 복사] 사용');
+      APP.dl.save({ filename: name, data: text }).then(function () { toast(name + ' 내려받음'); }, function (e) {
+        if (!e || e.code !== 'declined') toast('내려받기 실패 (' + (e && e.code || '오류') + ') · [Excel용 복사] 사용');
       });
       return;
     }
     var a = el('a'); a.href = URL.createObjectURL(new Blob([text], { type: type })); a.download = name;
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
-    toast(name + ' 저장');
+    toast(name + ' 내려받음');
   }
 
   // ---------- 기록 저장 ----------
@@ -918,7 +920,7 @@ PAGE_SCRIPT = r"""<script>
   function saveLocal() {
     var o = readLocal();
     Object.keys(S).forEach(function (k) { if (!refOf(k, 'x')) o[k] = S[k]; });
-    try { localStorage.setItem('regradar-data', JSON.stringify(o)); } catch (e) { toast('이 브라우저에 저장 안 됨 · 새로고침하면 사라짐'); }
+    try { localStorage.setItem('regradar-data', JSON.stringify(o)); } catch (e) { toast('이 브라우저에 기록 안 됨 · 새로고침하면 사라짐'); }
   }
   var QUEUE = {};
   function write(kind, key, doc) {    // doc = null 이면 삭제. 같은 문서는 한 번에 하나씩 쓴다
@@ -929,8 +931,8 @@ PAGE_SCRIPT = r"""<script>
       QUEUE[path] = (QUEUE[path] || Promise.resolve()).then(function () { return doc ? ref.set(doc) : ref.delete(); }).catch(function (e) {
         if (e && (e.code === 'not_granted' || e.code === 'revoked' || e.code === 'capability_disabled' || e.code === 'permission_denied')) {
           APP.canWrite = false;
-          if (kind === 'marks') { saveLocal(); toast('보기 권한 · 저장 표시는 이 브라우저에만'); } else toast('저장 권한 없음 · 편집 권한 필요');
-        } else toast('저장 실패 (' + (e && e.code || '오류') + ') · 잠시 뒤 다시');
+          if (kind === 'marks') { saveLocal(); toast('보기 권한 · 저장한 소식은 이 브라우저에만 기록'); } else toast('기록 권한 없음 · 편집 권한 필요');
+        } else toast('기록 실패 (' + (e && e.code || '오류') + ') · 잠시 뒤 다시');
       });
     }
     changed(kind);
@@ -1238,7 +1240,7 @@ PAGE_SCRIPT = r"""<script>
     if (list) { drawHero(); drawNums(); drawList(); } else SHOWN = [];
     if (state.view === 'brief') drawBrief();
     drawNav();
-    $('store-chip').textContent = !APP.loaded ? '불러오는 중' : APP.db ? '팀 공유' : '이 브라우저 저장';
+    $('store-chip').textContent = !APP.loaded ? '불러오는 중' : APP.db ? '팀 공유' : '이 브라우저 기록';
   }
 
   // ---------- ⑥ 상세 서랍 ----------
@@ -1256,7 +1258,7 @@ PAGE_SCRIPT = r"""<script>
         mk.disabled = true; mk.textContent = '만드는 중';
         summarize(i.title, i.summary).then(function (text) {
           if (!text) { toast('요약 없음 · 직접 입력'); return; }
-          setNote(i.key, { ko: text, koSrc: 'claude' }); toast('요약 저장');
+          setNote(i.key, { ko: text, koSrc: 'claude' }); toast('요약 기록함');
         }, sampleFailed).then(function () { if (OPEN && OPEN.key === i.key) openSheet(OPEN); });
       });
       b.head.appendChild(mk);
@@ -1291,7 +1293,7 @@ PAGE_SCRIPT = r"""<script>
           var a = el('a', null, c[0]); a.href = calendarUrl(c[1], ev); a.target = '_blank'; a.rel = 'noopener'; a.title = c[0] + ' 캘린더에 추가'; dd.appendChild(a);
         });
         if (canSave('ics')) {
-          var ib = button('tag', '.ics'); ib.title = '캘린더 파일 저장';
+          var ib = button('tag', '.ics'); ib.title = '캘린더 파일 내려받기';
           ib.addEventListener('click', function () { saveFile('regradar-' + p[0] + '-' + p[2] + '.ics', icsText([ev], stamp()), 'text/calendar'); }); dd.appendChild(ib);
         }
       }
@@ -1341,7 +1343,7 @@ PAGE_SCRIPT = r"""<script>
   }
   function scoreBlock(i) {
     var b = blk('영향도 근거'), why = el('div', 'why');
-    if (i.scoped) why.appendChild(row('범위 밖', '의약품 아닌 공지', '유형 → 기타', true));
+    if (i.scoped) why.appendChild(row('범위 밖', '의약품 아닌 소식', '유형 → 기타', true));
     scoreParts(R, BONUS, i).forEach(function (p) {
       if (p[0] === 'topic') why.appendChild(row('유형', topicName(i.topic), p[1] + '점'));
       else if (p[0] === 'region') why.appendChild(row('시장', regionName(i.region), '+' + p[1]));
@@ -1564,8 +1566,8 @@ PAGE_SCRIPT = r"""<script>
     ['b-mail', 'b-tsv'].forEach(function (id) { $(id).disabled = !m.rows.length; });
     $('b-csv').hidden = !canSave('csv') || !m.rows.length;
     $('b-ics').hidden = !canSave('ics') || !m.rows.some(function (i) { return i.cd || i.ed; });
-    var pb = $('b-print'); pb.hidden = !m.rows.length || (IN_APP && !canSave('html')); pb.lastChild.textContent = IN_APP ? '인쇄용 저장' : '인쇄';
-    if (!m.rows.length) { paper.appendChild(el('div', 'empty', '브리핑에 넣은 소식 없음 · 카드의 책갈피로 저장하면 이번 주 브리핑에 포함')); return; }
+    var pb = $('b-print'); pb.hidden = !m.rows.length || (IN_APP && !canSave('html')); pb.lastChild.textContent = IN_APP ? '인쇄용 파일' : '인쇄';
+    if (!m.rows.length) { paper.appendChild(el('div', 'empty', '브리핑에 넣은 소식 없음 · 카드의 책갈피로 저장')); return; }
     paper.appendChild(el('h2', null, '규제 동향 주간 브리핑 ' + m.week[0] + ' ~ ' + m.week[1]));
     var ol = el('ol'); m.top.forEach(function (t) { ol.appendChild(el('li', null, t)); }); paper.appendChild(ol);
     m.groups.forEach(function (g) {
@@ -1825,23 +1827,36 @@ PAGE_SCRIPT = r"""<script>
   function drawEnv() {
     var dl = $('env'); dl.replaceChildren();
     function row(label, text, bad) { dl.appendChild(el('dt', null, label)); dl.appendChild(el('dd', bad ? 'bad' : null, text)); }
-    if (!ENV) { row('상태', '[점검] 을 누르면 확인'); return; }
-    row('글꼴', ENV.font === 'loaded' ? 'Pretendard 적용' : '시스템 글꼴 (' + ENV.font + ')', ENV.font !== 'loaded');
-    row('기록 저장', ENV.db ? '팀 공유' + (ENV.write ? '' : ' · 보기 권한') : '이 브라우저');
-    row('Claude 요약', ENV.sample, /실패|없음$/.test(ENV.sample));
-    row('파일 저장', ENV.downloads ? '가능' : ENV.inApp ? '없음 · 복사만' : '브라우저 내려받기');
-    row('지금 수집', ENV.mcp, /다름|안 됨/.test(ENV.mcp));
+    if (!ENV) { row('상태', '점검 전'); return; }
+    var wait = '확인 중';
+    row('글꼴', ENV.font === 'loaded' ? 'Pretendard 적용' : ENV.font === wait ? wait : '시스템 글꼴 (' + ENV.font + ')', ENV.font !== 'loaded' && ENV.font !== wait);
+    row('기록 위치', ENV.db ? '팀 공유' + (ENV.write ? '' : ' · 보기 권한') : '이 브라우저');
+    row('Claude 요약', ENV.sample, /실패|초과|없음$/.test(ENV.sample));
+    row('파일 내려받기', ENV.downloads ? '가능' : ENV.inApp ? '없음 · 복사만' : '브라우저 내려받기');
+    row('지금 수집', ENV.mcp, /다름|안 됨|초과/.test(ENV.mcp));
     row('점검 시각', kst(ENV.at.slice(0, 16).replace('T', ' ')));
   }
+  var envQueue = Promise.resolve();
+  function recordEnv() {                  // 같은 문서를 차례로 쓴다. 허용 창에서 멈춰도 그때까지의 결과는 남는다
+    if (!APP.db || !APP.canWrite) return;
+    var doc = JSON.parse(JSON.stringify(ENV));
+    envQueue = envQueue.then(function () { return APP.db.collection('diag').doc('last').set(doc); }).then(function () {
+      if (doc.stage === 'done') toast('점검 결과 기록함');
+    }, function (e) { toast('점검 결과 기록 실패 (' + (e && e.code || '오류') + ')'); });
+  }
+  function within(p, ms, late) { return Promise.race([p, new Promise(function (r) { setTimeout(function () { r(late); }, ms); })]); }
   function runEnv() {
-    var b = $('env-run'); b.disabled = true; b.lastChild.textContent = '점검 중';
-    return Promise.all([checkFont(), checkSample(), checkCollect()]).then(function (r) {
-      ENV = { at: new Date().toISOString(), by: APP.me, inApp: IN_APP, font: r[0], db: !!APP.db, write: APP.canWrite, sample: r[1], downloads: !!APP.dl,
-        mcp: r[2], built: D.built_at, items: D.items.length };
-      drawEnv(); b.disabled = false; b.lastChild.textContent = '점검';
-      if (APP.db && APP.canWrite) {
-        APP.db.collection('diag').doc('last').set(ENV).then(function () { toast('점검 결과 저장'); }, function (e) { toast('점검 결과 저장 실패 (' + (e && e.code || '오류') + ')'); });
-      }
+    var b = $('env-run'), wait = '확인 중';
+    if (b.disabled) return Promise.resolve();
+    b.disabled = true; b.lastChild.textContent = '점검 중';
+    ENV = { at: new Date().toISOString(), by: APP.me, inApp: IN_APP, stage: 'started', hash: location.hash, font: wait, db: !!APP.db, write: APP.canWrite,
+      sample: wait, downloads: !!APP.dl, mcp: wait, built: D.built_at, items: D.items.length };
+    function step(p, key) { return p.then(function (v) { ENV[key] = v; drawEnv(); recordEnv(); }); }
+    drawEnv(); recordEnv();
+    return Promise.all([step(within(checkFont(), 8000, '응답 대기 초과'), 'font'),
+      step(within(checkSample(), 60000, '응답 대기 초과 · 허용 창 확인'), 'sample'),
+      step(within(checkCollect(), 15000, '응답 대기 초과'), 'mcp')]).then(function () {
+      ENV.stage = 'done'; drawEnv(); recordEnv(); b.disabled = false; b.lastChild.textContent = '점검';
     });
   }
 
