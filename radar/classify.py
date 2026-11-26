@@ -78,8 +78,9 @@ DATE_PATTERN = (r"(20\d{2})\s*[.\-/년]\s*(\d{1,2})\s*[.\-/월]\s*(\d{1,2})(?:\s
                 r"|(\d{1,2})\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?,?\s+(20\d{2})")
 # 날짜 바로 뒤가 "부터 시행" 이면 시행일. 아니면 같은 줄의 날짜 앞 60자 안 단어로 정한다 (둘 다 있으면 날짜에 더 가까운 쪽).
 COMMENT_PATTERN = r"comment|의견|consultation|パブリックコメント|意見"
-EFFECTIVE_PATTERN = r"effective|takes? effect|comes? into (force|effect)|apply from|시행|施行|適用"
-EFFECTIVE_AFTER_PATTERN = r"^\s*(부터)?\s*(시행|施行|適用)"
+# "시행규칙"·"시행령"·"시행세칙"(법령 이름)은 시행일을 뜻하지 않는다
+EFFECTIVE_PATTERN = r"effective|takes? effect|comes? into (force|effect)|apply from|시행(?!규칙|령|세칙)|施行(?!規則|令)|適用"
+EFFECTIVE_AFTER_PATTERN = r"^\s*(부터)?\s*(시행(?!규칙|령|세칙)|施行(?!規則|令)|適用)"
 DATE_WINDOW = 60
 _MONTHS = ("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec")
 _DATE_RE = re.compile(DATE_PATTERN, re.I)
