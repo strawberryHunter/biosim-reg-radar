@@ -39,7 +39,7 @@ TOPIC_RULES: list[tuple[str, str]] = [
     ("inspection", r"\bgmp certificat"),
     ("safety", r"safety|\brecall|labell?ing|boxed warning|new warnings?\b|\bprac\b|\bdhpc\b"
                r"|dear health ?care professional|\brems\b"
-               r"|허가사항 변경|사용상의\s*주의사항|판매\s*중지|사용\s*중지|안전성|회수"
+               r"|허가사항 변경|사용상의\s*주의사항|판매\s*중지|사용\s*중지|안전성|안전사용|회수"
                # 일본어 "回収"·"安全性" 단독은 수거함·세미나 공지에도 걸려서 제품 회수·안전성 정보 표현으로 좁힌다.
                r"|使用上の注意|添付文書.*改訂|自主回収|回収命令|製品回収|出荷停止"
                r"|安全性(速報|情報)|安全性に関する(お知らせ|情報)|ブルーレター|イエローレター"),
