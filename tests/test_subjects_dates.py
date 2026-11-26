@@ -30,6 +30,10 @@ def test_comment_deadline_is_the_end_of_the_period_and_effective_the_first_date(
     ("GMP inspection outcome published for biologics fill-finish site", ["GMP·CMC"]),
     ("바이오시밀러 약가 산정 결과 고시", ["바이오시밀러·상호교환성", "약가·접근성"]),
     ("Agency annual report on review performance published", []),
+    ("바이오의약품 허가사항 변경 안내", ["라벨링·허가변경"]),
+    ("허가 심사 수수료 안내", ["라벨링·허가변경"]),
+    ("무허가 의약품 판매 일당 적발", []),                      # "무허가"·"미허가" 는 허가 변경이 아니다
+    ("미허가 원료 사용 업체 점검 결과", []),
 ])
 def test_detect_subjects(text, expected):
     assert detect_subjects(text, WL["subjects"]) == expected
