@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from radar.classify import classify, detect_molecules, detect_topic, load_watchlist
+from radar.classify import classify, detect_molecules, detect_topic, load_watchlist, rate
 from radar.cli import run
 from radar.dedupe import SeenStore
 from radar.models import Announcement
@@ -196,3 +196,17 @@ def test_end_to_end_writes_reports(tmp_path):
     slack = json.loads((tmp_path / "slack_2026-11-24.json").read_text(encoding="utf-8"))
     assert slack["blocks"]
     assert (tmp_path / "digest_2026-11-24.html").exists()
+
+
+def test_rate_scores_whatever_topic_and_flags_are_set():
+    """rate 는 이미 정해진 유형·시장·성분·바이오시밀러 언급만 보고 점수를 낸다 (classify 와 홈페이지가 같은 식을 쓴다)."""
+    a = ann("no keyword in this title", region="KR")
+    a.topic, a.molecules, a.biosimilar = "safety", ["adalimumab"], True
+    rate(a, WL)
+    assert (a.score, a.priority) == (5 + 2 + 3 + 2, "high") and (a.owner, a.action) == tuple(WL["topics"]["safety"][1:])
+    b = ann("no keyword in this title", region="ZZ")
+    b.topic = "not-a-topic"
+    rate(b, WL)
+    assert (b.score, b.priority, b.action) == (1 + 1, "low", WL["topics"]["other"][2])      # 모르는 유형·시장은 기타·1점
+    c = classify(ann("Interchangeable designation granted for denosumab biosimilar"), WL)
+    assert (c.score, c.priority) == (rate(c, WL).score, c.priority)                          # 다시 매겨도 같은 값

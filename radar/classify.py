@@ -262,15 +262,8 @@ def rules_for_page(wl: dict) -> dict:
             "bonus": {"molecule": MOLECULE_BONUS, "biosimilar": BIOSIMILAR_BONUS}}
 
 
-def classify(a: Announcement, wl: dict) -> Announcement:
-    text = f"{a.title} {a.summary}"
-    a.topic = detect_topic(a.title) if detect_topic(a.title) != "other" else detect_topic(text)
-    mol_cfg = wl["molecules"]
-    a.molecules = detect_molecules(a.title, mol_cfg["portfolio"], mol_cfg.get("aliases"))
-    a.biosimilar = bool(BIOSIMILAR_RE.search(text))
-    if not a.molecules and not a.biosimilar and out_of_scope(a.title, a.url, wl.get("scope", {})):
-        a.topic = "other"   # 범위 밖 공지는 유형을 기타로 내린다 (숨기지 않음). 우리 성분·바이오시밀러 언급이 있으면 그대로 둔다
-
+def rate(a: Announcement, wl: dict) -> Announcement:
+    """정해진 유형·시장·성분·바이오시밀러 언급으로 점수·등급·담당·권장 조치를 채운다."""
     t_weight, owner, action = wl["topics"].get(a.topic, wl["topics"]["other"])
     r_weight = wl["regions"]["weights"].get(a.region, 1)
     score = t_weight + r_weight
@@ -282,6 +275,19 @@ def classify(a: Announcement, wl: dict) -> Announcement:
     th = wl["thresholds"]
     a.priority = "high" if score >= th["high"] else "medium" if score >= th["medium"] else "low"
     a.owner, a.action = owner, action
+    return a
+
+
+def classify(a: Announcement, wl: dict) -> Announcement:
+    text = f"{a.title} {a.summary}"
+    a.topic = detect_topic(a.title) if detect_topic(a.title) != "other" else detect_topic(text)
+    mol_cfg = wl["molecules"]
+    a.molecules = detect_molecules(a.title, mol_cfg["portfolio"], mol_cfg.get("aliases"))
+    a.biosimilar = bool(BIOSIMILAR_RE.search(text))
+    if not a.molecules and not a.biosimilar and out_of_scope(a.title, a.url, wl.get("scope", {})):
+        a.topic = "other"   # 범위 밖 공지는 유형을 기타로 내린다 (숨기지 않음). 우리 성분·바이오시밀러 언급이 있으면 그대로 둔다
+
+    rate(a, wl)
     a.subjects = detect_subjects(text, wl.get("subjects", {}))
     a.comment_due, a.effective = extract_dates(text)
     return a

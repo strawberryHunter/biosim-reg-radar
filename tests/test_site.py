@@ -54,17 +54,62 @@ def test_items_are_merged_across_runs_with_first_found_date(tmp_path):
     assert data["new_last"] == ["y", "z"] and data["runs"] == 2
 
 
-def test_duty_wording_follows_the_current_watchlist(tmp_path):
-    """예전에 수집한 기록의 담당 · 권장 조치도 지금 watchlist 문구로 싣는다. 모르는 유형은 other 의 문구."""
-    wl = {"topics": {"approval": [3, "RA / BD", "라벨 차이 확인"], "other": [1, "RA", "참고"]}}
-    rows = site.current_duty([{"topic": "approval", "owner": "RA", "action": "FYI"}, {"topic": "gone", "owner": "x", "action": "y"}], wl)
-    assert [(r["owner"], r["action"]) for r in rows] == [("RA / BD", "라벨 차이 확인"), ("RA", "참고")]
-    run_file(tmp_path, "2026-11-25", [item("x")])
-    full = load_watchlist(ROOT / "config" / "watchlist.toml")
-    (row,) = site.site_data(site.load_runs(tmp_path), "t", wl=full)["items"]
-    assert (row["owner"], row["action"]) == tuple(full["topics"]["approval"][1:])
-    (row,) = site.site_data(site.load_runs(tmp_path), "t")["items"]
-    assert (row["owner"], row["action"]) == ("RA", "FYI")                # 규칙 없이 만들면 기록 그대로
+def stored(title: str, topic: str = "other", score: int = 3, priority: str = "low", **more) -> dict:
+    """수집 당시 기록 한 건 (본문·주제·날짜를 남기지 않던 때의 모양이 기본)."""
+    return {"id": "x", "agency": "MFDS", "region": "KR", "published": "2026-11-26", "title": title, "url": "https://www.mfds.go.kr/x",
+            "topic": topic, "priority": priority, "score": score, "molecules": [], "biosimilar": False, "owner": "RA", "action": "FYI",
+            "date_estimated": False, "summary": None, "subjects": None, "comment_due": None, "effective": None} | more
+
+
+def test_stored_notices_follow_the_current_rules_where_the_title_decides():
+    """본문이 없는 예전 기록: 제목으로 정해지는 것만 지금 규칙으로 바꾸고, 수집 당시 값을 was 에 남긴다."""
+    wl = load_watchlist(ROOT / "tests" / "fixtures" / "watchlist.toml")
+    row = site.apply_rules(stored("식약처, GLP-1 계열 비만치료제 안전사용정보 안내"), None, wl)       # 규칙이 나중에 생긴 유형
+    assert (row["topic"], row["score"], row["priority"]) == ("safety", 7, "medium")
+    assert row["was"] == {"topic": "other", "score": 3, "priority": "low"}
+    assert (row["owner"], row["action"]) == tuple(wl["topics"]["safety"][1:]) and row["subjects"] is None   # 주제·날짜는 페이지가 채운다
+    row = site.apply_rules(stored("[보도참고] 제조일자 없는 한식메주 회수 조치", "safety", 7, "medium"), None, wl)   # 범위 밖
+    assert (row["topic"], row["score"], row["priority"], row["was"]["topic"]) == ("other", 3, "low", "safety")
+
+
+def test_stored_notices_keep_what_only_the_body_could_tell():
+    """본문이 없는 예전 기록: 본문에서 나온 유형·바이오시밀러 언급은 다시 알 수 없으므로 수집 당시 값을 둔다."""
+    wl = load_watchlist(ROOT / "tests" / "fixtures" / "watchlist.toml")
+    us = {"agency": "FDA", "region": "US", "url": "https://www.fda.gov/x"}
+    row = site.apply_rules(stored("Statement on Deramiocel BLA for Duchenne Muscular Dystrophy", "approval", 6, "medium", **us), None, wl)
+    assert (row["topic"], row["score"], row["priority"]) == ("approval", 6, "medium") and "was" not in row
+    assert row["action"] == wl["topics"]["approval"][2]                                   # 문구는 지금 watchlist 것
+    title = "FDA Purple Book: interchangeable designation on 2026-10-22 — Ahzantive (aflibercept-mrbb), reference Eylea (aflibercept)"
+    row = site.apply_rules(stored(title, "interchangeability", 12, "high", biosimilar=True, molecules=["aflibercept"], **us), None, wl)
+    assert (row["score"], row["biosimilar"], row["molecules"]) == (12, True, ["aflibercept"]) and "was" not in row
+
+
+def test_stored_notices_with_their_body_are_classified_again_in_full():
+    """본문이 남은 기록은 수집할 때와 같은 입력이라 전부 다시 계산한다 (내려가는 쪽도, 주제·날짜도)."""
+    wl = load_watchlist(ROOT / "tests" / "fixtures" / "watchlist.toml")
+    us = {"agency": "FDA", "region": "US", "url": "https://www.fda.gov/x"}
+    text = "Draft guidance for industry on biosimilar labeling. Comments due by December 8, 2026."
+    row = site.apply_rules(stored("Quarterly update", **us), text, wl)
+    assert (row["topic"], row["score"], row["priority"], row["biosimilar"]) == ("guidance_draft", 9, "high", True)
+    assert row["comment_due"] == "2026-12-08" and "바이오시밀러·상호교환성" in row["subjects"] and row["was"]["priority"] == "low"
+    row = site.apply_rules(stored("Quarterly update", "safety", 8, "medium", **us), "General information for stakeholders.", wl)
+    assert (row["topic"], row["score"], row["priority"]) == ("other", 4, "low") and row["was"] == {"topic": "safety", "score": 8, "priority": "medium"}
+    wl["topics"]["other"][0] = 6                                                           # 가중치를 고치면 쌓인 기록의 점수도 따라간다
+    row = site.apply_rules(stored("Quarterly update", "other", 4, "low", **us), "", wl)
+    assert (row["score"], row["priority"]) == (9, "high")
+
+
+def test_page_data_is_rescored_only_when_rules_are_given(tmp_path):
+    wl = load_watchlist(ROOT / "tests" / "fixtures" / "watchlist.toml")
+    old = {k: v for k, v in stored("식약처, GLP-1 계열 비만치료제 안전사용정보 안내").items() if k not in ("summary", "subjects", "comment_due", "effective")}
+    new = stored("Quarterly update", id="y", agency="FDA", region="US", url="https://www.fda.gov/x", subjects=[], comment_due="", effective="",
+                 summary="Final guidance on biosimilar interchangeability. " + "x" * 700)
+    run_file(tmp_path, "2026-11-26", [old, new])
+    rows = {r["id"]: r for r in site.site_data(site.load_runs(tmp_path), "t", wl=wl)["items"]}
+    assert (rows["x"]["topic"], rows["x"]["priority"], rows["x"]["was"]["priority"]) == ("safety", "medium", "low")
+    assert rows["y"]["biosimilar"] is True and rows["y"]["priority"] == "high" and len(rows["y"]["summary"]) == site.SUMMARY_MAX
+    rows = {r["id"]: r for r in site.site_data(site.load_runs(tmp_path), "t")["items"]}
+    assert (rows["x"]["topic"], rows["x"]["action"], rows["y"]["priority"]) == ("other", "FYI", "low") and "was" not in rows["x"]
 
 
 def test_untrusted_titles_and_links_cannot_break_the_page(tmp_path):

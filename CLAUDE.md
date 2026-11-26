@@ -31,6 +31,7 @@ radar/
   digest.py      Markdown / HTML / Slack 렌더링
   site.py        여러 실행의 items_*.json → 홈페이지 한 장(앱 화면: 사이드바·카드·상세 서랍·소식 추가·주간 브리핑). daily.sh 가 상태 폴더에 기록을 쌓아 만든다
                  스크립트의 ==RULES== 구역은 classify.py 와 같은 답을 내야 한다 (tests/test_site_rules.py 가 node 로 대조)
+                 쌓인 기록은 페이지를 만들 때의 watchlist 로 다시 계산한다 (apply_rules. 달라지면 수집 당시 값을 was 로 남김)
   cli.py         실행 진입점
   errors.py      사용자가 고칠 수 있는 오류(없는 파일·설정 형식)를 한국어 안내 + 종료 코드 2 로. RADAR_DEBUG=1 이면 traceback
 config/watchlist.toml   팀이 직접 고치는 유일한 파일
