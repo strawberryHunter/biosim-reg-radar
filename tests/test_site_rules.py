@@ -25,7 +25,7 @@ FIELDS = ("topic", "molecules", "biosimilar", "score", "priority", "owner", "act
 HARNESS = r"""
 const fs = require('fs');
 const block = fs.readFileSync(process.argv[2], 'utf8'), input = JSON.parse(fs.readFileSync(process.argv[3], 'utf8'));
-const names = 'dayDiff addDays ddayText weekRange makeRules nextDue isSoon heroKey tailTitles pickHero scoreParts csvText tsvText icsText calendarUrl briefText parsePaste';
+const names = 'dayDiff addDays ddayText weekRange makeRules nextDue datesPatch isSoon heroKey tailTitles pickHero scoreParts csvText tsvText icsText calendarUrl briefText parsePaste';
 const T = new Function(block + '\nreturn {' + names.split(' ').join(',') + '};')();
 const rx = T.makeRules(input.rules);
 const arg = a => (a && a.__fn__ === 'all') ? (() => true) : a;
@@ -102,6 +102,16 @@ def test_hero_order_is_high_soon_then_high_then_medium_soon(tmp_path):
     assert rows[0]["due"] == {"kind": "effective", "date": "2026-12-10", "left": 14} and rows[1]["due"] is None
     (rows,) = js(tmp_path, ["pickHero", items[:1] + items[3:4], "2026-11-26", {"effective_soon_days": 30, "comment_soon_days": 14}, {"__fn__": "all"}])
     assert [r["item"]["key"] for r in rows] == ["med-soon"]                     # 낮음은 임박해도 맨 위 카드에 오지 않는다
+
+
+def test_pasted_dates_only_overwrite_what_was_found(tmp_path):
+    text = "의견제출기간: 2026. 11. 24. ~ 2026. 12. 8.\n이 고시는 2027년 1월 1일부터 시행한다."
+    found, none = js(tmp_path, ["rx.extractDates", text], ["rx.extractDates", "날짜가 없는 글"])
+    assert found == ["2026-12-08", "2027-01-01"] and none == ["", ""]
+    got = js(tmp_path, ["datesPatch", found, None], ["datesPatch", ["", "2027-01-01"], {"comment_due": "2026-12-01"}],
+             ["datesPatch", ["2026-12-08", ""], {"comment_due": "2026-12-01", "effective": "2027-03-01"}], ["datesPatch", ["", ""], {"effective": "2027-03-01"}])
+    assert got == [{"comment_due": "2026-12-08", "effective": "2027-01-01"}, {"comment_due": "2026-12-01", "effective": "2027-01-01"},
+                   {"comment_due": "2026-12-08", "effective": "2027-03-01"}, {"effective": "2027-03-01"}]
 
 
 def test_hero_folds_the_same_event_into_one_card(tmp_path):

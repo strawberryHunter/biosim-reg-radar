@@ -209,6 +209,7 @@ def test_page_is_an_app_with_sidebar_views_and_detail_sheet():
     assert '<aside id="sheet"' in body and '<aside id="addbox"' in body and body.count("inert") == 2
     assert "s-edit-title" in script and "s-edit-agency" in script          # 직접 추가한 소식은 상세에서 제목·기관을 고친다
     assert 'id="env-run"' in body and "h === 'selfcheck'" in script and "collection('diag').doc('last')" in script   # 환경 점검
+    assert "pin.id = 's-date-paste'" in script and "datesPatch(found, note(i.key).dates)" in script           # 원문 붙여넣기 → 날짜
     views = re.search(r"var VIEWS = \{(.*?)\n  \};", script, re.S).group(1)
     assert all(re.search(rf"\b'?{v}'?: \{{", views) for v in ("new", "soon", "consult", "past", "all", "saved", "brief", "rules", "feeds", "help"))
 

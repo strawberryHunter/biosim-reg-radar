@@ -442,6 +442,7 @@ footer { margin-top: 32px; color: var(--muted); font-size: var(--t13); }
 .dates { display: grid; gap: 6px; }
 .drow { display: grid; grid-template-columns: 76px 150px minmax(0, 1fr); gap: 8px; align-items: center; }
 .drow > span:first-child { font-size: var(--t13); color: var(--muted); }
+.drow .wide { grid-column: 2 / -1; }
 .drow .dd { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: var(--t13); color: var(--muted); }
 .drow .dd b { font-size: var(--t15); color: var(--ink); }
 .drow .dd b.hot { color: var(--high); }
@@ -632,7 +633,7 @@ PAGE_BODY = """<div class="app">
           <div class="panel"><h2>업무별</h2><dl class="kv">
             <dt>새 문서 확인</dt><dd>첫 화면 맨 위 카드부터. 숫자 · 칩 · 메뉴를 누르면 거르기.</dd>
             <dt>요약</dt><dd>상세 &gt; 요약. Claude 연결 시 [요약 만들기], 아니면 직접 입력.</dd>
-            <dt>일정</dt><dd>상세 &gt; 날짜. 본문에서 찾은 날짜는 "자동", 고치면 "입력". 캘린더 링크로 등록.</dd>
+            <dt>일정</dt><dd>상세 &gt; 날짜. 본문에서 찾은 날짜는 "자동", 고치거나 원문을 붙여넣어 찾으면 "입력". 캘린더 링크로 등록.</dd>
             <dt>영향 검토</dt><dd>상세 &gt; 근거 · 할 일. 체크 상태는 팀 공유.</dd>
             <dt>주간 보고</dt><dd>카드의 책갈피로 저장 → 주간 브리핑 [메일용 복사]. 이번 주에 저장한 소식이 자동 포함.</dd>
             <dt>기록 · 공유</dt><dd>목록 [Excel용 복사] 또는 CSV.</dd>
@@ -771,6 +772,12 @@ PAGE_SCRIPT = r"""<script>
       var left = dayDiff(today, p[1]);
       if (left >= 0 && (!out || left < out.left)) out = { kind: p[0], date: p[1], left: left };
     });
+    return out;
+  }
+  function datesPatch(found, dates) {           // 붙여넣은 본문에서 찾은 날짜([의견 마감, 시행])만 덮어쓴다. 못 찾은 쪽은 그대로
+    var out = Object.assign({}, dates || {});
+    if (found[0]) out.comment_due = found[0];
+    if (found[1]) out.effective = found[1];
     return out;
   }
   function isSoon(due, cfg) { return !!due && due.left <= (due.kind === 'comment' ? cfg.comment_soon_days : cfg.effective_soon_days); }
@@ -1361,6 +1368,23 @@ PAGE_SCRIPT = r"""<script>
       }
       r.appendChild(dd); box.appendChild(r);
     });
+    if (RX && APP.canWrite) {          // 피드에 본문이 없는 소식: 원문을 붙여넣으면 같은 규칙으로 날짜를 찾는다 (본문은 기록하지 않음)
+      var pr = el('div', 'drow'), pin = el('input', 'wide'); pr.appendChild(el('span', null, '본문'));
+      pin.type = 'text'; pin.id = 's-date-paste'; pin.placeholder = '원문 붙여넣기 → 날짜 찾기'; pin.autocomplete = 'off'; pin.setAttribute('aria-label', '원문 붙여넣기');
+      var fill = function (text) {
+        var found = RX.extractDates(text || '');
+        if (!found[0] && !found[1]) { pin.value = ''; toast('날짜를 찾지 못함'); return; }
+        pin.blur();                     // 입력 중인 칸이 있으면 서랍을 다시 그리지 않으므로 먼저 뗀다
+        setNote(i.key, { dates: datesPatch(found, note(i.key).dates) });
+        toast([found[0] ? DUE.comment + ' ' + found[0] : '', found[1] ? DUE.effective + ' ' + found[1] : ''].filter(Boolean).join(' · ') + ' 채움');
+      };
+      pin.addEventListener('paste', function (e) {   // 입력 칸은 줄바꿈을 지우므로 붙여넣은 글을 그대로 받아 쓴다
+        var text = e.clipboardData ? e.clipboardData.getData('text') : '';
+        if (text) { e.preventDefault(); fill(text); }
+      });
+      pin.addEventListener('change', function () { if (pin.value.trim()) fill(pin.value); });
+      pr.appendChild(pin); box.appendChild(pr);
+    }
     b.appendChild(box);
     return b;
   }
