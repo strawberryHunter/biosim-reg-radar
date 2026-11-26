@@ -46,6 +46,7 @@ def ann(title, region="US", summary=""):
     ("Revised guideline on safety and efficacy follow-up of biosimilars", "guidance_final"),
     ("Final guidance on labeling for biosimilar products", "guidance_final"),
     # 안전성 표현
+    ("식약처, GLP-1 계열 비만치료제 안전사용정보 안내", "safety"),
     ("Boxed warning added to tocilizumab products", "safety"),
     ("PRAC recommends new warnings for denosumab-containing products", "safety"),
     ("DHPC: risk of hypocalcaemia with denosumab", "safety"),

@@ -60,7 +60,7 @@ retention_days = 90
 [subjects]
 # 주제 묶음 → 제목·본문에서 찾을 단어 (정규식, 대소문자 무시). 한 공지가 여러 주제에 들 수 있다.
 # 점수에는 쓰지 않는다. 홈페이지의 주제 메뉴·태그로만 쓴다. \b 는 쓰지 않는다 (홈페이지 자바스크립트와 결과가 달라질 수 있음).
-"바이오시밀러·상호교환성" = ["biosimilar", "interchangeab", "follow-on biologic", "바이오시밀러", "동등생물의약품", "상호교체", "상호교환", "バイオ後続品", "バイオシミラー"]
+"바이오시밀러·상호교환성" = ["biosimilar", "interchangeab", "follow-on biologic", "similar biological", "바이오시밀러", "동등생물의약품", "상호교체", "상호교환", "バイオ後続品", "バイオシミラー"]
 "GMP·CMC" = ["gmp", "cmc", "manufactur", "quality", "inspection", "warning letter", "form 483", "제조", "품질", "실태조사", "製造", "品質"]
 "임상" = ["clinical", "trial", "immunogenicity", "efficacy stud", "임상", "治験", "臨床"]
 "라벨링·허가변경" = ["label", "approv", "authoris", "authoriz", "indication", "recall", "safety", "variation", "허가", "안전성", "회수", "効能", "添付文書"]

@@ -896,7 +896,7 @@ PAGE_SCRIPT = r"""<script>
   // ---------- 기록 저장 ----------
   function refOf(kind, key) {
     if (!APP.db) return null;
-    if (kind === 'marks') return APP.me ? APP.db.collection('data/users/' + APP.me).doc(key) : null;
+    if (kind === 'marks') return APP.me && APP.canWrite ? APP.db.collection('data/users/' + APP.me).doc(key) : null;   // 보기 권한만 있으면 이 브라우저에
     return APP.db.collection(kind).doc(key);
   }
   function readLocal() { try { return JSON.parse(localStorage.getItem('regradar-data') || '{}') || {}; } catch (e) { return {}; } }
@@ -913,7 +913,8 @@ PAGE_SCRIPT = r"""<script>
     else {
       QUEUE[path] = (QUEUE[path] || Promise.resolve()).then(function () { return doc ? ref.set(doc) : ref.delete(); }).catch(function (e) {
         if (e && (e.code === 'not_granted' || e.code === 'revoked' || e.code === 'capability_disabled' || e.code === 'permission_denied')) {
-          APP.canWrite = false; toast('저장 권한 없음 · 편집 권한 필요');
+          APP.canWrite = false;
+          if (kind === 'marks') { saveLocal(); toast('보기 권한 · 저장 표시는 이 브라우저에만'); } else toast('저장 권한 없음 · 편집 권한 필요');
         } else toast('저장 실패 (' + (e && e.code || '오류') + ') · 잠시 뒤 다시');
       });
     }
@@ -1338,8 +1339,10 @@ PAGE_SCRIPT = r"""<script>
   }
   function whoText(t) {
     if (!t || !t.at) return '';
-    var name = (t.by && APP.names[t.by]) || (t.by === APP.me ? '나' : '팀원');
-    return name + ' · ' + String(t.at).slice(0, 16).replace('T', ' ');
+    var name = (t.by && APP.names[t.by]) || (t.by === APP.me ? '나' : '팀원'), d = new Date(t.at);
+    if (isNaN(d)) return name;
+    d = new Date(d.getTime() + 9 * 3600e3);    // 기록 시각은 한국 시간으로 보여 준다
+    return name + ' · ' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()) + ' ' + pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes());
   }
   function triageBlock(i) {
     var b = blk('검토'), t = S.triage[i.key] || {}; b.id = 's-triage'; b.head.appendChild(el('span', 'tag', '팀 공유'));
@@ -1726,7 +1729,7 @@ PAGE_SCRIPT = r"""<script>
     var fs = $('f-status'); option(fs, '', '전체'); Object.keys(TRI_LABEL).forEach(function (k) { option(fs, k, TRI_LABEL[k]); });
     $('f-status-label').hidden = false;
     ['triage', 'notes', 'added'].forEach(function (k) { watch(k, db.collection(k)); });
-    if (APP.me) watch('marks', db.collection('data/users/' + APP.me)); else S.marks = local.marks || {};
+    if (APP.me && APP.canWrite) watch('marks', db.collection('data/users/' + APP.me)); else S.marks = local.marks || {};
     setTimeout(function () { if (!APP.loaded) { APP.loaded = true; render(); toast('팀 기록 응답 없음 · 새로고침'); } }, 10000);
     rebuild(); render();
   }
