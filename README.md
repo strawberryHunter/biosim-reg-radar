@@ -28,6 +28,38 @@
 분류와 점수는 **규칙 기반**이라 RA 담당자가 "왜 이 공지가 위에 있는지"를 그대로 따라갈 수 있습니다.
 LLM은 선택 사항으로, 한 줄 한국어 요약에만 쓰고 순위에는 관여하지 않습니다.
 
+## 홈페이지 — RegRadar
+
+매일 실행이 쌓은 공지로 한 장짜리 홈페이지를 만듭니다. 아침에 맨 위 카드부터 훑고, 상세에서 날짜와 할 일을 챙기고,
+책갈피한 소식으로 주간 브리핑을 복사해 메일에 붙입니다. 순위는 다이제스트와 같은 규칙으로 계산하고, 화면은 사실과 조치만 보여 줍니다.
+
+![새 소식 화면: 맨 위 카드, 숫자 줄, 거르기, 카드 목록](docs/img/regradar-home.png)
+
+| 상세 (요약 · 날짜 · 할 일 · 영향도 근거) | 주간 브리핑 (메일용 복사) | 폰 |
+|---|---|---|
+| ![상세 서랍](docs/img/regradar-detail.png) | ![주간 브리핑](docs/img/regradar-brief.png) | ![폰 화면](docs/img/regradar-phone.png) |
+
+위 화면은 모두 합성 데이터(`sample_output/`)입니다. 직접 열어 보려면:
+
+```bash
+python -m radar.site --reports sample_output --out reports/site/index.html   # 만든 파일을 브라우저로 열기
+```
+
+| 업무 | 전 (손으로) | 후 (홈페이지) |
+|---|---|---|
+| 새 문서 찾기 | 기관 사이트 4곳 이상을 열고 목록 훑기 (8단계 이상) | 페이지 열기 1. 같은 사건은 맨 위 카드 한 장에 "외 n건" 으로 묶임 |
+| 요약 | 원문을 읽고 직접 작성 | 상세 열기 1 + [요약 만들기] 1 (Claude 아티팩트로 열었을 때. 아니면 직접 입력) |
+| 일정 등록 | 원문에서 날짜 찾기 → 캘린더 열기 → 제목 · 날짜 · 링크 입력 (5단계 이상) | 상세 열기 1 + 캘린더 링크 1 + 저장 1. 날짜가 자동으로 안 잡힌 공지는 날짜 입력 +1 |
+| 영향 검토 | 성분 · 시장 · 유형을 따져 판단 | 카드에 영향도 표시 0, 근거와 부서별 할 일은 상세 열기 1 |
+| 주간 보고 메일 | 한 주 문서 모으기 + 정리 + 작성 | 카드 책갈피 건당 1 + 주간 브리핑 1 + [메일용 복사] 1 |
+| 기록 · 공유 | Excel 에 행 입력 | [Excel용 복사] 1 + 붙여넣기 1 |
+| 규칙을 고친 뒤 예전 소식 다시 따져 보기 | 건마다 손으로 | 0 — 다음 수집 때 쌓인 소식 전체를 지금 규칙으로 다시 계산, 달라진 소식은 상세에 수집 당시 값 표시 |
+
+- 맨 위 카드(먼저 볼 것)는 높음 · 임박 → 높음 → 보통 · 임박 순서로 최대 3장입니다. "임박" 기간은 `watchlist.toml [deadlines]` 에서 고칩니다 (점수에는 쓰지 않음).
+- 직접 찾은 공지는 [소식 추가] 에 주소나 원문을 붙여넣으면 같은 규칙으로 분류됩니다.
+- 검토 상태 · 요약 · 할 일 체크는 Claude 아티팩트로 열면 팀 공용 기록, 파일로 열면 그 브라우저에만 남습니다. 저장소 · Slack 으로는 나가지 않습니다.
+- 화면별 변경 이력과 다음 후보는 [CHANGELOG.md](CHANGELOG.md), 만들어지는 위치는 [docs/OUTPUTS.md](docs/OUTPUTS.md), 화면 다시 찍기는 `node scripts/site_shots.js`.
+
 ## 빠르게 실행
 
 Python 3.11 이상이 필요합니다 (macOS 기본 Python 3.9 는 안 됩니다). 처음 한 번 가상환경을 만들고 켭니다 —
@@ -200,6 +232,7 @@ radar/
   evaluate.py    RA 라벨 CSV 로 분류기 정확도 측정 (결과는 화면에만)
   shadow.py      병행 운영 점검: 다이제스트(items_*.json)와 RA 목록 대조 (결과는 화면에만)
   digest.py      Markdown / HTML / Slack 렌더링
+  site.py        쌓인 items_*.json → 홈페이지 한 장 (RegRadar). 쌓인 기록은 지금 규칙으로 다시 계산
   cli.py         실행 진입점
 config/watchlist.toml   RA 팀 조정 항목
 config/sources.toml     실제 피드 목록 (운영 담당)
@@ -207,6 +240,9 @@ data/synthetic/feeds/
 scripts/make_synthetic_feeds.py
 scripts/daily.sh        매일 실행 스크립트 (워크플로·로컬 공용)
 scripts/tutorial_demo.py  튜토리얼 5장 데모 (합성 피드로 실제 피드 모드 체험)
+scripts/site_shots.js   README 의 홈페이지 화면(docs/img/) 다시 찍기 (합성 데이터, 개발 도구)
+assets/fonts/           홈페이지 글꼴 Pretendard (SIL OFL)
+CHANGELOG.md            홈페이지 버전별 변경 이력 · 업무별 전 → 후 단계 수
 docs/TUTORIAL.md        튜토리얼, docs/tutorial_output/ 은 데모 출력
 docs/MANUAL.pdf         사용 매뉴얼. 원본 docs/manual/manual.html, node scripts/build_manual.js 로 재생성
 tests/
