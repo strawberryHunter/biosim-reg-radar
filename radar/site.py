@@ -374,6 +374,8 @@ code { font-family: var(--fmono); font-size: var(--t13); background: var(--low-t
 .kv { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 14px; margin: 0; }
 .kv dt { color: var(--muted); font-size: var(--t13); padding-top: 2px; }
 .kv dd { margin: 0; min-width: 0; }
+.kv dd.bad { color: var(--high); font-weight: 700; }
+.panel h2 .grow { flex: 1; }
 footer { margin-top: 32px; color: var(--muted); font-size: var(--t13); }
 
 /* ⑥ 상세 서랍 · 소식 추가 */
@@ -571,7 +573,10 @@ PAGE_BODY = """<div class="app">
       <div class="stack"><div class="tablewrap"><table>
         <thead><tr><th>기관</th><th>종류</th><th>사이트</th><th>결과</th><th>원본 건수</th><th>제외</th><th>사유</th></tr></thead>
         <tbody id="feeds"></tbody>
-      </table></div></div>
+      </table></div>
+        <div class="panel"><h2>환경 점검<span class="grow"></span><button type="button" class="btn small" id="env-run">점검</button></h2>
+          <dl class="kv" id="env"></dl></div>
+      </div>
     </section>
 
     <section id="v-help" hidden aria-label="사용법">
@@ -843,7 +848,7 @@ PAGE_SCRIPT = r"""<script>
   // 기록: triage(검토, 아티팩트에서만) · notes(요약 · 날짜 · 할 일 · 바뀌는 것) · added(직접 추가한 소식) 는 팀 공용, marks(저장 · 브리핑)는 개인별.
   // 아티팩트 밖에서는 이 브라우저에만 저장한다.
   var S = { triage: {}, notes: {}, added: {}, marks: {} };
-  var APP = { db: null, user: null, me: '', names: {}, canWrite: true, sample: null, dl: null, loaded: !IN_APP };
+  var APP = { db: null, user: null, me: '', names: {}, canWrite: true, sample: null, dl: null, mcp: null, loaded: !IN_APP, ready: Promise.resolve() };
   var state = { view: 'new', seg: '', agency: '', region: '', topic: '', subject: '', status: '', q: '', sort: 'score', limit: 30, theme: 'system' };
   var ITEMS = [], SHOWN = [], OPEN = null, OPEN_NEXT = '', HERO = [], heroAt = 0, lastFocus = null;
 
@@ -1211,7 +1216,11 @@ PAGE_SCRIPT = r"""<script>
   }
 
   // ---------- 화면 전환 (#보기) ----------
-  function fromHash() { var h = location.hash.slice(1); state.view = VIEWS[h] ? h : 'new'; }
+  function fromHash() {
+    var h = location.hash.slice(1);
+    if (h === 'selfcheck') { state.view = 'feeds'; APP.ready.then(runEnv); return; }   // 주소 끝에 #selfcheck: 열자마자 환경 점검
+    state.view = VIEWS[h] ? h : 'new';
+  }
   function go(view) {
     closeMenu();
     if ((location.hash.slice(1) || 'new') === view) { state.view = view; render(); openNext(); return; }
@@ -1706,6 +1715,7 @@ PAGE_SCRIPT = r"""<script>
       else if (document.activeElement === $('f-q')) $('f-q').blur();
     });
     window.addEventListener('hashchange', function () { fromHash(); state.limit = 30; closeSheet(); render(); window.scrollTo(0, 0); openNext(); });
+    $('env-run').addEventListener('click', function () { APP.ready.then(runEnv); });
     $('theme').addEventListener('click', function () { applyTheme(THEMES[(THEMES.indexOf(state.theme) + 1) % THEMES.length]); savePrefs(); toast('테마: ' + THEME_LABEL[state.theme]); });
     $('x-csv').hidden = !canSave('csv');
   }
@@ -1774,7 +1784,8 @@ PAGE_SCRIPT = r"""<script>
   function startApp() {
     var c = window.claude;
     if (!c || typeof c.use !== 'function') return;          // 아티팩트 밖: 앱 기능 없이 그대로
-    c.use('user').then(function (u) {
+    var jobs = [];
+    jobs.push(c.use('user').then(function (u) {
       APP.user = u;
       if (!u) return null;
       return Promise.all([u.id(), u.can('data.write')]).then(function (r) {
@@ -1782,16 +1793,61 @@ PAGE_SCRIPT = r"""<script>
       });
     }).catch(function () { /* 이름 없이 진행 */ }).then(function () { return c.use('db'); }).then(function (db) {
       if (db) startDb(db); else { APP.loaded = true; render(); }
-    }).catch(function () { APP.loaded = true; render(); });
-    c.use('mcp').then(function (m) { if (m) startCollect(m); }).catch(function () { /* 연결 없음: 버튼 숨김 유지 */ });
-    c.use('desktop').then(startInstall).catch(function () { /* 설치 기능 없음 */ });
-    c.use('sample').then(function (s) { if (s) { APP.sample = s; syncSheet(); } }).catch(function () { /* Claude 요약 없음: 직접 입력 */ });
-    c.use('downloads').then(function (d) { if (d) { APP.dl = d; $('x-csv').hidden = false; render(); } }).catch(function () { /* 파일 저장 없음: 복사만 */ });
+    }).catch(function () { APP.loaded = true; render(); }));
+    jobs.push(c.use('mcp').then(function (m) { if (m) { APP.mcp = m; startCollect(m); } }).catch(function () { /* 연결 없음: 버튼 숨김 유지 */ }));
+    jobs.push(c.use('desktop').then(startInstall).catch(function () { /* 설치 기능 없음 */ }));
+    jobs.push(c.use('sample').then(function (s) { if (s) { APP.sample = s; syncSheet(); } }).catch(function () { /* Claude 요약 없음: 직접 입력 */ }));
+    jobs.push(c.use('downloads').then(function (d) { if (d) { APP.dl = d; $('x-csv').hidden = false; render(); } }).catch(function () { /* 파일 저장 없음: 복사만 */ }));
+    APP.ready = Promise.all(jobs);
+  }
+
+  // ---------- 환경 점검: 이 화면이 열린 곳에서 실제로 되는 것. 아티팩트에서는 결과를 팀 기록(diag/last)에 남긴다 ----------
+  var ENV = null;
+  function checkFont() {
+    function states() { var st = []; document.fonts.forEach(function (f) { if (f.family.replace(/["']/g, '') === 'Pretendard') st.push(f.status); }); return st; }
+    function verdict() { var st = states(); return st.length && st.every(function (x) { return x === 'loaded'; }) ? 'loaded' : (st.join(',') || 'missing'); }
+    return Promise.all([document.fonts.load('400 15px Pretendard'), document.fonts.load('700 15px Pretendard')]).then(verdict, verdict);
+  }
+  function checkSample() {                // 실제로 한 번 물어본다 (처음이면 허용 창이 뜬다)
+    if (!APP.sample) return Promise.resolve(IN_APP ? '없음 · 요약 직접 입력' : '아티팩트에서만');
+    return APP.sample('"확인" 두 글자만 답하기.', { modelTier: 'quick', cache: false }).then(function (r) {
+      return r && r.text ? '응답 확인' : '응답 없음';
+    }, function (e) { return '실패 (' + (e && e.code || '오류') + ')'; });
+  }
+  function checkCollect() {               // 수집을 실행하지 않고 연결과 인자 이름만 본다
+    if (!APP.mcp || !D.app || !D.app.trigger) return Promise.resolve(IN_APP ? '연결 없음' : '아티팩트에서만');
+    if (typeof APP.mcp.describeTool !== 'function') return Promise.resolve('연결됨');
+    return APP.mcp.describeTool('Claude Code Remote', 'fire_trigger').then(function (t) {
+      var props = t && t.inputSchema && t.inputSchema.properties ? Object.keys(t.inputSchema.properties) : [];
+      return props.length && props.indexOf('trigger_id') < 0 ? '인자 이름 다름 (' + props.join(', ') + ')' : '연결됨' + (props.length ? ' · 인자 확인' : '');
+    }, function (e) { return e && e.code === 'not_in_manifest' ? '허용 전 · 버튼을 처음 누를 때 물어봄' : '연결 안 됨 (' + (e && e.code || '오류') + ')'; });
+  }
+  function drawEnv() {
+    var dl = $('env'); dl.replaceChildren();
+    function row(label, text, bad) { dl.appendChild(el('dt', null, label)); dl.appendChild(el('dd', bad ? 'bad' : null, text)); }
+    if (!ENV) { row('상태', '[점검] 을 누르면 확인'); return; }
+    row('글꼴', ENV.font === 'loaded' ? 'Pretendard 적용' : '시스템 글꼴 (' + ENV.font + ')', ENV.font !== 'loaded');
+    row('기록 저장', ENV.db ? '팀 공유' + (ENV.write ? '' : ' · 보기 권한') : '이 브라우저');
+    row('Claude 요약', ENV.sample, /실패|없음$/.test(ENV.sample));
+    row('파일 저장', ENV.downloads ? '가능' : ENV.inApp ? '없음 · 복사만' : '브라우저 내려받기');
+    row('지금 수집', ENV.mcp, /다름|안 됨/.test(ENV.mcp));
+    row('점검 시각', kst(ENV.at.slice(0, 16).replace('T', ' ')));
+  }
+  function runEnv() {
+    var b = $('env-run'); b.disabled = true; b.lastChild.textContent = '점검 중';
+    return Promise.all([checkFont(), checkSample(), checkCollect()]).then(function (r) {
+      ENV = { at: new Date().toISOString(), by: APP.me, inApp: IN_APP, font: r[0], db: !!APP.db, write: APP.canWrite, sample: r[1], downloads: !!APP.dl,
+        mcp: r[2], built: D.built_at, items: D.items.length };
+      drawEnv(); b.disabled = false; b.lastChild.textContent = '점검';
+      if (APP.db && APP.canWrite) {
+        APP.db.collection('diag').doc('last').set(ENV).then(function () { toast('점검 결과 저장'); }, function (e) { toast('점검 결과 저장 실패 (' + (e && e.code || '오류') + ')'); });
+      }
+    });
   }
 
   var local = readLocal();
   ['notes', 'added', 'marks'].forEach(function (k) { if (local[k] && typeof local[k] === 'object') S[k] = local[k]; });
-  loadPrefs(); controls(); applyTheme(state.theme); header(); drawFeeds(); rebuild(); drawRules(); fromHash(); render(); startApp();
+  loadPrefs(); controls(); applyTheme(state.theme); header(); drawFeeds(); drawEnv(); rebuild(); drawRules(); startApp(); fromHash(); render();
 })();
 </script>
 """
