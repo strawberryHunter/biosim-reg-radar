@@ -499,6 +499,7 @@ footer { margin-top: 32px; color: var(--muted); font-size: var(--t13); }
   .hero-main h2 { font-size: var(--t19); } .hero-main h2 button { -webkit-line-clamp: 3; }
   .hero .btn.big { justify-self: start; font-size: var(--t15); padding: 9px 16px; }
   .search kbd, #store-chip { display: none; }
+  .topin { flex-wrap: wrap; } #demo-chip { order: 5; flex-basis: 100%; justify-content: center; }   /* 합성 데이터 표시는 아랫줄로 (검색창을 밀어내지 않게) */
   .fresh { margin-left: 0; width: 100%; }
   .tools .spacer { display: none; }
   .seg { width: 100%; } .seg button { flex: 1; justify-content: center; padding-inline: 6px; }
