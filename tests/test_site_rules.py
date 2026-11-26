@@ -25,7 +25,7 @@ FIELDS = ("topic", "molecules", "biosimilar", "score", "priority", "owner", "act
 HARNESS = r"""
 const fs = require('fs');
 const block = fs.readFileSync(process.argv[2], 'utf8'), input = JSON.parse(fs.readFileSync(process.argv[3], 'utf8'));
-const names = 'dayDiff addDays ddayText weekRange makeRules nextDue isSoon pickHero scoreParts csvText tsvText icsText calendarUrl briefText parsePaste';
+const names = 'dayDiff addDays ddayText weekRange makeRules nextDue isSoon heroKey pickHero scoreParts csvText tsvText icsText calendarUrl briefText parsePaste';
 const T = new Function(block + '\nreturn {' + names.split(' ').join(',') + '};')();
 const rx = T.makeRules(input.rules);
 const arg = a => (a && a.__fn__ === 'all') ? (() => true) : a;
@@ -102,6 +102,27 @@ def test_hero_order_is_high_soon_then_high_then_medium_soon(tmp_path):
     assert rows[0]["due"] == {"kind": "effective", "date": "2026-12-10", "left": 14} and rows[1]["due"] is None
     (rows,) = js(tmp_path, ["pickHero", items[:1] + items[3:4], "2026-11-26", {"effective_soon_days": 30, "comment_soon_days": 14}, {"__fn__": "all"}])
     assert [r["item"]["key"] for r in rows] == ["med-soon"]                     # 낮음은 임박해도 맨 위 카드에 오지 않는다
+
+
+def test_hero_folds_the_same_event_into_one_card(tmp_path):
+    """같은 기관 · 유형 · 성분 · 발행일은 한 장으로 묶고 나머지는 more 에 남긴다. 성분이 없으면 묶지 않는다."""
+    def it(key, mols, topic="interchangeability", agency="FDA", published="2026-11-25", prio="high", score=12, ed=""):
+        return {"key": key, "priority": prio, "score": score, "cd": "", "ed": ed, "found": "2026-11-25",
+                "agency": agency, "topic": topic, "molecules": mols, "published": published}
+    cfg = {"effective_soon_days": 30, "comment_soon_days": 14}
+    items = [it("afl-1", ["aflibercept"]), it("afl-2", ["aflibercept"]), it("afl-3", ["aflibercept"]), it("afl-4", ["aflibercept"]),
+             it("ada", ["adalimumab"], topic="other", score=9), it("afl-ema", ["aflibercept"], agency="EMA", score=11),
+             it("afl-old", ["aflibercept"], published="2026-11-20", score=10),
+             it("guide-1", [], topic="guidance_final", score=9), it("guide-2", [], topic="guidance_final", score=9)]
+    (rows,) = js(tmp_path, ["pickHero", items, "2026-11-26", cfg, {"__fn__": "all"}])
+    assert [r["item"]["key"] for r in rows] == ["afl-1", "afl-ema", "afl-old"]      # 기관이나 발행일이 다르면 다른 사건
+    assert [m["key"] for m in rows[0]["more"]] == ["afl-2", "afl-3", "afl-4"] and rows[1]["more"] == []
+    (rows,) = js(tmp_path, ["pickHero", items[:5] + items[7:], "2026-11-26", cfg, {"__fn__": "all"}])
+    assert [r["item"]["key"] for r in rows] == ["afl-1", "ada", "guide-1"]          # 묶인 자리에 다른 일이 올라온다
+    (rows,) = js(tmp_path, ["pickHero", items[7:], "2026-11-26", cfg, {"__fn__": "all"}])
+    assert [r["item"]["key"] for r in rows] == ["guide-1", "guide-2"]               # 성분 없는 공지는 서로 다른 문서일 수 있어 묶지 않는다
+    got = js(tmp_path, ["heroKey", items[0]], ["heroKey", items[7]], ["heroKey", it("x", ["b", "a"], ed="2026-12-01")])
+    assert got == ["FDA|interchangeability|aflibercept|2026-11-25||", "", "FDA|interchangeability|a+b|2026-11-25||2026-12-01"]
 
 
 def test_score_parts_split_only_when_weights_still_add_up(tmp_path):
