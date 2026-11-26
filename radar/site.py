@@ -17,11 +17,13 @@ import json
 import shutil
 import sys
 from datetime import datetime, timezone
+from urllib.parse import urlsplit
 from pathlib import Path
 
 from .classify import BIOSIMILAR_BONUS, MOLECULE_BONUS, default_watchlist, load_watchlist, rules_for_page
 from .digest import failure_text
 from .errors import run_cli
+from .sources import public_link
 
 ITEM_KEYS = ("id", "agency", "region", "published", "title", "url", "topic", "priority", "score",
              "molecules", "biosimilar", "owner", "action", "date_estimated", "summary", "subjects", "comment_due", "effective")
@@ -39,8 +41,16 @@ def load_runs(folder: Path) -> list[dict]:
 
 
 def safe_url(url: str) -> str:
-    """http(s) 링크만 남긴다. 피드에서 온 값이라 javascript: 같은 주소를 막는다."""
-    return url if url.startswith(("https://", "http://")) else ""
+    """http(s) 링크만 남긴다. 피드에서 온 값이라 javascript: 같은 주소와, 밖에서 열리지 않는 내부 주소(점 없는 호스트)를 막는다."""
+    if not url.startswith(("https://", "http://")):
+        return ""
+    return url if "." in (urlsplit(url).hostname or "") else ""
+
+
+def feed_site(run: dict, agency: str) -> str:
+    """그 실행에서 이 기관의 http(s) 피드가 한 사이트뿐이면 그 피드 주소, 여럿이거나 없으면 "" (내부 주소 링크를 고칠 때 쓴다)."""
+    urls = [f["url"] for f in run.get("feeds", []) if f.get("agency") == agency and f.get("url", "").startswith(("https://", "http://"))]
+    return urls[0] if len({urlsplit(u).netloc for u in urls}) == 1 else ""
 
 
 def item_key(item_id: str) -> str:
@@ -55,7 +65,7 @@ def merge_items(runs: list[dict]) -> list[dict]:
         for item in run["items"]:
             if item["id"] not in seen:
                 row = {k: item.get(k) for k in ITEM_KEYS}
-                row["url"] = safe_url(row["url"] or "")
+                row["url"] = safe_url(public_link(row["url"] or "", feed_site(run, item["agency"])))
                 row["summary"] = (row["summary"] or "")[:SUMMARY_MAX]
                 seen[item["id"]] = row | {"found": run["run_date"], "key": item_key(item["id"])}
     return sorted(seen.values(), key=lambda r: (r["found"], r["score"]), reverse=True)

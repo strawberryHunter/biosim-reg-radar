@@ -16,7 +16,7 @@ import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Iterable, Protocol
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, urlunsplit
 
 from .feedparse import parse_feed
 from .fetch import RetryPolicy, ValidatorCache, download
@@ -204,6 +204,8 @@ def collect(sources: list[RSSSource], delay_seconds: float, fetched_on: str,
             out.feeds.append(_feed_row(src, "unchanged"))
             continue
         out.counts[src.agency] = out.counts.get(src.agency, 0) + len(got)  # 원본 건수 (고장 감지용)
+        for a in got:
+            a.url = public_link(a.url, src.url)
         kept = skip_titles(got, getattr(src, "skip_patterns", []))
         if len(kept) < len(got):
             out.skipped[src.agency] = out.skipped.get(src.agency, 0) + len(got) - len(kept)
@@ -216,6 +218,15 @@ def _feed_row(src, status: str, items: int = 0, skipped: int = 0, error: str = "
     """피드 한 개의 수집 결과. status: ok | unchanged(304) | failed."""
     return {"agency": src.agency, "kind": src.kind, "url": src.url,
             "status": status, "items": items, "skipped": skipped, "error": error}
+
+
+def public_link(link: str, feed_url: str) -> str:
+    """피드가 밖에서 열리지 않는 내부 주소(점 없는 호스트, 예: http://rsams-drupal-nginx/…)를 줄 때 피드 주소의 사이트로 바꾼다.
+    정상 주소이거나, 피드가 http(s) 가 아니라 사이트를 알 수 없으면 그대로 둔다."""
+    p, f = urlsplit(link), urlsplit(feed_url)
+    if p.scheme not in ("http", "https") or "." in (p.hostname or "") or f.scheme not in ("http", "https") or not f.hostname:
+        return link
+    return urlunsplit((f.scheme, f.netloc, p.path, p.query, p.fragment))
 
 
 def skip_titles(items: list[Announcement], patterns: list[re.Pattern]) -> list[Announcement]:
