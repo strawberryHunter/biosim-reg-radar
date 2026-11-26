@@ -94,7 +94,7 @@
    ],
    "biosimilar": true,
    "owner": "RA / BD",
-   "action": "Review impact on substitution strategy",
+   "action": "대체조제 전략 영향 검토",
    "date_estimated": true,
    "summary": "BLA 769002, product 001, 351(k) biosimilar, CDER",
    "subjects": [
@@ -118,7 +118,7 @@
    ],
    "biosimilar": true,
    "owner": "RA / BD",
-   "action": "Review impact on substitution strategy",
+   "action": "대체조제 전략 영향 검토",
    "date_estimated": true,
    "summary": "BLA 769003, product 001, 351(k) biosimilar, CDER",
    "subjects": [
@@ -142,7 +142,7 @@
    ],
    "biosimilar": true,
    "owner": "RA / BD",
-   "action": "Check competitor launch timing and label differences",
+   "action": "경쟁 제품 출시 시점과 라벨 차이 확인",
    "date_estimated": false,
    "summary": "EMEA/H/C/009001, status: Opinion",
    "subjects": [
@@ -166,7 +166,7 @@
    ],
    "biosimilar": true,
    "owner": "RA / BD",
-   "action": "Check competitor launch timing and label differences",
+   "action": "경쟁 제품 출시 시점과 라벨 차이 확인",
    "date_estimated": false,
    "summary": "EMEA/H/C/009005, status: Application withdrawn",
    "subjects": [
@@ -191,7 +191,7 @@
    ],
    "biosimilar": true,
    "owner": "RA / BD",
-   "action": "Check competitor launch timing and label differences",
+   "action": "경쟁 제품 출시 시점과 라벨 차이 확인",
    "date_estimated": false,
    "summary": "EMEA/H/C/009002, status: Authorised",
    "subjects": [
@@ -216,7 +216,7 @@
    ],
    "biosimilar": false,
    "owner": "PV / RA",
-   "action": "Check whether class labeling change applies to our products",
+   "action": "같은 계열 표시 변경이 우리 제품에 해당하는지 확인",
    "date_estimated": false,
    "summary": "DHPC, Tocisyn",
    "subjects": [
@@ -240,7 +240,7 @@
    ],
    "biosimilar": true,
    "owner": "RA / BD",
-   "action": "Check competitor launch timing and label differences",
+   "action": "경쟁 제품 출시 시점과 라벨 차이 확인",
    "date_estimated": false,
    "summary": "EMEA/H/C/009004, status: Refused",
    "subjects": [
@@ -265,7 +265,7 @@
    ],
    "biosimilar": false,
    "owner": "PV / RA",
-   "action": "Check whether class labeling change applies to our products",
+   "action": "같은 계열 표시 변경이 우리 제품에 해당하는지 확인",
    "date_estimated": false,
    "summary": "DHPC, Infsyn",
    "subjects": [
@@ -289,7 +289,7 @@
    ],
    "biosimilar": true,
    "owner": "RA / BD",
-   "action": "Check competitor launch timing and label differences",
+   "action": "경쟁 제품 출시 시점과 라벨 차이 확인",
    "date_estimated": false,
    "summary": "[SYNTHETIC] Fictional approval notice.",
    "subjects": [
@@ -314,7 +314,7 @@
    ],
    "biosimilar": true,
    "owner": "RA / BD",
-   "action": "Check competitor launch timing and label differences",
+   "action": "경쟁 제품 출시 시점과 라벨 차이 확인",
    "date_estimated": true,
    "summary": "BLA 769001, product 001, 351(k) biosimilar, CDER",
    "subjects": [
@@ -339,7 +339,7 @@
    ],
    "biosimilar": false,
    "owner": "PV / RA",
-   "action": "Check whether class labeling change applies to our products",
+   "action": "같은 계열 표시 변경이 우리 제품에 해당하는지 확인",
    "date_estimated": false,
    "summary": "[SYNTHETIC] 가상의 안전성 공지입니다.",
    "subjects": [
@@ -363,7 +363,7 @@
    ],
    "biosimilar": true,
    "owner": "RA",
-   "action": "FYI",
+   "action": "참고",
    "date_estimated": false,
    "summary": "EMEA/H/C/009006, status: Withdrawn",
    "subjects": [
@@ -388,7 +388,7 @@
    ],
    "biosimilar": true,
    "owner": "RA",
-   "action": "FYI",
+   "action": "참고",
    "date_estimated": false,
    "summary": "EMEA/H/C/009008, status: Suspended",
    "subjects": [
@@ -413,7 +413,7 @@
    ],
    "biosimilar": true,
    "owner": "RA",
-   "action": "FYI",
+   "action": "참고",
    "date_estimated": true,
    "summary": "BLA 769007, product 002, 351(k) biosimilar, CDER",
    "subjects": [
@@ -435,7 +435,7 @@
    "molecules": [],
    "biosimilar": false,
    "owner": "PV / RA",
-   "action": "Check whether class labeling change applies to our products",
+   "action": "같은 계열 표시 변경이 우리 제품에 해당하는지 확인",
    "date_estimated": false,
    "summary": "DHPC, Combosyn",
    "subjects": [
@@ -459,7 +459,7 @@
    ],
    "biosimilar": false,
    "owner": "RA",
-   "action": "FYI",
+   "action": "참고",
    "date_estimated": false,
    "summary": "supply, Refmira",
    "subjects": [
@@ -483,7 +483,7 @@
    ],
    "biosimilar": false,
    "owner": "RA",
-   "action": "FYI",
+   "action": "참고",
    "date_estimated": false,
    "summary": "supply, Refeye",
    "subjects": [
@@ -505,7 +505,7 @@
    "molecules": [],
    "biosimilar": false,
    "owner": "RA / BD",
-   "action": "Check competitor launch timing and label differences",
+   "action": "경쟁 제품 출시 시점과 라벨 차이 확인",
    "date_estimated": false,
    "summary": "EMEA/H/C/009007, status: Authorised",
    "subjects": [
@@ -527,7 +527,7 @@
    "molecules": [],
    "biosimilar": true,
    "owner": "RA",
-   "action": "FYI",
+   "action": "참고",
    "date_estimated": true,
    "summary": "BLA 769004, product 001, 351(k) biosimilar, CDER",
    "subjects": [
@@ -550,7 +550,7 @@
    "molecules": [],
    "biosimilar": false,
    "owner": "RA / BD",
-   "action": "Check competitor launch timing and label differences",
+   "action": "경쟁 제품 출시 시점과 라벨 차이 확인",
    "date_estimated": true,
    "summary": "BLA 769005, product 001, 351(a), CDER",
    "subjects": [
@@ -572,7 +572,7 @@
    "molecules": [],
    "biosimilar": false,
    "owner": "RA",
-   "action": "FYI",
+   "action": "참고",
    "date_estimated": false,
    "summary": "[SYNTHETIC] No link and no guid.",
    "subjects": [],
@@ -592,7 +592,7 @@
    "molecules": [],
    "biosimilar": false,
    "owner": "RA",
-   "action": "FYI",
+   "action": "참고",
    "date_estimated": false,
    "summary": "supply, Oldshort (synthetinib)",
    "subjects": [
@@ -614,7 +614,7 @@
    "molecules": [],
    "biosimilar": false,
    "owner": "RA",
-   "action": "FYI",
+   "action": "참고",
    "date_estimated": false,
    "summary": "[SYNTHETIC] Fictional annual report.",
    "subjects": [],
@@ -634,7 +634,7 @@
    "molecules": [],
    "biosimilar": false,
    "owner": "RA",
-   "action": "FYI",
+   "action": "참고",
    "date_estimated": true,
    "summary": "BLA 769006, product 001, 351(a), CBER",
    "subjects": [],

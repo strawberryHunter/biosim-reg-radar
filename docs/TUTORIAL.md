@@ -111,9 +111,9 @@ python -m radar.cli --since 2026-11-18 --date 2026-11-24 --out reports
 
 | 기관 | 게시일 | 내용 | 분류 | 담당 | 권장 조치 |
 |---|---|---|---|---|---|
-| FDA | 2026-11-24 | [Interchangeable designation granted for denosumab biosimilar SYN-766](…) `denosumab` | interchangeability | RA / BD | Review impact on substitution strategy |
-| FDA | 2026-11-20 | [New indication approved for ustekinumab biosimilar SYN-696](…) `ustekinumab` | approval | RA / BD | Check competitor launch timing and label differences |
-| MFDS | 2026-11-24 | [trastuzumab 제제 허가사항 변경 지시 (안전성 정보 반영)](…) `trastuzumab` | safety | PV / RA | Check whether class labeling change applies to our products |
+| FDA | 2026-11-24 | [Interchangeable designation granted for denosumab biosimilar SYN-766](…) `denosumab` | interchangeability | RA / BD | 대체조제 전략 영향 검토 |
+| FDA | 2026-11-20 | [New indication approved for ustekinumab biosimilar SYN-696](…) `ustekinumab` | approval | RA / BD | 경쟁 제품 출시 시점과 라벨 차이 확인 |
+| MFDS | 2026-11-24 | [trastuzumab 제제 허가사항 변경 지시 (안전성 정보 반영)](…) `trastuzumab` | safety | PV / RA | 같은 계열 표시 변경이 우리 제품에 해당하는지 확인 |
 …
 ```
 

@@ -12,56 +12,56 @@
       "type": "section",
       "text": {
         "type": "mrkdwn",
-        "text": "• *FDA* <https://example.org/fda/2026-11-24/001|Interchangeable designation granted for denosumab biosimilar SYN-766>\n  담당 RA / BD · Review impact on substitution strategy"
+        "text": "• *FDA* <https://example.org/fda/2026-11-24/001|Interchangeable designation granted for denosumab biosimilar SYN-766>\n  담당 RA / BD · 대체조제 전략 영향 검토"
       }
     },
     {
       "type": "section",
       "text": {
         "type": "mrkdwn",
-        "text": "• *FDA* <https://example.org/fda/2026-11-20/002|New indication approved for ustekinumab biosimilar SYN-696>\n  담당 RA / BD · Check competitor launch timing and label differences"
+        "text": "• *FDA* <https://example.org/fda/2026-11-20/002|New indication approved for ustekinumab biosimilar SYN-696>\n  담당 RA / BD · 경쟁 제품 출시 시점과 라벨 차이 확인"
       }
     },
     {
       "type": "section",
       "text": {
         "type": "mrkdwn",
-        "text": "• *EMA* <https://example.org/ema/2026-11-23/002|Marketing authorisation granted for omalizumab biosimilar SYN-310 (Tailspin Therapeutics)>\n  담당 RA / BD · Check competitor launch timing and label differences"
+        "text": "• *EMA* <https://example.org/ema/2026-11-23/002|Marketing authorisation granted for omalizumab biosimilar SYN-310 (Tailspin Therapeutics)>\n  담당 RA / BD · 경쟁 제품 출시 시점과 라벨 차이 확인"
       }
     },
     {
       "type": "section",
       "text": {
         "type": "mrkdwn",
-        "text": "• *EMA* <https://example.org/ema/2026-11-24/001|New indication approved for tocilizumab biosimilar SYN-829>\n  담당 RA / BD · Check competitor launch timing and label differences"
+        "text": "• *EMA* <https://example.org/ema/2026-11-24/001|New indication approved for tocilizumab biosimilar SYN-829>\n  담당 RA / BD · 경쟁 제품 출시 시점과 라벨 차이 확인"
       }
     },
     {
       "type": "section",
       "text": {
         "type": "mrkdwn",
-        "text": "• *MFDS* <https://example.org/mfds/2026-11-20/003|ustekinumab 바이오시밀러 약가 산정 결과 고시>\n  담당 BD / Market Access · Update pricing model for affected market"
+        "text": "• *MFDS* <https://example.org/mfds/2026-11-20/003|ustekinumab 바이오시밀러 약가 산정 결과 고시>\n  담당 BD / Market Access · 해당 시장 약가 모델 갱신"
       }
     },
     {
       "type": "section",
       "text": {
         "type": "mrkdwn",
-        "text": "• *MFDS* <https://example.org/mfds/2026-11-20/004|aflibercept 바이오시밀러 약가 산정 결과 고시>\n  담당 BD / Market Access · Update pricing model for affected market"
+        "text": "• *MFDS* <https://example.org/mfds/2026-11-20/004|aflibercept 바이오시밀러 약가 산정 결과 고시>\n  담당 BD / Market Access · 해당 시장 약가 모델 갱신"
       }
     },
     {
       "type": "section",
       "text": {
         "type": "mrkdwn",
-        "text": "• *TGA* <https://example.org/tga/2026-11-20/001|Interchangeable designation granted for infliximab biosimilar SYN-448>\n  담당 RA / BD · Review impact on substitution strategy"
+        "text": "• *TGA* <https://example.org/tga/2026-11-20/001|Interchangeable designation granted for infliximab biosimilar SYN-448>\n  담당 RA / BD · 대체조제 전략 영향 검토"
       }
     },
     {
       "type": "section",
       "text": {
         "type": "mrkdwn",
-        "text": "• *PMDA* <https://example.org/pmda/2026-11-23/002|Marketing authorisation granted for bevacizumab biosimilar SYN-886 (Fabrikam Pharma)>\n  담당 RA / BD · Check competitor launch timing and label differences"
+        "text": "• *PMDA* <https://example.org/pmda/2026-11-23/002|Marketing authorisation granted for bevacizumab biosimilar SYN-886 (Fabrikam Pharma)>\n  담당 RA / BD · 경쟁 제품 출시 시점과 라벨 차이 확인"
       }
     }
   ]

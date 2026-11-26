@@ -54,6 +54,19 @@ def test_items_are_merged_across_runs_with_first_found_date(tmp_path):
     assert data["new_last"] == ["y", "z"] and data["runs"] == 2
 
 
+def test_duty_wording_follows_the_current_watchlist(tmp_path):
+    """예전에 수집한 기록의 담당 · 권장 조치도 지금 watchlist 문구로 싣는다. 모르는 유형은 other 의 문구."""
+    wl = {"topics": {"approval": [3, "RA / BD", "라벨 차이 확인"], "other": [1, "RA", "참고"]}}
+    rows = site.current_duty([{"topic": "approval", "owner": "RA", "action": "FYI"}, {"topic": "gone", "owner": "x", "action": "y"}], wl)
+    assert [(r["owner"], r["action"]) for r in rows] == [("RA / BD", "라벨 차이 확인"), ("RA", "참고")]
+    run_file(tmp_path, "2026-11-25", [item("x")])
+    full = load_watchlist(ROOT / "config" / "watchlist.toml")
+    (row,) = site.site_data(site.load_runs(tmp_path), "t", wl=full)["items"]
+    assert (row["owner"], row["action"]) == tuple(full["topics"]["approval"][1:])
+    (row,) = site.site_data(site.load_runs(tmp_path), "t")["items"]
+    assert (row["owner"], row["action"]) == ("RA", "FYI")                # 규칙 없이 만들면 기록 그대로
+
+
 def test_untrusted_titles_and_links_cannot_break_the_page(tmp_path):
     run_file(tmp_path, "2026-11-25", [item("x", title="</script><script>alert(1)</script>", url="javascript:alert(1)")])
     html = site.render_page(site.site_data(site.load_runs(tmp_path), "t"))

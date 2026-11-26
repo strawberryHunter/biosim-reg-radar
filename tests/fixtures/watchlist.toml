@@ -24,16 +24,16 @@ omalizumab  = ["오말리주맙", "オマリズマブ"]
 weights = { US = 3, EU = 3, KR = 2, JP = 2, CA = 1, AU = 1 }
 
 [topics]
-# topic -> [weight, owner team, suggested action]
-approval           = [3, "RA / BD",  "Check competitor launch timing and label differences"]
-interchangeability = [4, "RA / BD",  "Review impact on substitution strategy"]
-guidance_draft     = [4, "RA",       "Assess impact; decide whether to submit comments before deadline"]
-guidance_final     = [4, "RA / QA",  "Gap-assess current dossiers and SOPs against final text"]
-safety             = [5, "PV / RA",  "Check whether class labeling change applies to our products"]
-inspection         = [3, "QA",       "Read observations; compare with own site practices"]
-pricing            = [3, "BD / Market Access", "Update pricing model for affected market"]
-consultation       = [2, "RA",       "Note deadline; decide on participation"]
-other              = [1, "RA",       "FYI"]
+# 유형 -> [가중치, 담당, 권장 조치]. 권장 조치 문구는 다이제스트 · Slack · 홈페이지 브리핑에 그대로 실린다.
+approval           = [3, "RA / BD",  "경쟁 제품 출시 시점과 라벨 차이 확인"]
+interchangeability = [4, "RA / BD",  "대체조제 전략 영향 검토"]
+guidance_draft     = [4, "RA",       "영향 평가, 마감 전 의견 제출 여부 결정"]
+guidance_final     = [4, "RA / QA",  "현재 허가 자료 · SOP와 최종본 차이 분석"]
+safety             = [5, "PV / RA",  "같은 계열 표시 변경이 우리 제품에 해당하는지 확인"]
+inspection         = [3, "QA",       "지적 사항 확인, 우리 제조소 관행과 비교"]
+pricing            = [3, "BD / Market Access", "해당 시장 약가 모델 갱신"]
+consultation       = [2, "RA",       "마감일 기록, 참여 여부 결정"]
+other              = [1, "RA",       "참고"]
 
 [thresholds]
 high = 9

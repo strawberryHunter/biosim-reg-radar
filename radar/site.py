@@ -71,6 +71,14 @@ def merge_items(runs: list[dict]) -> list[dict]:
     return sorted(seen.values(), key=lambda r: (r["found"], r["score"]), reverse=True)
 
 
+def current_duty(items: list[dict], wl: dict) -> list[dict]:
+    """담당 · 권장 조치는 유형으로만 정해진다. 수집 당시 문구 대신 지금 watchlist 의 문구를 싣는다 (문구를 고치면 쌓인 소식에도 반영)."""
+    topics = wl["topics"]
+    for row in items:
+        _, row["owner"], row["action"] = topics.get(row["topic"], topics["other"])
+    return items
+
+
 def feed_host(url: str) -> str:
     """피드 주소의 사이트 이름. 중계된 파일(file://…/relay/<사이트>/x.xml)은 원래 사이트 + "(중계)"."""
     if url.startswith("file://"):
@@ -91,9 +99,10 @@ def site_data(runs: list[dict], built_at: str, trigger: str = "", schedule: str 
     wl 을 주면 "소식 추가" 가 수집된 공지와 같은 규칙으로 분류하도록 규칙을 함께 넣는다 (없으면 그 기능이 꺼진다)."""
     last = runs[-1]
     new_last = [i["id"] for i in last["items"]]
+    items = current_duty(merge_items(runs), wl) if wl else merge_items(runs)
     return {"built_at": built_at, "mode": last.get("mode", "synthetic"), "agencies": last.get("agencies", []),
             "last_run": last["run_date"], "runs": len(runs), "new_last": new_last,
-            "items": merge_items(runs), "feeds": feed_rows(last),
+            "items": items, "feeds": feed_rows(last),
             "failures": {a: failure_text(w) for a, w in last.get("failures", {}).items()},
             "app": {"trigger": trigger}, "schedule": schedule,
             "bonus": {"molecule": MOLECULE_BONUS, "biosimilar": BIOSIMILAR_BONUS},
@@ -280,6 +289,12 @@ main { padding-block: 22px 72px; }
 .hero-main h2 button:hover { color: var(--brand-strong); }
 .hero-why { margin: 0; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .hero-meta { font-size: var(--t13); color: var(--muted); }
+.hero-list { list-style: none; margin: 4px 0 0; padding: 8px 0 0; border-top: 1px solid var(--line); display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; }
+#hero-more .ic { width: 13px; height: 13px; transition: transform .15s; }
+#hero-more[aria-expanded="true"] .ic { transform: rotate(180deg); }
+.hero-list button { border: 0; background: none; padding: 3px 0; width: 100%; text-align: left; font: inherit; font-size: var(--t13); color: var(--ink);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hero-list button:hover { color: var(--brand-strong); text-decoration: underline; }
 .btn { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 10px; padding: 7px 13px;
   display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none; white-space: nowrap; }
 .btn:hover { border-color: var(--muted); }
@@ -525,11 +540,12 @@ PAGE_BODY = """<div class="app">
     <section id="v-list">
       <section class="hero" id="hero" hidden aria-label="먼저 볼 것">
         <div class="hero-top"><span class="tag" id="hero-badge"></span><span class="tag info" id="hero-new" hidden>NEW</span>
+          <button type="button" class="tag" id="hero-more" aria-expanded="false" aria-controls="hero-list" hidden></button>
           <div class="hero-nav" id="hero-nav"><button type="button" class="iconbtn" id="hero-prev" aria-label="이전" data-icon="left"></button>
             <span class="dots" id="hero-dots" aria-hidden="true"></span><span class="tn" id="hero-pos"></span>
             <button type="button" class="iconbtn" id="hero-next" aria-label="다음" data-icon="right"></button></div></div>
         <div class="hero-main"><h2><button type="button" id="hero-open"></button></h2><p class="hero-why" id="hero-why"></p>
-          <span class="hero-meta" id="hero-meta"></span></div>
+          <span class="hero-meta" id="hero-meta"></span><ul class="hero-list" id="hero-list" hidden></ul></div>
         <a class="btn fill big" id="hero-go" target="_blank" rel="noopener" data-icon-after="external">원문 열기</a>
       </section>
       <div class="bar"><h1 id="list-title"></h1><span class="cnt tn" id="count"></span><span class="grow"></span>
@@ -735,7 +751,17 @@ PAGE_SCRIPT = r"""<script>
     return out;
   }
   function isSoon(due, cfg) { return !!due && due.left <= (due.kind === 'comment' ? cfg.comment_soon_days : cfg.effective_soon_days); }
-  function pickHero(items, today, cfg, isOpen) { // 먼저 볼 것 3건: ① 높음 · 임박(남은 날 적은 순) ② 높음(점수순) ③ 보통 · 임박
+  function heroKey(i) {                         // 같은 사건 = 같은 기관 · 유형 · 성분 · 발행일 · 날짜. 성분이 없으면 묶지 않는다
+    if (!i.molecules || !i.molecules.length) return '';
+    return [i.agency, i.topic, i.molecules.slice().sort().join('+'), String(i.published || '').slice(0, 10), i.cd || '', i.ed || ''].join('|');
+  }
+  function tailTitles(lead, others) {           // 묶인 제목에서 대표 제목과 똑같은 앞부분을 뺀다 (단어 경계까지만. 겹침이 16자보다 짧으면 그대로)
+    var n = lead.length;
+    others.forEach(function (t) { var k = 0; while (k < n && k < t.length && t[k] === lead[k]) k++; n = k; });
+    var cut = lead.slice(0, n).lastIndexOf(' ') + 1;
+    return others.map(function (t) { return cut >= 16 && t.length > n ? t.slice(cut) : t; });
+  }
+  function pickHero(items, today, cfg, isOpen) { // 먼저 볼 것 3장: ① 높음 · 임박(남은 날 적은 순) ② 높음(점수순) ③ 보통 · 임박. 같은 사건은 한 장(more)
     var rows = [];
     items.forEach(function (i) {
       if (!isOpen(i)) return;
@@ -747,7 +773,14 @@ PAGE_SCRIPT = r"""<script>
       return (a.tier - b.tier) || ((a.due ? a.due.left : 0) - (b.due ? b.due.left : 0)) || (b.item.score - a.item.score) ||
         (a.item.found < b.item.found ? 1 : a.item.found > b.item.found ? -1 : 0);
     });
-    return rows.slice(0, 3);
+    var out = [], lead = {};
+    rows.forEach(function (r) {
+      var k = heroKey(r.item);
+      if (k && lead[k]) { lead[k].more.push(r.item); return; }
+      r.more = []; if (k) lead[k] = r;
+      out.push(r);
+    });
+    return out.slice(0, 3);
   }
   function scoreParts(R, bonus, i) {            // 점수 근거. 저장된 점수와 지금 가중치가 맞을 때만 유형 · 시장을 나눠 보여 준다
     var m = i.molecules && i.molecules.length ? bonus.molecule : 0, b = i.biosimilar ? bonus.biosimilar : 0, base = i.score - m - b;
@@ -838,7 +871,7 @@ PAGE_SCRIPT = r"""<script>
   var LISTS = { 'new': 1, soon: 1, consult: 1, past: 1, all: 1, saved: 1 };
   var ICONS = {
     search: 'M11 4a7 7 0 1 1 0 14a7 7 0 0 1 0-14zM20 20l-3.5-3.5', menu: 'M4 7h16M4 12h16M4 17h16', close: 'M6 6l12 12M18 6L6 18',
-    plus: 'M12 5v14M5 12h14', left: 'M14.5 6l-6 6l6 6', right: 'M9.5 6l6 6l-6 6',
+    plus: 'M12 5v14M5 12h14', left: 'M14.5 6l-6 6l6 6', right: 'M9.5 6l6 6l-6 6', down: 'M6 9.5l6 6l6-6',
     bookmark: 'M7 4h10a1 1 0 0 1 1 1v15l-6-4l-6 4V5a1 1 0 0 1 1-1z', external: 'M9 7h8v8M17 7L7 17', copy: 'M9 9h10v10H9zM5 15V5h10',
     calendar: 'M5 6h14v14H5zM5 10h14M9 4v4M15 4v4', refresh: 'M19 12a7 7 0 1 1-2.05-4.95M19 5v4h-4',
     theme: 'M12 3.5a8.5 8.5 0 1 0 0 17a8.5 8.5 0 0 0 0-17zM12 3.5v17', download: 'M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14',
@@ -852,7 +885,7 @@ PAGE_SCRIPT = r"""<script>
   var S = { triage: {}, notes: {}, added: {}, marks: {} };
   var APP = { db: null, user: null, me: '', names: {}, canWrite: true, sample: null, dl: null, mcp: null, loaded: !IN_APP, ready: Promise.resolve() };
   var state = { view: 'new', seg: '', agency: '', region: '', topic: '', subject: '', status: '', q: '', sort: 'score', limit: 30, theme: 'system' };
-  var ITEMS = [], SHOWN = [], OPEN = null, OPEN_NEXT = '', HERO = [], heroAt = 0, lastFocus = null;
+  var ITEMS = [], SHOWN = [], OPEN = null, OPEN_NEXT = '', HERO = [], heroAt = 0, heroOpen = false, lastFocus = null;
 
   // ---------- 작은 도구 ----------
   function $(id) { return document.getElementById(id); }
@@ -1091,6 +1124,16 @@ PAGE_SCRIPT = r"""<script>
     badge.className = 'tag ' + (h.due ? 'high' : i.priority);
     badge.textContent = h.due ? DUE[h.due.kind] + ' ' + ddayText(h.due.date, TODAY) : PRIO[i.priority] + ' ' + i.score + '점';
     $('hero-new').hidden = !i.fresh;
+    var more = $('hero-more'), list = $('hero-list');
+    more.hidden = !h.more.length; more.replaceChildren(document.createTextNode('외 ' + h.more.length + '건'), icon('down'));
+    if (!h.more.length) heroOpen = false;
+    more.setAttribute('aria-expanded', String(heroOpen)); list.hidden = !heroOpen; list.replaceChildren();
+    var tails = heroOpen ? tailTitles(i.title, h.more.map(function (x) { return x.title; })) : [];
+    if (heroOpen) h.more.forEach(function (x, n) {
+      var b = el('button', null, tails[n]); b.type = 'button'; b.title = x.title;
+      b.addEventListener('click', function () { openSheet(x); });
+      var li = el('li'); li.appendChild(b); list.appendChild(li);
+    });
     $('hero-open').textContent = i.title; $('hero-why').textContent = whyLine(i);
     $('hero-meta').textContent = [agencyName(i.agency), topicName(i.topic), '영향도 ' + PRIO[i.priority]].join(' · ');
     var go = $('hero-go'); go.hidden = !i.url; if (i.url) go.href = i.url; else go.removeAttribute('href');
@@ -1676,8 +1719,9 @@ PAGE_SCRIPT = r"""<script>
     $('f-clear').addEventListener('click', function () { clearFilters(); render(); });
     $('x-tsv').addEventListener('click', function () { copyText(tsvText(exportRows(SHOWN)), SHOWN.length + '건 복사 · Excel 에 붙여넣기'); });
     $('x-csv').addEventListener('click', function () { saveFile('regradar-' + TODAY + '.csv', csvText(exportRows(SHOWN)), 'text/csv'); });
-    $('hero-prev').addEventListener('click', function () { heroAt = (heroAt + HERO.length - 1) % HERO.length; drawHero(); });
-    $('hero-next').addEventListener('click', function () { heroAt = (heroAt + 1) % HERO.length; drawHero(); });
+    $('hero-prev').addEventListener('click', function () { heroAt = (heroAt + HERO.length - 1) % HERO.length; heroOpen = false; drawHero(); });
+    $('hero-next').addEventListener('click', function () { heroAt = (heroAt + 1) % HERO.length; heroOpen = false; drawHero(); });
+    $('hero-more').addEventListener('click', function () { heroOpen = !heroOpen; drawHero(); });
     $('hero-open').addEventListener('click', function () { if (HERO[heroAt]) openSheet(HERO[heroAt].item); });
     $('s-x').addEventListener('click', closeSheet);
     $('s-star').addEventListener('click', function () { if (OPEN) toggleStar(OPEN); });

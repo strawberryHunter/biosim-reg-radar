@@ -12,56 +12,56 @@
       "type": "section",
       "text": {
         "type": "mrkdwn",
-        "text": "• *FDA* <file://<repo>/tests/fixtures/purplebook/purplebook_2026_october.csv?bla=769002&product=001|FDA Purple Book: interchangeable designation on 2026-10-14 — Denosyn (denosumab-synb), reference Refbone (denosumab), Northwind Bio>\n  담당 RA / BD · Review impact on substitution strategy"
+        "text": "• *FDA* <file://<repo>/tests/fixtures/purplebook/purplebook_2026_october.csv?bla=769002&product=001|FDA Purple Book: interchangeable designation on 2026-10-14 — Denosyn (denosumab-synb), reference Refbone (denosumab), Northwind Bio>\n  담당 RA / BD · 대체조제 전략 영향 검토"
       }
     },
     {
       "type": "section",
       "text": {
         "type": "mrkdwn",
-        "text": "• *FDA* <file://<repo>/tests/fixtures/purplebook/purplebook_2026_october.csv?bla=769003&product=001|FDA Purple Book: interchangeable designation on 2026-10-09 — Aflisyn (aflibercept-sync), reference Refeye (aflibercept), Fabrikam Pharma>\n  담당 RA / BD · Review impact on substitution strategy"
+        "text": "• *FDA* <file://<repo>/tests/fixtures/purplebook/purplebook_2026_october.csv?bla=769003&product=001|FDA Purple Book: interchangeable designation on 2026-10-09 — Aflisyn (aflibercept-sync), reference Refeye (aflibercept), Fabrikam Pharma>\n  담당 RA / BD · 대체조제 전략 영향 검토"
       }
     },
     {
       "type": "section",
       "text": {
         "type": "mrkdwn",
-        "text": "• *EMA* <https://example.org/ema/medicines/synmira|EMA: CHMP positive opinion on 2026-11-12 — Synmira (adalimumab), biosimilar, Contoso Biologics>\n  담당 RA / BD · Check competitor launch timing and label differences"
+        "text": "• *EMA* <https://example.org/ema/medicines/synmira|EMA: CHMP positive opinion on 2026-11-12 — Synmira (adalimumab), biosimilar, Contoso Biologics>\n  담당 RA / BD · 경쟁 제품 출시 시점과 라벨 차이 확인"
       }
     },
     {
       "type": "section",
       "text": {
         "type": "mrkdwn",
-        "text": "• *EMA* <https://example.org/ema/medicines/pullback|EMA: withdrawal of application for marketing authorisation on 2026-11-16 — Pullback (trastuzumab), biosimilar, Tailspin Therapeutics>\n  담당 RA / BD · Check competitor launch timing and label differences"
+        "text": "• *EMA* <https://example.org/ema/medicines/pullback|EMA: withdrawal of application for marketing authorisation on 2026-11-16 — Pullback (trastuzumab), biosimilar, Tailspin Therapeutics>\n  담당 RA / BD · 경쟁 제품 출시 시점과 라벨 차이 확인"
       }
     },
     {
       "type": "section",
       "text": {
         "type": "mrkdwn",
-        "text": "• *EMA* <https://example.org/ema/medicines/denosyn|EMA: marketing authorisation granted on 2026-11-17 — Denosyn (denosumab), biosimilar, Northwind Bio>\n  담당 RA / BD · Check competitor launch timing and label differences"
+        "text": "• *EMA* <https://example.org/ema/medicines/denosyn|EMA: marketing authorisation granted on 2026-11-17 — Denosyn (denosumab), biosimilar, Northwind Bio>\n  담당 RA / BD · 경쟁 제품 출시 시점과 라벨 차이 확인"
       }
     },
     {
       "type": "section",
       "text": {
         "type": "mrkdwn",
-        "text": "• *EMA* <https://example.org/ema/dhpc/tocisyn|EMA DHPC on 2026-11-18 (medication error; quality defect) — Tocisyn (tocilizumab)>\n  담당 PV / RA · Check whether class labeling change applies to our products"
+        "text": "• *EMA* <https://example.org/ema/dhpc/tocisyn|EMA DHPC on 2026-11-18 (medication error; quality defect) — Tocisyn (tocilizumab)>\n  담당 PV / RA · 같은 계열 표시 변경이 우리 제품에 해당하는지 확인"
       }
     },
     {
       "type": "section",
       "text": {
         "type": "mrkdwn",
-        "text": "• *EMA* <https://example.org/ema/medicines/rejectimab|EMA: refusal of marketing authorisation on 2026-11-20 — Rejectimab (rituximab), biosimilar, Fabrikam Pharma>\n  담당 RA / BD · Check competitor launch timing and label differences"
+        "text": "• *EMA* <https://example.org/ema/medicines/rejectimab|EMA: refusal of marketing authorisation on 2026-11-20 — Rejectimab (rituximab), biosimilar, Fabrikam Pharma>\n  담당 RA / BD · 경쟁 제품 출시 시점과 라벨 차이 확인"
       }
     },
     {
       "type": "section",
       "text": {
         "type": "mrkdwn",
-        "text": "• *EMA* <https://example.org/ema/dhpc/infsyn|EMA DHPC on 2026-11-21 (safety signal), outcome: variation — Infsyn (infliximab)>\n  담당 PV / RA · Check whether class labeling change applies to our products"
+        "text": "• *EMA* <https://example.org/ema/dhpc/infsyn|EMA DHPC on 2026-11-21 (safety signal), outcome: variation — Infsyn (infliximab)>\n  담당 PV / RA · 같은 계열 표시 변경이 우리 제품에 해당하는지 확인"
       }
     }
   ]
