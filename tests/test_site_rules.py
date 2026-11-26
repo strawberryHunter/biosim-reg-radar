@@ -25,7 +25,7 @@ FIELDS = ("topic", "molecules", "biosimilar", "score", "priority", "owner", "act
 HARNESS = r"""
 const fs = require('fs');
 const block = fs.readFileSync(process.argv[2], 'utf8'), input = JSON.parse(fs.readFileSync(process.argv[3], 'utf8'));
-const names = 'dayDiff addDays ddayText weekRange makeRules nextDue isSoon heroKey pickHero scoreParts csvText tsvText icsText calendarUrl briefText parsePaste';
+const names = 'dayDiff addDays ddayText weekRange makeRules nextDue isSoon heroKey tailTitles pickHero scoreParts csvText tsvText icsText calendarUrl briefText parsePaste';
 const T = new Function(block + '\nreturn {' + names.split(' ').join(',') + '};')();
 const rx = T.makeRules(input.rules);
 const arg = a => (a && a.__fn__ === 'all') ? (() => true) : a;
@@ -123,6 +123,21 @@ def test_hero_folds_the_same_event_into_one_card(tmp_path):
     assert [r["item"]["key"] for r in rows] == ["guide-1", "guide-2"]               # 성분 없는 공지는 서로 다른 문서일 수 있어 묶지 않는다
     got = js(tmp_path, ["heroKey", items[0]], ["heroKey", items[7]], ["heroKey", it("x", ["b", "a"], ed="2026-12-01")])
     assert got == ["FDA|interchangeability|aflibercept|2026-11-25||", "", "FDA|interchangeability|a+b|2026-11-25||2026-12-01"]
+
+
+def test_grouped_titles_drop_the_part_they_share_with_the_lead(tmp_path):
+    lead = "FDA Purple Book: interchangeable designation on 2026-10-22 — Ahzantive (aflibercept-mrbb), reference Eylea"
+    others = ["FDA Purple Book: interchangeable designation on 2026-10-22 — Enzeevu (aflibercept-abzv), reference Eylea",
+              "FDA Purple Book: interchangeable designation on 2026-10-22 — Pavblu (aflibercept-ayyh), reference Eylea"]
+    got = js(tmp_path, ["tailTitles", lead, others], ["tailTitles", "Approval of A", ["Approval of B"]],
+             ["tailTitles", "FDA approves adalimumab-aaty", ["EMA recommends adalimumab"]],
+             ["tailTitles", "Same title for both notices", ["Same title for both notices"]],
+             ["tailTitles", "아달리무맙 바이오시밀러 품목허가 (가나제약)", ["아달리무맙 바이오시밀러 품목허가 (다라제약)"]])
+    assert got == [["Enzeevu (aflibercept-abzv), reference Eylea", "Pavblu (aflibercept-ayyh), reference Eylea"],
+                   ["Approval of B"],                       # 겹침이 16자보다 짧으면 그대로
+                   ["EMA recommends adalimumab"],           # 겹치는 앞부분이 없으면 그대로
+                   ["Same title for both notices"],         # 제목이 똑같으면 빈 줄을 만들지 않는다
+                   ["(다라제약)"]]
 
 
 def test_score_parts_split_only_when_weights_still_add_up(tmp_path):

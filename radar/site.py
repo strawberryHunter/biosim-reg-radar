@@ -280,7 +280,9 @@ main { padding-block: 22px 72px; }
 .hero-main h2 button:hover { color: var(--brand-strong); }
 .hero-why { margin: 0; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .hero-meta { font-size: var(--t13); color: var(--muted); }
-.hero-list { list-style: none; margin: 4px 0 0; padding: 8px 0 0; border-top: 1px solid var(--line); display: grid; gap: 2px; }
+.hero-list { list-style: none; margin: 4px 0 0; padding: 8px 0 0; border-top: 1px solid var(--line); display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; }
+#hero-more .ic { width: 13px; height: 13px; transition: transform .15s; }
+#hero-more[aria-expanded="true"] .ic { transform: rotate(180deg); }
 .hero-list button { border: 0; background: none; padding: 3px 0; width: 100%; text-align: left; font: inherit; font-size: var(--t13); color: var(--ink);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hero-list button:hover { color: var(--brand-strong); text-decoration: underline; }
@@ -744,6 +746,12 @@ PAGE_SCRIPT = r"""<script>
     if (!i.molecules || !i.molecules.length) return '';
     return [i.agency, i.topic, i.molecules.slice().sort().join('+'), String(i.published || '').slice(0, 10), i.cd || '', i.ed || ''].join('|');
   }
+  function tailTitles(lead, others) {           // 묶인 제목에서 대표 제목과 똑같은 앞부분을 뺀다 (단어 경계까지만. 겹침이 16자보다 짧으면 그대로)
+    var n = lead.length;
+    others.forEach(function (t) { var k = 0; while (k < n && k < t.length && t[k] === lead[k]) k++; n = k; });
+    var cut = lead.slice(0, n).lastIndexOf(' ') + 1;
+    return others.map(function (t) { return cut >= 16 && t.length > n ? t.slice(cut) : t; });
+  }
   function pickHero(items, today, cfg, isOpen) { // 먼저 볼 것 3장: ① 높음 · 임박(남은 날 적은 순) ② 높음(점수순) ③ 보통 · 임박. 같은 사건은 한 장(more)
     var rows = [];
     items.forEach(function (i) {
@@ -854,7 +862,7 @@ PAGE_SCRIPT = r"""<script>
   var LISTS = { 'new': 1, soon: 1, consult: 1, past: 1, all: 1, saved: 1 };
   var ICONS = {
     search: 'M11 4a7 7 0 1 1 0 14a7 7 0 0 1 0-14zM20 20l-3.5-3.5', menu: 'M4 7h16M4 12h16M4 17h16', close: 'M6 6l12 12M18 6L6 18',
-    plus: 'M12 5v14M5 12h14', left: 'M14.5 6l-6 6l6 6', right: 'M9.5 6l6 6l-6 6',
+    plus: 'M12 5v14M5 12h14', left: 'M14.5 6l-6 6l6 6', right: 'M9.5 6l6 6l-6 6', down: 'M6 9.5l6 6l6-6',
     bookmark: 'M7 4h10a1 1 0 0 1 1 1v15l-6-4l-6 4V5a1 1 0 0 1 1-1z', external: 'M9 7h8v8M17 7L7 17', copy: 'M9 9h10v10H9zM5 15V5h10',
     calendar: 'M5 6h14v14H5zM5 10h14M9 4v4M15 4v4', refresh: 'M19 12a7 7 0 1 1-2.05-4.95M19 5v4h-4',
     theme: 'M12 3.5a8.5 8.5 0 1 0 0 17a8.5 8.5 0 0 0 0-17zM12 3.5v17', download: 'M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14',
@@ -1108,11 +1116,12 @@ PAGE_SCRIPT = r"""<script>
     badge.textContent = h.due ? DUE[h.due.kind] + ' ' + ddayText(h.due.date, TODAY) : PRIO[i.priority] + ' ' + i.score + '점';
     $('hero-new').hidden = !i.fresh;
     var more = $('hero-more'), list = $('hero-list');
-    more.hidden = !h.more.length; more.textContent = '외 ' + h.more.length + '건';
+    more.hidden = !h.more.length; more.replaceChildren(document.createTextNode('외 ' + h.more.length + '건'), icon('down'));
     if (!h.more.length) heroOpen = false;
     more.setAttribute('aria-expanded', String(heroOpen)); list.hidden = !heroOpen; list.replaceChildren();
-    if (heroOpen) h.more.forEach(function (x) {
-      var b = el('button', null, x.title); b.type = 'button'; b.title = x.title;
+    var tails = heroOpen ? tailTitles(i.title, h.more.map(function (x) { return x.title; })) : [];
+    if (heroOpen) h.more.forEach(function (x, n) {
+      var b = el('button', null, tails[n]); b.type = 'button'; b.title = x.title;
       b.addEventListener('click', function () { openSheet(x); });
       var li = el('li'); li.appendChild(b); list.appendChild(li);
     });
