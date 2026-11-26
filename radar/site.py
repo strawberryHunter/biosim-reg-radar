@@ -71,6 +71,14 @@ def merge_items(runs: list[dict]) -> list[dict]:
     return sorted(seen.values(), key=lambda r: (r["found"], r["score"]), reverse=True)
 
 
+def current_duty(items: list[dict], wl: dict) -> list[dict]:
+    """담당 · 권장 조치는 유형으로만 정해진다. 수집 당시 문구 대신 지금 watchlist 의 문구를 싣는다 (문구를 고치면 쌓인 소식에도 반영)."""
+    topics = wl["topics"]
+    for row in items:
+        _, row["owner"], row["action"] = topics.get(row["topic"], topics["other"])
+    return items
+
+
 def feed_host(url: str) -> str:
     """피드 주소의 사이트 이름. 중계된 파일(file://…/relay/<사이트>/x.xml)은 원래 사이트 + "(중계)"."""
     if url.startswith("file://"):
@@ -91,9 +99,10 @@ def site_data(runs: list[dict], built_at: str, trigger: str = "", schedule: str 
     wl 을 주면 "소식 추가" 가 수집된 공지와 같은 규칙으로 분류하도록 규칙을 함께 넣는다 (없으면 그 기능이 꺼진다)."""
     last = runs[-1]
     new_last = [i["id"] for i in last["items"]]
+    items = current_duty(merge_items(runs), wl) if wl else merge_items(runs)
     return {"built_at": built_at, "mode": last.get("mode", "synthetic"), "agencies": last.get("agencies", []),
             "last_run": last["run_date"], "runs": len(runs), "new_last": new_last,
-            "items": merge_items(runs), "feeds": feed_rows(last),
+            "items": items, "feeds": feed_rows(last),
             "failures": {a: failure_text(w) for a, w in last.get("failures", {}).items()},
             "app": {"trigger": trigger}, "schedule": schedule,
             "bonus": {"molecule": MOLECULE_BONUS, "biosimilar": BIOSIMILAR_BONUS},

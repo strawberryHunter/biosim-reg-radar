@@ -110,7 +110,7 @@
     <tr><td><code>[molecules]</code></td><td>포트폴리오 성분. 제목에 있으면 <b>+3점</b></td><td><code>portfolio = ["adalimumab", "aflibercept", …]</code></td></tr>
     <tr><td><code>[molecules.aliases]</code></td><td>같은 성분의 다른 이름(한글·일본어·제품명)</td><td><code>aflibercept = ["애플리버셉트", "アフリベルセプト"]</code></td></tr>
     <tr><td><code>[regions]</code></td><td>시장 가중치. 높을수록 점수가 큼</td><td><code>weights = { US = 3, EU = 3, KR = 2, JP = 2, CA = 1, AU = 1 }</code></td></tr>
-    <tr><td><code>[topics]</code></td><td>유형별 [가중치, 담당, 권장 조치]</td><td><code>safety = [5, "PV / RA", "Check whether class labeling …"]</code></td></tr>
+    <tr><td><code>[topics]</code></td><td>유형별 [가중치, 담당, 권장 조치]</td><td><code>safety = [5, "PV / RA", "같은 계열 표시 변경이 …"]</code></td></tr>
     <tr><td><code>[thresholds]</code></td><td>높음·보통 기준 점수</td><td><code>high = 9</code>, <code>medium = 6</code></td></tr>
     <tr><td><code>[digest]</code></td><td>Markdown 의 "낮음" 목록 최대 건수 (HTML 에는 전부)</td><td><code>low_items_max = 10</code></td></tr>
     <tr><td><code>[dedupe]</code></td><td>이미 보낸 공지를 며칠 기억할지</td><td><code>retention_days = 90</code></td></tr>
@@ -249,9 +249,9 @@ skip_title_patterns = ["^What's New"]   # 공지가 아닌 안내 페이지 제�
   <h3>Slack 메시지 모양 (<code>RADAR_POST=true</code> 일 때)</h3>
 <pre>규제 동향 2026-11-24 — 신규 17건, 높음 9건
 • FDA  Interchangeable designation granted for denosumab biosimilar SYN-766
-  담당 RA / BD · Review impact on substitution strategy
+  담당 RA / BD · 대체조제 전략 영향 검토
 • MFDS ustekinumab 바이오시밀러 약가 산정 결과 고시
-  담당 BD / Market Access · Update pricing model for affected market
+  담당 BD / Market Access · 해당 시장 약가 모델 갱신
 …</pre>
   <p class="muted">높음만 올라갑니다. 새 공지가 없는 날에는 "신규 0건" 한 줄이 올라가 실행됐음을 알립니다.</p>
 </section>

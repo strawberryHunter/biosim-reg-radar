@@ -76,7 +76,7 @@ scripts/daily.sh
 ```
 규제 동향 2026-11-24 — 신규 17건, 높음 9건
 • FDA  Interchangeable designation granted for denosumab biosimilar SYN-766
-  담당 RA / BD · Review impact on substitution strategy
+  담당 RA / BD · 대체조제 전략 영향 검토
 …
 ```
 

@@ -23,7 +23,7 @@
    ],
    "biosimilar": true,
    "owner": "RA / BD",
-   "action": "Review impact on substitution strategy",
+   "action": "대체조제 전략 영향 검토",
    "date_estimated": false,
    "summary": "[SYNTHETIC] Demo record for FDA. Fictional notice about denosumab; not a real announcement.",
    "subjects": [
@@ -47,7 +47,7 @@
    ],
    "biosimilar": true,
    "owner": "RA / BD",
-   "action": "Check competitor launch timing and label differences",
+   "action": "경쟁 제품 출시 시점과 라벨 차이 확인",
    "date_estimated": false,
    "summary": "[SYNTHETIC] Demo record for FDA. Fictional notice about ustekinumab; not a real announcement.",
    "subjects": [
@@ -72,7 +72,7 @@
    ],
    "biosimilar": true,
    "owner": "RA / BD",
-   "action": "Check competitor launch timing and label differences",
+   "action": "경쟁 제품 출시 시점과 라벨 차이 확인",
    "date_estimated": false,
    "summary": "[SYNTHETIC] Demo record for EMA. Fictional notice about omalizumab; not a real announcement.",
    "subjects": [
@@ -97,7 +97,7 @@
    ],
    "biosimilar": true,
    "owner": "RA / BD",
-   "action": "Check competitor launch timing and label differences",
+   "action": "경쟁 제품 출시 시점과 라벨 차이 확인",
    "date_estimated": false,
    "summary": "[SYNTHETIC] Demo record for EMA. Fictional notice about tocilizumab; not a real announcement.",
    "subjects": [
@@ -122,7 +122,7 @@
    ],
    "biosimilar": true,
    "owner": "BD / Market Access",
-   "action": "Update pricing model for affected market",
+   "action": "해당 시장 약가 모델 갱신",
    "date_estimated": false,
    "summary": "[SYNTHETIC] Demo record for MFDS. Fictional notice about ustekinumab; not a real announcement.",
    "subjects": [
@@ -147,7 +147,7 @@
    ],
    "biosimilar": true,
    "owner": "BD / Market Access",
-   "action": "Update pricing model for affected market",
+   "action": "해당 시장 약가 모델 갱신",
    "date_estimated": false,
    "summary": "[SYNTHETIC] Demo record for MFDS. Fictional notice about aflibercept; not a real announcement.",
    "subjects": [
@@ -172,7 +172,7 @@
    ],
    "biosimilar": true,
    "owner": "RA / BD",
-   "action": "Review impact on substitution strategy",
+   "action": "대체조제 전략 영향 검토",
    "date_estimated": false,
    "summary": "[SYNTHETIC] Demo record for TGA. Fictional notice about infliximab; not a real announcement.",
    "subjects": [
@@ -196,7 +196,7 @@
    ],
    "biosimilar": true,
    "owner": "RA / BD",
-   "action": "Check competitor launch timing and label differences",
+   "action": "경쟁 제품 출시 시점과 라벨 차이 확인",
    "date_estimated": false,
    "summary": "[SYNTHETIC] Demo record for PMDA. Fictional notice about bevacizumab; not a real announcement.",
    "subjects": [
@@ -221,7 +221,7 @@
    ],
    "biosimilar": false,
    "owner": "PV / RA",
-   "action": "Check whether class labeling change applies to our products",
+   "action": "같은 계열 표시 변경이 우리 제품에 해당하는지 확인",
    "date_estimated": false,
    "summary": "[SYNTHETIC] Demo record for MFDS. Fictional notice about trastuzumab; not a real announcement.",
    "subjects": [
@@ -243,7 +243,7 @@
    "molecules": [],
    "biosimilar": true,
    "owner": "RA",
-   "action": "Assess impact; decide whether to submit comments before deadline",
+   "action": "영향 평가, 마감 전 의견 제출 여부 결정",
    "date_estimated": false,
    "summary": "[SYNTHETIC] Demo record for MFDS. Fictional notice about regulatory procedure; not a real announcement.",
    "subjects": [
@@ -265,7 +265,7 @@
    "molecules": [],
    "biosimilar": true,
    "owner": "RA / QA",
-   "action": "Gap-assess current dossiers and SOPs against final text",
+   "action": "현재 허가 자료 · SOP와 최종본 차이 분석",
    "date_estimated": false,
    "summary": "[SYNTHETIC] Demo record for PMDA. Fictional notice about regulatory procedure; not a real announcement.",
    "subjects": [
@@ -288,7 +288,7 @@
    "molecules": [],
    "biosimilar": false,
    "owner": "RA / QA",
-   "action": "Gap-assess current dossiers and SOPs against final text",
+   "action": "현재 허가 자료 · SOP와 최종본 차이 분석",
    "date_estimated": false,
    "summary": "[SYNTHETIC] Demo record for FDA. Fictional notice about regulatory procedure; not a real announcement.",
    "subjects": [
@@ -310,7 +310,7 @@
    "molecules": [],
    "biosimilar": false,
    "owner": "RA / QA",
-   "action": "Gap-assess current dossiers and SOPs against final text",
+   "action": "현재 허가 자료 · SOP와 최종본 차이 분석",
    "date_estimated": false,
    "summary": "[SYNTHETIC] Demo record for PMDA. Fictional notice about regulatory procedure; not a real announcement.",
    "subjects": [
@@ -332,7 +332,7 @@
    "molecules": [],
    "biosimilar": false,
    "owner": "QA",
-   "action": "Read observations; compare with own site practices",
+   "action": "지적 사항 확인, 우리 제조소 관행과 비교",
    "date_estimated": false,
    "summary": "[SYNTHETIC] Demo record for EMA. Fictional notice about regulatory procedure; not a real announcement.",
    "subjects": [
@@ -354,7 +354,7 @@
    "molecules": [],
    "biosimilar": false,
    "owner": "QA",
-   "action": "Read observations; compare with own site practices",
+   "action": "지적 사항 확인, 우리 제조소 관행과 비교",
    "date_estimated": false,
    "summary": "[SYNTHETIC] Demo record for EMA. Fictional notice about regulatory procedure; not a real announcement.",
    "subjects": [
@@ -376,7 +376,7 @@
    "molecules": [],
    "biosimilar": false,
    "owner": "RA",
-   "action": "FYI",
+   "action": "참고",
    "date_estimated": false,
    "summary": "[SYNTHETIC] Demo record for FDA. Fictional notice about regulatory procedure; not a real announcement.",
    "subjects": [],
@@ -396,7 +396,7 @@
    "molecules": [],
    "biosimilar": false,
    "owner": "RA",
-   "action": "FYI",
+   "action": "참고",
    "date_estimated": false,
    "summary": "[SYNTHETIC] Demo record for HC. Fictional notice about regulatory procedure; not a real announcement.",
    "subjects": [],
