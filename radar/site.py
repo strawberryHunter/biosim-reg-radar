@@ -1843,16 +1843,23 @@ PAGE_SCRIPT = r"""<script>
     setTimeout(function () { if (!APP.loaded) { APP.loaded = true; render(); toast('팀 기록 응답 없음 · 새로고침'); } }, 10000);
     rebuild(); render();
   }
+  function recordCollect(ok, code, detail) {   // 누른 결과를 팀 기록(diag/collect)에 남긴다. 버튼이 안 될 때 이유를 화면 밖에서 읽을 수 있게
+    if (!APP.db || !APP.canWrite) return;
+    var doc = { at: new Date().toISOString(), by: APP.me, ok: ok, code: code, detail: String(detail || '').slice(0, 200), trigger: D.app.trigger, built: D.built_at };
+    Promise.resolve().then(function () { return APP.db.collection('diag').doc('collect').set(doc); })
+      .catch(function (e) { toast((ok ? '수집 요청함' : '수집 요청 실패') + ' · 결과 기록 실패 (' + (e && e.code || '오류') + ')'); });
+  }
   function startCollect(mcp) {
     if (!D.app || !D.app.trigger) return;
     var b = $('collect-now'); b.hidden = false;
     b.addEventListener('click', function () {
       b.disabled = true; msg('수집 요청 중');
       mcp.callTool('Claude Code Remote', 'fire_trigger', { trigger_id: D.app.trigger }).then(function () {
-        msg('수집 요청함 · 5~10분 뒤 새 결과로 바뀜');
+        msg('수집 요청함 · 5~10분 뒤 새 결과로 바뀜'); recordCollect(true, '');
       }).catch(function (e) {
         b.disabled = false;
         var code = e && e.code;
+        recordCollect(false, code || '오류', e && e.message);
         if (code === 'not_granted' || code === 'consent_required') msg('Claude Code 연결 허용 필요');
         else if (code === 'blocked_by_policy' || code === 'not_in_manifest') { b.hidden = true; msg('이 계정은 지금 수집 사용 불가'); }
         else msg('수집 요청 실패 (' + (code || '오류') + ') · 정기 수집은 그대로 진행');
