@@ -199,5 +199,6 @@ def to_items_json(items: list[Announcement], run_date: str, meta: DigestMeta | N
         "volume": {a: {"count": n, "median": mid} for a, (n, mid) in meta.volume.items()},
         "skipped": meta.skipped,
         "feeds": meta.feeds,
-        "items": [{k: getattr(a, k) for k in ITEM_FIELDS} for a in sort_items(items)],
+        "items": [{k: getattr(a, k) for k in ITEM_FIELDS} | ({"section": a.section} if a.section else {})   # 피드 분류 칸은 있을 때만
+                  for a in sort_items(items)],
     }

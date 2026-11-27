@@ -112,6 +112,20 @@ def test_page_data_is_rescored_only_when_rules_are_given(tmp_path):
     assert (rows["x"]["topic"], rows["x"]["action"], rows["y"]["priority"]) == ("other", "FYI", "low") and "was" not in rows["x"]
 
 
+def test_feed_section_reaches_page_data_and_decides_scope(tmp_path):
+    """피드의 분류 칸은 있는 기록에만 실리고, 다시 계산할 때 범위 밖 판정에 쓰인다. 칸을 남기지 않던 때의 기록은 그대로."""
+    wl = load_watchlist(ROOT / "tests" / "fixtures" / "watchlist.toml")
+    hc = dict(agency="HC", region="CA", url="https://example.org/alert-recall/x")
+    dev = stored("SYN infusion pump", "safety", 6, "medium", id="d", summary="Recall due to a risk of leakage.", subjects=[], comment_due="",
+                 effective="", section="Medical devices", **hc)
+    old = stored("SYN infusion pump", "safety", 6, "medium", id="o", **hc)
+    run_file(tmp_path, "2026-11-27", [dev, old])
+    rows = {r["id"]: r for r in site.site_data(site.load_runs(tmp_path), "t", wl=wl)["items"]}
+    assert (rows["d"]["section"], rows["d"]["topic"], rows["d"]["priority"], rows["d"]["was"]["priority"]) == ("Medical devices", "other", "low", "medium")
+    assert "section" not in rows["o"] and (rows["o"]["topic"], rows["o"]["priority"]) == ("safety", "medium") and "was" not in rows["o"]
+    assert "section" not in {k for r in site.site_data(site.load_runs(ROOT / "sample_output"), "t")["items"] for k in r}   # 합성 데이터 형식은 그대로
+
+
 def test_untrusted_titles_and_links_cannot_break_the_page(tmp_path):
     run_file(tmp_path, "2026-11-25", [item("x", title="</script><script>alert(1)</script>", url="javascript:alert(1)")])
     html = site.render_page(site.site_data(site.load_runs(tmp_path), "t"))
@@ -210,6 +224,7 @@ def test_page_is_an_app_with_sidebar_views_and_detail_sheet():
     assert "s-edit-title" in script and "s-edit-agency" in script          # 직접 추가한 소식은 상세에서 제목·기관을 고친다
     assert 'id="env-run"' in body and "h === 'selfcheck'" in script and "collection('diag').doc('last')" in script   # 환경 점검
     assert script.count("recordCollect(") == 3 and "collection('diag').doc('collect')" in script              # 지금 수집 누른 결과 기록
+    assert "RX.outOfScope(i.title, i.url, i.section)" in script and "'피드 분류 ' + i.section" in script          # 피드 분류 칸으로 범위 밖
     assert "pin.id = 's-date-paste'" in script and "datesPatch(found, note(i.key).dates)" in script           # 원문 붙여넣기 → 날짜
     views = re.search(r"var VIEWS = \{(.*?)\n  \};", script, re.S).group(1)
     assert all(re.search(rf"\b'?{v}'?: \{{", views) for v in ("new", "soon", "consult", "past", "all", "saved", "brief", "rules", "feeds", "help"))

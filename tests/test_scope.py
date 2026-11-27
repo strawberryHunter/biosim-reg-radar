@@ -51,3 +51,27 @@ def test_scope_section_is_optional_and_checked():
     assert watchlist_problems(wl) == [] and classify(ann("[보도참고] 제조일자 없는 한식메주 회수 조치"), wl).topic == "safety"
     assert any("정규식 오류" in p for p in watchlist_problems(WL | {"scope": {"exclude_title": ["(식품"]}}))
     assert any("[scope] exclude_url" in p for p in watchlist_problems(WL | {"scope": {"exclude_url": "/food/"}}))
+
+
+def hc(title: str, section: str) -> Announcement:
+    return classify(Announcement(id=title, agency="HC", region="CA", published="2026-11-25", title=title,
+                                 summary="Recall due to a risk of leakage.", url="https://example.org/alert-recall/x", section=section), WL)
+
+
+def test_feed_section_marks_a_notice_out_of_scope():
+    """피드의 분류 칸(캐나다 회수 피드의 "Medical devices")으로 가린다: 제목·주소로는 가릴 수 없는 공지."""
+    url = "https://example.org/alert-recall/x"
+    assert out_of_scope("SYN infusion pump", url, WL["scope"], "Medical devices") is True
+    assert out_of_scope("SYN infusion pump", url, WL["scope"], "Drugs") is False
+    assert out_of_scope("SYN infusion pump", url, WL["scope"]) is False                 # 분류 칸이 없는 피드는 전과 같다
+    assert out_of_scope("SYN infusion pump", url, WL["scope"] | {"exclude_section": [".*"]}, "") is False   # 빈 칸은 어떤 단어에도 안 맞는다
+    drug, device = hc("SYN infusion pump", "Drugs"), hc("SYN infusion pump", "Medical devices")
+    assert (drug.topic, drug.score, drug.priority) == ("safety", 6, "medium")           # 안전성 5 + 캐나다 1
+    assert (device.topic, device.score, device.priority) == ("other", 2, "low")
+    kept = hc("SYN adalimumab autoinjector", "Medical devices")                         # 우리 성분은 내리지 않는다
+    assert kept.topic == "safety" and kept.molecules == ["adalimumab"]
+
+
+def test_exclude_section_is_checked():
+    assert any("exclude_section" in p and "정규식 오류" in p for p in watchlist_problems(WL | {"scope": {"exclude_section": ["(device"]}}))
+    assert any("[scope] exclude_section" in p for p in watchlist_problems(WL | {"scope": {"exclude_section": "device"}}))

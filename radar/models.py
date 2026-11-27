@@ -16,6 +16,8 @@ class Announcement:
     synthetic: bool = False
     # 원본에서 날짜를 읽지 못해 수집일로 대신 채웠으면 True
     date_estimated: bool = False
+    # 피드가 항목에 붙인 분류 칸 (RSS category, 없으면 dc:creator). 범위 밖 판정(watchlist [scope] exclude_section)에만 쓴다
+    section: str = ""
 
     # filled by the classifier
     topic: str = "other"

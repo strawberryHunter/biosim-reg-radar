@@ -19,6 +19,7 @@ from .models import Announcement
 # 독자가 KST 아침에 읽으므로 날짜 경계를 KST 로 맞춘다. 한국은 일광절약시간이 없어 고정 오프셋으로 충분하다.
 KST = timezone(timedelta(hours=9), "KST")
 SUMMARY_MAX_CHARS = 500
+SECTION_MAX_CHARS = 80
 NO_TITLE = "(제목 없음)"
 
 # expat 이 직접 읽을 수 있는 인코딩. 이 밖의 인코딩(EUC-KR 등)은 파이썬 코덱으로 먼저 디코드한다.
@@ -151,6 +152,7 @@ def _to_announcement(el: ET.Element, agency: str, region: str, language: str, fe
         id=raw_id, agency=agency, region=region, published=published or fetched_on,
         title=title, summary=summary, url=link, language=language,
         date_estimated=published is None,
+        section=clean_text(_child_text(el, "category", "creator"))[:SECTION_MAX_CHARS],
     )
 
 
