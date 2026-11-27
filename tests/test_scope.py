@@ -25,6 +25,10 @@ def ann(title: str, region: str = "KR", url: str = "https://example.org/x") -> A
     ("「의약품 품목허가 규정」 일부개정고시안 행정예고(식품의약품안전처 공고 제2026-540호)", "", False),   # 기관 이름의 "식품" 은 아님
     ("「조직은행 허가 규정」 일부개정고시안 행정예고(식품의약품안전처 공고 제2026-540호)", "", True),     # 인체조직은 의약품이 아님
     ("[보도참고] 인체조직 관리 규정 행정예고", "", True),
+    ("식약처, 식품.의약품 등 시험.검사기관 기획 점검 실시", "", False),                                  # 의약품이 바로 이어지면 식품 공지가 아님
+    ("식품·의약품 분야 시험·검사 발전 계획", "", False),
+    ("식품, 의약품 안전관리 합동 점검", "", False),
+    ("수입식품 행정규제 정비", "", True),
     ("Over-the-Counter Monograph Order Requests: Format and Content", "", True),                      # 일반의약품 모노그래프는 생물의약품과 무관
     ("OTC Monograph Drug User Fee Rates", "", True),
     ("Nonprescription Drug Product With an Additional Condition for Nonprescription Use", "", False),   # 모노그래프가 아닌 일반의약품 공지는 그대로

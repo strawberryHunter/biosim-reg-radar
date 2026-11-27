@@ -315,6 +315,9 @@ main { padding-block: 22px 72px; }
 .hero-list { list-style: none; margin: 4px 0 0; padding: 8px 0 0; border-top: 1px solid var(--line); display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; }
 #hero-more .ic { width: 13px; height: 13px; transition: transform .15s; }
 #hero-more[aria-expanded="true"] .ic { transform: rotate(180deg); }
+.fold .ic { width: 13px; height: 13px; transition: transform .15s; }
+.fold[aria-expanded="true"] .ic { transform: rotate(180deg); }
+.card .hero-list { margin: 0; }
 .hero-list button { border: 0; background: none; padding: 3px 0; width: 100%; text-align: left; font: inherit; font-size: var(--t13); color: var(--ink);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hero-list button:hover { color: var(--brand-strong); text-decoration: underline; }
@@ -817,6 +820,16 @@ PAGE_SCRIPT = r"""<script>
     });
     return out.slice(0, 3);
   }
+  function foldSame(rows) {                     // 목록에서 같은 사건(heroKey)을 한 장으로: [{ item, more }]. 순서는 먼저 나온 소식 기준, 성분 없는 소식은 묶지 않는다
+    var out = [], lead = {};
+    rows.forEach(function (i) {
+      var k = heroKey(i);
+      if (k && lead[k]) { lead[k].more.push(i); return; }
+      var g = { item: i, more: [] }; if (k) lead[k] = g;
+      out.push(g);
+    });
+    return out;
+  }
   function scoreParts(R, bonus, i) {            // 점수 근거. 저장된 점수와 지금 가중치가 맞을 때만 유형 · 시장을 나눠 보여 준다
     var m = i.molecules && i.molecules.length ? bonus.molecule : 0, b = i.biosimilar ? bonus.biosimilar : 0, base = i.score - m - b;
     var tw = R && R.topics[i.topic] ? R.topics[i.topic][0] : null, rw = R ? (R.regions[i.region] != null ? R.regions[i.region] : 1) : null;
@@ -920,7 +933,7 @@ PAGE_SCRIPT = r"""<script>
   var S = { triage: {}, notes: {}, added: {}, marks: {} };
   var APP = { db: null, user: null, me: '', names: {}, canWrite: true, sample: null, dl: null, mcp: null, loaded: !IN_APP, ready: Promise.resolve() };
   var state = { view: 'new', seg: '', agency: '', region: '', topic: '', subject: '', status: '', q: '', sort: 'score', limit: 30, theme: 'system' };
-  var ITEMS = [], SHOWN = [], OPEN = null, OPEN_NEXT = '', HERO = [], heroAt = 0, heroOpen = false, lastFocus = null;
+  var ITEMS = [], SHOWN = [], OPEN = null, OPEN_NEXT = '', HERO = [], heroAt = 0, heroOpen = false, lastFocus = null, FOLDS = {};   // FOLDS = 목록에서 펼친 묶음
 
   // ---------- 작은 도구 ----------
   function $(id) { return document.getElementById(id); }
@@ -1084,7 +1097,7 @@ PAGE_SCRIPT = r"""<script>
     return true;
   }
   var SORTS = {
-    score: function (a, b) { return (b.score - a.score) || (a.found < b.found ? 1 : a.found > b.found ? -1 : 0); },
+    score: function (a, b) { return (b.score - a.score) || ((a.scoped ? 1 : 0) - (b.scoped ? 1 : 0)) || (a.found < b.found ? 1 : a.found > b.found ? -1 : 0); },   // 같은 점수면 범위 밖을 뒤로
     due: function (a, b) { return ((a.due ? a.due.left : 1e9) - (b.due ? b.due.left : 1e9)) || (b.score - a.score); },
     date: function (a, b) { return a.published < b.published ? 1 : a.published > b.published ? -1 : (b.score - a.score); }
   };
@@ -1120,8 +1133,11 @@ PAGE_SCRIPT = r"""<script>
     b.addEventListener('click', function (e) { e.stopPropagation(); toggleStar(i); });
     return b;
   }
-  function card(i) {
-    var c = el('article', 'card' + (OPEN && OPEN.key === i.key ? ' sel' : '')); c.dataset.key = i.key;
+  function card(i, more) {                      // more = 같은 사건으로 묶인 나머지 소식 (없으면 한 장짜리)
+    more = more || [];
+    var sel = OPEN && (OPEN.key === i.key || more.some(function (m) { return m.key === OPEN.key; }));
+    var c = el('article', 'card' + (sel ? ' sel' : '')); c.dataset.key = i.key;
+    if (more.length) c.dataset.more = more.map(function (m) { return m.key; }).join(' ');
     var h = el('div', 'chead'); head(h, i); h.appendChild(starButton(i)); c.appendChild(h);
     var t = el('h3', 'ct'); t.appendChild(button('open', i.title)); c.appendChild(t);
     c.appendChild(statusLine(i));
@@ -1132,8 +1148,20 @@ PAGE_SCRIPT = r"""<script>
       var sb = button('tag', i.subjects[0]); sb.title = '이 주제만 보기';
       sb.addEventListener('click', function (e) { e.stopPropagation(); setFilter('subject', i.subjects[0]); }); f.appendChild(sb);
     }
+    if (more.length) {                          // "외 n건" 을 누르면 묶인 제목 목록, 제목을 누르면 그 소식의 상세
+      var fb = button('tag fold', '외 ' + more.length + '건'), ul = el('ul', 'hero-list'), on = !!FOLDS[i.key];
+      fb.appendChild(icon('down')); fb.setAttribute('aria-expanded', String(on)); ul.hidden = !on;
+      fb.addEventListener('click', function (e) { e.stopPropagation(); FOLDS[i.key] = !FOLDS[i.key]; drawList(); });
+      if (on) tailTitles(i.title, more.map(function (m) { return m.title; })).forEach(function (t, n) {
+        var li = el('li'), o = button(null, t); o.title = more[n].title;
+        o.addEventListener('click', function (e) { e.stopPropagation(); openSheet(more[n]); });
+        li.appendChild(o); ul.appendChild(li);
+      });
+      f.appendChild(fb);
+    }
     f.appendChild(el('span', 'ago tn', agoText(i)));
     c.appendChild(f);
+    if (more.length) c.appendChild(ul);
     c.addEventListener('click', function (e) { if (!e.target.closest('a, .star')) openSheet(i); });
     return c;
   }
@@ -1231,9 +1259,11 @@ PAGE_SCRIPT = r"""<script>
       } else e.textContent = v.empty + (state.view === 'new' ? ' · 마지막 확인 ' + kst(D.built_at) : '');
       list.appendChild(e); return;
     }
-    rows.slice(0, state.limit).forEach(function (i) { list.appendChild(card(i)); });
-    if (rows.length > state.limit) {
-      var more = button('btn more', '더 보기 ' + (rows.length - state.limit) + '건');
+    var groups = foldSame(rows);                // 같은 사건은 한 장으로 (건수는 소식 수 그대로)
+    groups.slice(0, state.limit).forEach(function (g) { list.appendChild(card(g.item, g.more)); });
+    if (groups.length > state.limit) {
+      var left = groups.slice(state.limit).reduce(function (n, g) { return n + 1 + g.more.length; }, 0);
+      var more = button('btn more', '더 보기 ' + left + '건');
       more.addEventListener('click', function () { state.limit += 30; drawList(); });
       list.appendChild(more);
     }
@@ -1542,7 +1572,9 @@ PAGE_SCRIPT = r"""<script>
     if (lastFocus && document.contains(lastFocus)) lastFocus.focus();
   }
   function markSelected() {
-    document.querySelectorAll('.card').forEach(function (c) { c.classList.toggle('sel', !!OPEN && c.dataset.key === OPEN.key); });
+    document.querySelectorAll('.card').forEach(function (c) {   // 묶인 소식이 열려 있으면 그 묶음의 카드를 표시
+      c.classList.toggle('sel', !!OPEN && (c.dataset.key === OPEN.key || (' ' + (c.dataset.more || '') + ' ').indexOf(' ' + OPEN.key + ' ') >= 0));
+    });
   }
 
   // ---------- Claude 요약 (선택 기능. 공지 제목 · 본문만 보낸다) ----------
