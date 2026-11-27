@@ -22,7 +22,12 @@ def ann(title: str, region: str = "KR", url: str = "https://example.org/x") -> A
     ("「위생용품 관리법 시행규칙」 일부개정령안 입법예고", "", True),
     ("Transfer of a Premarket Notification (510(k)) Clearance", "", True),
     ("Breathing Systems Recall: Intersurgical Inc. Removes Tubes", DEVICE_URL, True),
-    ("「조직은행 허가 규정」 일부개정고시안 행정예고(식품의약품안전처 공고 제2026-540호)", "", False),   # 기관 이름의 "식품" 은 아님
+    ("「의약품 품목허가 규정」 일부개정고시안 행정예고(식품의약품안전처 공고 제2026-540호)", "", False),   # 기관 이름의 "식품" 은 아님
+    ("「조직은행 허가 규정」 일부개정고시안 행정예고(식품의약품안전처 공고 제2026-540호)", "", True),     # 인체조직은 의약품이 아님
+    ("[보도참고] 인체조직 관리 규정 행정예고", "", True),
+    ("Over-the-Counter Monograph Order Requests: Format and Content", "", True),                      # 일반의약품 모노그래프는 생물의약품과 무관
+    ("OTC Monograph Drug User Fee Rates", "", True),
+    ("Nonprescription Drug Product With an Additional Condition for Nonprescription Use", "", False),   # 모노그래프가 아닌 일반의약품 공지는 그대로
     ("Voluntary Nationwide Recall of Ibuprofen 800mg Tablets", "http://www.fda.gov/safety/recalls/x", False),
     ("Recall notice: SYN-2 prefilled syringe lot (particulate matter)", "https://example.org/fda/1", False),
 ])

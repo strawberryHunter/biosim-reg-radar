@@ -101,8 +101,9 @@ comment_soon_days = 14
 # 범위 밖 = 의약품이 아닌 공지. 제목의 단어(정규식, 대소문자 무시)나 주소 조각이 맞으면 유형을 "기타" 로 내려 낮음이 된다.
 # 숨기지는 않는다. 우리 성분이나 바이오시밀러 언급이 있는 공지는 내리지 않는다.
 # "식품(?!의약품)" = "식품" 이되 "식품의약품안전처" 는 빼고.
-exclude_title = ["식품(?!의약품)", "농산물", "수산물", "축산물", "식용란", "메주", "향미유", "위생용품", "화장품", "의료기기",
-                 "medical device", "510\\(k\\)", "dietary supplement", "infant formula", "cosmetic", "tobacco", "veterinary"]
+exclude_title = ["식품(?!의약품)", "농산물", "수산물", "축산물", "식용란", "메주", "향미유", "위생용품", "화장품", "의료기기", "인체조직", "조직은행",
+                 "medical device", "510\\(k\\)", "dietary supplement", "infant formula", "cosmetic", "tobacco", "veterinary",
+                 "over-the-counter monograph", "OTC monograph"]
 exclude_url = ["/medical-devices/", "/tobacco-products/", "/animal-veterinary/", "/food/", "/cosmetics/", "/radiation-emitting-products/"]
 # 피드가 항목마다 붙인 분류 칸(RSS category, 없으면 dc:creator)의 단어(정규식, 대소문자 무시). 캐나다 회수 피드의 "Medical devices" 가 여기에 맞는다.
 exclude_section = ["medical device"]
