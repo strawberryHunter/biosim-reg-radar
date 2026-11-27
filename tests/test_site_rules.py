@@ -53,7 +53,8 @@ def feed_items() -> list[dict]:
              ("Updated fee schedule", "Comments due by December 7, 2026", "AU"), ("WHO guideline on biosimilars", "", "INT"),
              ("무허가 의약품 판매 일당 적발", "", "KR"), ("바이오의약품 허가사항 변경 안내", "", "KR"),
              ("How to Request SYN-7 for Expanded Access Use", "", "US"), ("New formulary rules to improve patient access to medicines", "", "US")]
-    scope = [("[보도참고] 제조일자 없는 한식메주 회수 조치", "KR", ""), ("「건강기능식품에 관한 법률 시행규칙」 일부개정령(안) 입법예고", "KR", ""),
+    scope = [("식약처, 식품.의약품 등 시험.검사기관 기획 점검 실시", "KR", ""), ("식품·의약품 분야 회수 절차 안내", "KR", ""),
+             ("[보도참고] 제조일자 없는 한식메주 회수 조치", "KR", ""), ("「건강기능식품에 관한 법률 시행규칙」 일부개정령(안) 입법예고", "KR", ""),
              ("「조직은행 허가 규정」 일부개정고시안 행정예고(식품의약품안전처 공고 제2026-540호)", "KR", ""),
              ("Breathing Systems Recall: Intersurgical Inc. Removes Tubes", "US", "http://www.fda.gov/medical-devices/medical-device-recalls/x"),
              ("Recall: adalimumab biosimilar autoinjector, medical device component", "US", "http://www.fda.gov/medical-devices/x"),
