@@ -69,12 +69,12 @@ def apply_rules(row: dict, text: str | None, wl: dict) -> dict:
     유형·점수·등급이 달라지면 row["was"] 에 수집 당시 값을 남긴다 (상세 화면이 함께 보여 준다)."""
     before = {k: row[k] for k in ("topic", "score", "priority")}
     a = classify(Announcement(id=row["id"], agency=row["agency"], region=row["region"], published=row["published"] or "",
-                              title=row["title"], summary=text or "", url=row["url"] or ""), wl)
+                              title=row["title"], summary=text or "", url=row["url"] or "", section=row.get("section") or ""), wl)
     if text is None:
         if detect_topic(a.title) == "other":
             a.topic = row["topic"]
         a.biosimilar = a.biosimilar or bool(row["biosimilar"])
-        if not a.molecules and not a.biosimilar and out_of_scope(a.title, a.url, wl.get("scope", {})):
+        if not a.molecules and not a.biosimilar and out_of_scope(a.title, a.url, wl.get("scope", {}), a.section):
             a.topic = "other"
         rate(a, wl)
     else:
@@ -94,6 +94,8 @@ def merge_items(runs: list[dict], wl: dict | None = None) -> list[dict]:
             if item["id"] not in seen:
                 row = {k: item.get(k) for k in ITEM_KEYS}
                 row["url"] = safe_url(public_link(row["url"] or "", feed_site(run, item["agency"])))
+                if item.get("section"):   # 피드 분류 칸은 있는 기록에만 싣는다 (범위 밖 판정용)
+                    row["section"] = item["section"]
                 if wl:
                     apply_rules(row, item.get("summary"), wl)
                 row["summary"] = (row["summary"] or "")[:SUMMARY_MAX]
@@ -710,8 +712,10 @@ PAGE_SCRIPT = r"""<script>
     var subjRx = Object.keys(R.subjects).map(function (k) { return [k, R.subjects[k].map(function (p) { return rx(p); })]; });
     var commentRx = rx(R.dates.comment, 'gi'), effRx = rx(R.dates.effective, 'gi'), afterRx = rx(R.dates.effective_after);
     var scopeRx = ((R.scope || {}).exclude_title || []).map(function (p) { return rx(p); }), scopeUrl = (R.scope || {}).exclude_url || [];
-    function outOfScope(title, url) {           // 의약품이 아닌 공지: 제목의 단어나 주소 조각
-      return scopeRx.some(function (r) { return r.test(title); }) || scopeUrl.some(function (part) { return (url || '').indexOf(part) >= 0; });
+    var scopeSec = ((R.scope || {}).exclude_section || []).map(function (p) { return rx(p); });
+    function sectionOut(section) { return !!section && scopeSec.some(function (r) { return r.test(section); }); }   // 피드의 분류 칸
+    function outOfScope(title, url, section) {  // 의약품이 아닌 공지: 제목의 단어나 주소 조각, 피드의 분류 칸
+      return scopeRx.some(function (r) { return r.test(title); }) || scopeUrl.some(function (part) { return (url || '').indexOf(part) >= 0; }) || sectionOut(section);
     }
     function detectTopic(text) {
       for (var k = 0; k < topicRx.length; k++) if (topicRx[k][1].test(text)) return topicRx[k][0];
@@ -742,17 +746,18 @@ PAGE_SCRIPT = r"""<script>
       }
       return [c.length ? c.sort()[c.length - 1] : '', e.length ? e.sort()[0] : ''];
     }
-    function classify(title, summary, region, url) { // radar.classify.classify 와 같은 순서
+    function classify(title, summary, region, url, section) { // radar.classify.classify 와 같은 순서
       var text = title + ' ' + (summary || ''), topic = detectTopic(title);
       if (topic === 'other') topic = detectTopic(text);
       var mols = detectMolecules(title), bio = bioRx.test(text);
-      if (!mols.length && !bio && outOfScope(title, url)) topic = 'other';   // 범위 밖은 기타로. 성분·바이오시밀러 언급이 있으면 그대로
+      var out = !mols.length && !bio && outOfScope(title, url, section);
+      if (out) topic = 'other';                    // 범위 밖은 기타로. 성분·바이오시밀러 언급이 있으면 그대로
       var t = R.topics[topic] || R.topics.other;
       var rw = R.regions[region] != null ? R.regions[region] : 1;
       var score = t[0] + rw + (mols.length ? R.bonus.molecule : 0) + (bio ? R.bonus.biosimilar : 0), d = extractDates(text);
       return { topic: topic, molecules: mols, biosimilar: bio, score: score, owner: t[1], action: t[2],
         priority: score >= R.thresholds.high ? 'high' : score >= R.thresholds.medium ? 'medium' : 'low',
-        subjects: detectSubjects(text), comment_due: d[0], effective: d[1] };
+        subjects: out ? [] : detectSubjects(text), comment_due: d[0], effective: d[1] };   // 범위 밖은 주제 묶음에 넣지 않는다
     }
     function agencyFromUrl(url) {               // 주소의 사이트로 기관 판정. 모르면 ''
       var host = '', hit = '';
@@ -763,7 +768,7 @@ PAGE_SCRIPT = r"""<script>
       return hit;
     }
     return { detectTopic: detectTopic, detectMolecules: detectMolecules, detectSubjects: detectSubjects, extractDates: extractDates,
-      classify: classify, agencyFromUrl: agencyFromUrl, outOfScope: outOfScope };
+      classify: classify, agencyFromUrl: agencyFromUrl, outOfScope: outOfScope, sectionOut: sectionOut };
   }
   function nextDue(cd, ed, today) {             // 아직 안 지난 날짜 중 가장 가까운 것. 없으면 null
     var out = null;
@@ -1042,13 +1047,13 @@ PAGE_SCRIPT = r"""<script>
     });
     rows.forEach(function (i) {
       i.molecules = i.molecules || []; i.summary = i.summary || '';
+      i.scoped = !!RX && !i.molecules.length && !i.biosimilar && RX.outOfScope(i.title, i.url, i.section);
       if (RX && (!i.subjects || i.comment_due == null)) {   // 예전 실행 기록에는 주제 · 날짜가 없어 여기서 같은 규칙으로 채운다
         var text = i.title + ' ' + i.summary, d = RX.extractDates(text);
-        if (!i.subjects) i.subjects = RX.detectSubjects(text);
+        if (!i.subjects) i.subjects = i.scoped ? [] : RX.detectSubjects(text);
         if (i.comment_due == null) { i.comment_due = d[0]; i.effective = d[1]; }
       }
       i.subjects = i.subjects || [];
-      i.scoped = !!RX && !i.molecules.length && !i.biosimilar && RX.outOfScope(i.title, i.url);
       var o = note(i.key).dates || {};
       i.cd = o.comment_due != null ? o.comment_due : (i.comment_due || '');
       i.ed = o.effective != null ? o.effective : (i.effective || '');
@@ -1429,7 +1434,7 @@ PAGE_SCRIPT = r"""<script>
   }
   function scoreBlock(i) {
     var b = blk('영향도 근거'), why = el('div', 'why');
-    if (i.scoped) why.appendChild(row('범위 밖', '의약품 아닌 소식', '유형 → 기타', true));
+    if (i.scoped) why.appendChild(row('범위 밖', RX.sectionOut(i.section) ? '피드 분류 ' + i.section : '의약품 아닌 소식', '유형 → 기타', true));
     scoreParts(R, BONUS, i).forEach(function (p) {
       if (p[0] === 'topic') why.appendChild(row('유형', topicName(i.topic), p[1] + '점'));
       else if (p[0] === 'region') why.appendChild(row('시장', regionName(i.region), '+' + p[1]));
@@ -1710,7 +1715,7 @@ PAGE_SCRIPT = r"""<script>
     var p4 = panel('주제 단어', '점수에 안 씀');
     p4.appendChild(table(['주제', '단어'], Object.keys(R.subjects).map(function (s) { return [s, R.subjects[s].join(', ')]; })));
     var sc = R.scope || {}, p5 = panel('범위 밖', '유형을 기타로 · 성분 · 바이오시밀러 언급 시 제외');
-    p5.appendChild(table(['구분', '값'], [['제목 단어', (sc.exclude_title || []).join(', ')], ['주소', (sc.exclude_url || []).join(', ')]]));
+    p5.appendChild(table(['구분', '값'], [['제목 단어', (sc.exclude_title || []).join(', ')], ['주소', (sc.exclude_url || []).join(', ')], ['피드 분류', (sc.exclude_section || []).join(', ')]]));
     var cols = el('div', 'cols'); cols.appendChild(p1); cols.appendChild(p2);
     box.appendChild(cols); box.appendChild(p3); box.appendChild(p5); box.appendChild(p4);
   }

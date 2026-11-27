@@ -14,7 +14,7 @@ from pathlib import Path
 import pytest
 
 from radar import site
-from radar.classify import classify, extract_dates, load_watchlist, rules_for_page
+from radar.classify import classify, extract_dates, load_watchlist, out_of_scope, rules_for_page
 from radar.models import Announcement
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -51,7 +51,8 @@ def feed_items() -> list[dict]:
              ("「동등생물의약품 평가 가이드라인」 일부개정고시(안) 행정예고", "의견제출기간: 2026. 11. 24. ~ 2026. 12. 14.", "KR"),
              ("Final guidance: interchangeability", "This guidance takes effect on 1 February 2027.", "US"),
              ("Updated fee schedule", "Comments due by December 7, 2026", "AU"), ("WHO guideline on biosimilars", "", "INT"),
-             ("무허가 의약품 판매 일당 적발", "", "KR"), ("바이오의약품 허가사항 변경 안내", "", "KR")]
+             ("무허가 의약품 판매 일당 적발", "", "KR"), ("바이오의약품 허가사항 변경 안내", "", "KR"),
+             ("How to Request SYN-7 for Expanded Access Use", "", "US"), ("New formulary rules to improve patient access to medicines", "", "US")]
     scope = [("[보도참고] 제조일자 없는 한식메주 회수 조치", "KR", ""), ("「건강기능식품에 관한 법률 시행규칙」 일부개정령(안) 입법예고", "KR", ""),
              ("「조직은행 허가 규정」 일부개정고시안 행정예고(식품의약품안전처 공고 제2026-540호)", "KR", ""),
              ("Breathing Systems Recall: Intersurgical Inc. Removes Tubes", "US", "http://www.fda.gov/medical-devices/medical-device-recalls/x"),
@@ -191,3 +192,17 @@ def test_agency_from_url(tmp_path):
              ["rx.agencyFromUrl", "https://www.mfds.go.kr/brd/m_99/view.do?seq=1"], ["rx.agencyFromUrl", "https://notfda.gov.example.org/"],
              ["rx.agencyFromUrl", "not a url"], ["rx.agencyFromUrl", "https://database.ich.org/sites/x.pdf"])
     assert got == ["FDA", "HC", "MFDS", "", "", "ICH"]
+
+
+def test_page_scope_by_feed_section_matches_python(tmp_path):
+    """피드의 분류 칸으로 가리는 범위 밖 판정도 페이지와 파이썬이 같은 답을 낸다."""
+    body, url = "Recall due to a risk of leakage.", "https://example.org/alert-recall/x"
+    cases = [("SYN infusion pump", "Medical devices"), ("SYN infusion pump", "Drugs"), ("SYN infusion pump", ""),
+             ("SYN adalimumab autoinjector", "Medical devices")]
+    got = js(tmp_path, *[["rx.classify", t, body, "CA", url, s] for t, s in cases], *[["rx.outOfScope", t, url, s] for t, s in cases],
+             ["rx.sectionOut", "Medical devices"], ["rx.sectionOut", ""])
+    for (t, s), g in zip(cases, got):
+        a = classify(Announcement(id="x", agency="HC", region="CA", published="2026-11-25", title=t, summary=body, url=url, section=s), WL)
+        assert g == {k: getattr(a, k) for k in FIELDS}, (t, s)
+    assert got[len(cases):] == [out_of_scope(t, url, WL["scope"], s) for t, s in cases] + [True, False]
+    assert got[0]["priority"] == "low" and got[1]["priority"] == "medium"

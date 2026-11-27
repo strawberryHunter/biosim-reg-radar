@@ -22,7 +22,12 @@ def ann(title: str, region: str = "KR", url: str = "https://example.org/x") -> A
     ("「위생용품 관리법 시행규칙」 일부개정령안 입법예고", "", True),
     ("Transfer of a Premarket Notification (510(k)) Clearance", "", True),
     ("Breathing Systems Recall: Intersurgical Inc. Removes Tubes", DEVICE_URL, True),
-    ("「조직은행 허가 규정」 일부개정고시안 행정예고(식품의약품안전처 공고 제2026-540호)", "", False),   # 기관 이름의 "식품" 은 아님
+    ("「의약품 품목허가 규정」 일부개정고시안 행정예고(식품의약품안전처 공고 제2026-540호)", "", False),   # 기관 이름의 "식품" 은 아님
+    ("「조직은행 허가 규정」 일부개정고시안 행정예고(식품의약품안전처 공고 제2026-540호)", "", True),     # 인체조직은 의약품이 아님
+    ("[보도참고] 인체조직 관리 규정 행정예고", "", True),
+    ("Over-the-Counter Monograph Order Requests: Format and Content", "", True),                      # 일반의약품 모노그래프는 생물의약품과 무관
+    ("OTC Monograph Drug User Fee Rates", "", True),
+    ("Nonprescription Drug Product With an Additional Condition for Nonprescription Use", "", False),   # 모노그래프가 아닌 일반의약품 공지는 그대로
     ("Voluntary Nationwide Recall of Ibuprofen 800mg Tablets", "http://www.fda.gov/safety/recalls/x", False),
     ("Recall notice: SYN-2 prefilled syringe lot (particulate matter)", "https://example.org/fda/1", False),
 ])
@@ -51,3 +56,36 @@ def test_scope_section_is_optional_and_checked():
     assert watchlist_problems(wl) == [] and classify(ann("[보도참고] 제조일자 없는 한식메주 회수 조치"), wl).topic == "safety"
     assert any("정규식 오류" in p for p in watchlist_problems(WL | {"scope": {"exclude_title": ["(식품"]}}))
     assert any("[scope] exclude_url" in p for p in watchlist_problems(WL | {"scope": {"exclude_url": "/food/"}}))
+
+
+def hc(title: str, section: str) -> Announcement:
+    return classify(Announcement(id=title, agency="HC", region="CA", published="2026-11-25", title=title,
+                                 summary="Recall due to a risk of leakage.", url="https://example.org/alert-recall/x", section=section), WL)
+
+
+def test_feed_section_marks_a_notice_out_of_scope():
+    """피드의 분류 칸(캐나다 회수 피드의 "Medical devices")으로 가린다: 제목·주소로는 가릴 수 없는 공지."""
+    url = "https://example.org/alert-recall/x"
+    assert out_of_scope("SYN infusion pump", url, WL["scope"], "Medical devices") is True
+    assert out_of_scope("SYN infusion pump", url, WL["scope"], "Drugs") is False
+    assert out_of_scope("SYN infusion pump", url, WL["scope"]) is False                 # 분류 칸이 없는 피드는 전과 같다
+    assert out_of_scope("SYN infusion pump", url, WL["scope"] | {"exclude_section": [".*"]}, "") is False   # 빈 칸은 어떤 단어에도 안 맞는다
+    drug, device = hc("SYN infusion pump", "Drugs"), hc("SYN infusion pump", "Medical devices")
+    assert (drug.topic, drug.score, drug.priority) == ("safety", 6, "medium")           # 안전성 5 + 캐나다 1
+    assert (device.topic, device.score, device.priority) == ("other", 2, "low")
+    kept = hc("SYN adalimumab autoinjector", "Medical devices")                         # 우리 성분은 내리지 않는다
+    assert kept.topic == "safety" and kept.molecules == ["adalimumab"]
+
+
+def test_exclude_section_is_checked():
+    assert any("exclude_section" in p and "정규식 오류" in p for p in watchlist_problems(WL | {"scope": {"exclude_section": ["(device"]}}))
+    assert any("[scope] exclude_section" in p for p in watchlist_problems(WL | {"scope": {"exclude_section": "device"}}))
+
+
+def test_out_of_scope_notice_is_left_out_of_subject_groups():
+    """범위 밖 공지는 주제 묶음에 넣지 않는다: 식품·의료기기 회수가 "라벨링·허가변경" 메뉴에 섞이지 않게. 의약품 공지와 우리 성분 공지는 그대로."""
+    assert classify(ann("[보도참고] 제조일자 없는 한식메주 회수 조치"), WL).subjects == []
+    assert classify(ann("Breathing Systems Recall: Intersurgical Inc. Removes Tubes", "US", DEVICE_URL), WL).subjects == []
+    assert hc("SYN infusion pump", "Medical devices").subjects == []
+    assert "라벨링·허가변경" in classify(ann("Voluntary Nationwide Recall of Ibuprofen 800mg Tablets", "US", "http://www.fda.gov/safety/recalls/x"), WL).subjects
+    assert "라벨링·허가변경" in classify(ann("Recall: adalimumab autoinjector, medical device component", "US", DEVICE_URL), WL).subjects

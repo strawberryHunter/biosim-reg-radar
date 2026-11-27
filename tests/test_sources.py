@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from radar.cli import run
-from radar.feedparse import SUMMARY_MAX_CHARS, clean_text, normalize_date, parse_feed, to_utf8
+from radar.feedparse import SECTION_MAX_CHARS, SUMMARY_MAX_CHARS, clean_text, normalize_date, parse_feed, to_utf8
 from radar.sources import RSSSource
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -189,3 +189,15 @@ def test_digest_marks_estimated_dates():
     assert md.count("(수집일 기준)") == 2
     assert page.count("(수집일 기준)") == 2
     assert "2026-11-19 (수집일 기준)" not in md
+
+
+def test_feed_section_is_read_from_category_or_creator():
+    """피드가 항목에 붙인 분류 칸: RSS category, 없으면 dc:creator. 둘 다 없으면 빈 값."""
+    xml = ('<?xml version="1.0" encoding="UTF-8"?><rss xmlns:dc="http://purl.org/dc/elements/1.1/"><channel>'
+           '<item><title>SYN pump lot recall</title><dc:creator>Medical devices</dc:creator></item>'
+           '<item><title>SYN tablet lot recall</title><category> Drugs </category><dc:creator>Someone</dc:creator></item>'
+           '<item><title>SYN notice</title></item></channel></rss>')
+    a, b, c = parse_feed(xml.encode("utf-8"), "SYN", "CA", fetched_on=TODAY)
+    assert (a.section, b.section, c.section) == ("Medical devices", "Drugs", "")
+    (long, *_) = parse_feed(xml.replace("Medical devices", "M" * 200).encode("utf-8"), "SYN", "CA", fetched_on=TODAY)
+    assert len(long.section) == SECTION_MAX_CHARS

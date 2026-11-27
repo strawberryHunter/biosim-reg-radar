@@ -141,16 +141,17 @@ def _subject_problems(subjects: object) -> list[str]:
 
 
 def _scope_problems(scope: object) -> list[str]:
-    """[scope] exclude_title 은 정규식 목록, exclude_url 은 주소 조각 목록."""
+    """[scope] exclude_title · exclude_section 은 정규식 목록, exclude_url 은 주소 조각 목록."""
     if not isinstance(scope, dict):
         return ["[scope] 는 exclude_title = [...], exclude_url = [...] 형식이어야 합니다"]
-    out = [f"[scope] {k} = [\"...\", ...] 목록이어야 합니다" for k in ("exclude_title", "exclude_url")
+    out = [f"[scope] {k} = [\"...\", ...] 목록이어야 합니다" for k in ("exclude_title", "exclude_url", "exclude_section")
            if not (isinstance(scope.get(k, []), list) and all(isinstance(x, str) for x in scope.get(k, [])))]
-    for pat in scope.get("exclude_title", []) if not out else []:
-        try:
-            re.compile(pat)
-        except re.error as e:
-            out.append(f"[scope] exclude_title 의 '{pat}' 는 정규식 오류입니다 ({e})")
+    for key in ("exclude_title", "exclude_section") if not out else ():
+        for pat in scope.get(key, []):
+            try:
+                re.compile(pat)
+            except re.error as e:
+                out.append(f"[scope] {key} 의 '{pat}' 는 정규식 오류입니다 ({e})")
     return out
 
 
@@ -203,10 +204,11 @@ def detect_subjects(text: str, subjects: dict[str, list[str]]) -> list[str]:
     return [name for name, pats in subjects.items() if any(re.search(p, text, re.I) for p in pats)]
 
 
-def out_of_scope(title: str, url: str, scope: dict) -> bool:
-    """watchlist [scope]: 제목의 단어(정규식)나 주소 조각이 맞으면 의약품이 아닌 공지(식품·화장품·의료기기 구역 등)."""
+def out_of_scope(title: str, url: str, scope: dict, section: str = "") -> bool:
+    """watchlist [scope]: 제목의 단어(정규식)나 주소 조각, 피드의 분류 칸(정규식)이 맞으면 의약품이 아닌 공지(식품·화장품·의료기기 구역 등)."""
     return (any(re.search(p, title, re.I) for p in scope.get("exclude_title", []))
-            or any(part in url for part in scope.get("exclude_url", [])))
+            or any(part in url for part in scope.get("exclude_url", []))
+            or (bool(section) and any(re.search(p, section, re.I) for p in scope.get("exclude_section", []))))
 
 
 def _iso(m: re.Match) -> str:
@@ -285,10 +287,11 @@ def classify(a: Announcement, wl: dict) -> Announcement:
     mol_cfg = wl["molecules"]
     a.molecules = detect_molecules(a.title, mol_cfg["portfolio"], mol_cfg.get("aliases"))
     a.biosimilar = bool(BIOSIMILAR_RE.search(text))
-    if not a.molecules and not a.biosimilar and out_of_scope(a.title, a.url, wl.get("scope", {})):
+    scoped = not a.molecules and not a.biosimilar and out_of_scope(a.title, a.url, wl.get("scope", {}), a.section)
+    if scoped:
         a.topic = "other"   # 범위 밖 공지는 유형을 기타로 내린다 (숨기지 않음). 우리 성분·바이오시밀러 언급이 있으면 그대로 둔다
 
     rate(a, wl)
-    a.subjects = detect_subjects(text, wl.get("subjects", {}))
+    a.subjects = [] if scoped else detect_subjects(text, wl.get("subjects", {}))   # 범위 밖 공지는 주제 묶음에 넣지 않는다 (식품 회수가 "라벨링·허가변경" 에 섞이지 않게)
     a.comment_due, a.effective = extract_dates(text)
     return a

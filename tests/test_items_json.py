@@ -5,7 +5,8 @@ import json
 from pathlib import Path
 
 from radar.cli import run, run_live
-from radar.digest import ITEM_FIELDS
+from radar.digest import ITEM_FIELDS, to_items_json
+from radar.models import Announcement
 
 ROOT = Path(__file__).resolve().parents[1]
 FX = Path(__file__).resolve().parent / "fixtures" / "feeds"
@@ -37,3 +38,11 @@ def test_live_items_json_records_failures(tmp_path):
     data = json.loads((tmp_path / "out" / f"items_{TODAY}.json").read_text(encoding="utf-8"))
     assert data["mode"] == "live" and data["agencies"] == ["FDA", "PMDA"]
     assert "PMDA" in data["failures"] and len(data["items"]) == 3
+
+
+def test_feed_section_is_written_only_when_the_feed_gave_one():
+    """피드의 분류 칸은 있을 때만 싣는다: 칸이 없는 피드의 기록 형식은 전과 같다."""
+    def ann(id_: str, section: str = "") -> Announcement:
+        return Announcement(id=id_, agency="HC", region="CA", published="2026-11-25", title="SYN notice", summary="", url="", section=section)
+    rows = {i["id"]: i for i in to_items_json([ann("a", "Medical devices"), ann("b")], "2026-11-27")["items"]}
+    assert rows["a"]["section"] == "Medical devices" and set(rows["b"]) == set(ITEM_FIELDS)

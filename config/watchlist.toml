@@ -65,7 +65,8 @@ retention_days = 90
 "GMP·CMC" = ["gmp", "cmc", "manufactur", "quality", "inspection", "warning letter", "form 483", "제조", "품질", "실태조사", "製造", "品質"]
 "임상" = ["clinical", "trial", "immunogenicity", "efficacy stud", "임상", "治験", "臨床"]
 "라벨링·허가변경" = ["label", "approv", "authoris", "authoriz", "indication", "recall", "safety", "variation", "(^|[^무미])허가", "안전성", "회수", "効能", "添付文書"]
-"약가·접근성" = ["reimburse", "pricing", "price", "listing", "shortage", "access", "약가", "급여", "공급", "薬価"]
+# "listing" · "access" 단독은 넓어서("Purple Book: listing updated", "Expanded Access", "Luer Access Device") 뜻이 정해지는 말로만 적는다.
+"약가·접근성" = ["reimburse", "pricing", "price", "formulary", "shortage", "market access", "patient access", "약가", "급여", "공급", "薬価"]
 
 [checklists]
 # 유형 → 할 일. "부서: 할 일" 형식. 홈페이지 상세의 체크리스트가 된다 (체크 상태는 팀 공용 기록).
@@ -101,6 +102,9 @@ comment_soon_days = 14
 # 범위 밖 = 의약품이 아닌 공지. 제목의 단어(정규식, 대소문자 무시)나 주소 조각이 맞으면 유형을 "기타" 로 내려 낮음이 된다.
 # 숨기지는 않는다. 우리 성분이나 바이오시밀러 언급이 있는 공지는 내리지 않는다.
 # "식품(?!의약품)" = "식품" 이되 "식품의약품안전처" 는 빼고.
-exclude_title = ["식품(?!의약품)", "농산물", "수산물", "축산물", "식용란", "메주", "향미유", "위생용품", "화장품", "의료기기",
-                 "medical device", "510\\(k\\)", "dietary supplement", "infant formula", "cosmetic", "tobacco", "veterinary"]
+exclude_title = ["식품(?!의약품)", "농산물", "수산물", "축산물", "식용란", "메주", "향미유", "위생용품", "화장품", "의료기기", "인체조직", "조직은행",
+                 "medical device", "510\\(k\\)", "dietary supplement", "infant formula", "cosmetic", "tobacco", "veterinary",
+                 "over-the-counter monograph", "OTC monograph"]
 exclude_url = ["/medical-devices/", "/tobacco-products/", "/animal-veterinary/", "/food/", "/cosmetics/", "/radiation-emitting-products/"]
+# 피드가 항목마다 붙인 분류 칸(RSS category, 없으면 dc:creator)의 단어(정규식, 대소문자 무시). 캐나다 회수 피드의 "Medical devices" 가 여기에 맞는다.
+exclude_section = ["medical device"]

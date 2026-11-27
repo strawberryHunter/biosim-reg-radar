@@ -34,6 +34,10 @@ def test_comment_deadline_is_the_end_of_the_period_and_effective_the_first_date(
     ("허가 심사 수수료 안내", ["라벨링·허가변경"]),
     ("무허가 의약품 판매 일당 적발", []),                      # "무허가"·"미허가" 는 허가 변경이 아니다
     ("미허가 원료 사용 업체 점검 결과", []),
+    ("Drug shortage notice and reimbursement price update", ["약가·접근성"]),
+    ("New formulary rules to improve patient access to medicines", ["약가·접근성"]),
+    ("FDA Purple Book: listing updated — SYN-9 (synmab-abcd)", []),   # "listing" · "access" 단독은 약가·접근성이 아니다
+    ("How to Request SYN-7 for Expanded Access Use", []),
 ])
 def test_detect_subjects(text, expected):
     assert detect_subjects(text, WL["subjects"]) == expected
