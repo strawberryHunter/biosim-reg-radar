@@ -287,10 +287,11 @@ def classify(a: Announcement, wl: dict) -> Announcement:
     mol_cfg = wl["molecules"]
     a.molecules = detect_molecules(a.title, mol_cfg["portfolio"], mol_cfg.get("aliases"))
     a.biosimilar = bool(BIOSIMILAR_RE.search(text))
-    if not a.molecules and not a.biosimilar and out_of_scope(a.title, a.url, wl.get("scope", {}), a.section):
+    scoped = not a.molecules and not a.biosimilar and out_of_scope(a.title, a.url, wl.get("scope", {}), a.section)
+    if scoped:
         a.topic = "other"   # 범위 밖 공지는 유형을 기타로 내린다 (숨기지 않음). 우리 성분·바이오시밀러 언급이 있으면 그대로 둔다
 
     rate(a, wl)
-    a.subjects = detect_subjects(text, wl.get("subjects", {}))
+    a.subjects = [] if scoped else detect_subjects(text, wl.get("subjects", {}))   # 범위 밖 공지는 주제 묶음에 넣지 않는다 (식품 회수가 "라벨링·허가변경" 에 섞이지 않게)
     a.comment_due, a.effective = extract_dates(text)
     return a

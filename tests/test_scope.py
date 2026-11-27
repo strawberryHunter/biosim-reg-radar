@@ -75,3 +75,12 @@ def test_feed_section_marks_a_notice_out_of_scope():
 def test_exclude_section_is_checked():
     assert any("exclude_section" in p and "정규식 오류" in p for p in watchlist_problems(WL | {"scope": {"exclude_section": ["(device"]}}))
     assert any("[scope] exclude_section" in p for p in watchlist_problems(WL | {"scope": {"exclude_section": "device"}}))
+
+
+def test_out_of_scope_notice_is_left_out_of_subject_groups():
+    """범위 밖 공지는 주제 묶음에 넣지 않는다: 식품·의료기기 회수가 "라벨링·허가변경" 메뉴에 섞이지 않게. 의약품 공지와 우리 성분 공지는 그대로."""
+    assert classify(ann("[보도참고] 제조일자 없는 한식메주 회수 조치"), WL).subjects == []
+    assert classify(ann("Breathing Systems Recall: Intersurgical Inc. Removes Tubes", "US", DEVICE_URL), WL).subjects == []
+    assert hc("SYN infusion pump", "Medical devices").subjects == []
+    assert "라벨링·허가변경" in classify(ann("Voluntary Nationwide Recall of Ibuprofen 800mg Tablets", "US", "http://www.fda.gov/safety/recalls/x"), WL).subjects
+    assert "라벨링·허가변경" in classify(ann("Recall: adalimumab autoinjector, medical device component", "US", DEVICE_URL), WL).subjects

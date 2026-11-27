@@ -750,13 +750,14 @@ PAGE_SCRIPT = r"""<script>
       var text = title + ' ' + (summary || ''), topic = detectTopic(title);
       if (topic === 'other') topic = detectTopic(text);
       var mols = detectMolecules(title), bio = bioRx.test(text);
-      if (!mols.length && !bio && outOfScope(title, url, section)) topic = 'other';   // 범위 밖은 기타로. 성분·바이오시밀러 언급이 있으면 그대로
+      var out = !mols.length && !bio && outOfScope(title, url, section);
+      if (out) topic = 'other';                    // 범위 밖은 기타로. 성분·바이오시밀러 언급이 있으면 그대로
       var t = R.topics[topic] || R.topics.other;
       var rw = R.regions[region] != null ? R.regions[region] : 1;
       var score = t[0] + rw + (mols.length ? R.bonus.molecule : 0) + (bio ? R.bonus.biosimilar : 0), d = extractDates(text);
       return { topic: topic, molecules: mols, biosimilar: bio, score: score, owner: t[1], action: t[2],
         priority: score >= R.thresholds.high ? 'high' : score >= R.thresholds.medium ? 'medium' : 'low',
-        subjects: detectSubjects(text), comment_due: d[0], effective: d[1] };
+        subjects: out ? [] : detectSubjects(text), comment_due: d[0], effective: d[1] };   // 범위 밖은 주제 묶음에 넣지 않는다
     }
     function agencyFromUrl(url) {               // 주소의 사이트로 기관 판정. 모르면 ''
       var host = '', hit = '';
@@ -1046,13 +1047,13 @@ PAGE_SCRIPT = r"""<script>
     });
     rows.forEach(function (i) {
       i.molecules = i.molecules || []; i.summary = i.summary || '';
+      i.scoped = !!RX && !i.molecules.length && !i.biosimilar && RX.outOfScope(i.title, i.url, i.section);
       if (RX && (!i.subjects || i.comment_due == null)) {   // 예전 실행 기록에는 주제 · 날짜가 없어 여기서 같은 규칙으로 채운다
         var text = i.title + ' ' + i.summary, d = RX.extractDates(text);
-        if (!i.subjects) i.subjects = RX.detectSubjects(text);
+        if (!i.subjects) i.subjects = i.scoped ? [] : RX.detectSubjects(text);
         if (i.comment_due == null) { i.comment_due = d[0]; i.effective = d[1]; }
       }
       i.subjects = i.subjects || [];
-      i.scoped = !!RX && !i.molecules.length && !i.biosimilar && RX.outOfScope(i.title, i.url, i.section);
       var o = note(i.key).dates || {};
       i.cd = o.comment_due != null ? o.comment_due : (i.comment_due || '');
       i.ed = o.effective != null ? o.effective : (i.effective || '');
