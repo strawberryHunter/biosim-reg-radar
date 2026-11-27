@@ -25,7 +25,7 @@ FIELDS = ("topic", "molecules", "biosimilar", "score", "priority", "owner", "act
 HARNESS = r"""
 const fs = require('fs');
 const block = fs.readFileSync(process.argv[2], 'utf8'), input = JSON.parse(fs.readFileSync(process.argv[3], 'utf8'));
-const names = 'dayDiff addDays ddayText weekRange makeRules nextDue datesPatch isSoon heroKey tailTitles pickHero scoreParts csvText tsvText icsText calendarUrl briefText parsePaste';
+const names = 'dayDiff addDays ddayText weekRange makeRules nextDue datesPatch isSoon heroKey tailTitles pickHero foldSame scoreParts csvText tsvText icsText calendarUrl briefText parsePaste';
 const T = new Function(block + '\nreturn {' + names.split(' ').join(',') + '};')();
 const rx = T.makeRules(input.rules);
 const arg = a => (a && a.__fn__ === 'all') ? (() => true) : a;
@@ -207,3 +207,16 @@ def test_page_scope_by_feed_section_matches_python(tmp_path):
         assert g == {k: getattr(a, k) for k in FIELDS}, (t, s)
     assert got[len(cases):] == [out_of_scope(t, url, WL["scope"], s) for t, s in cases] + [True, False]
     assert got[0]["priority"] == "low" and got[1]["priority"] == "medium"
+
+
+def test_list_folds_the_same_event_into_one_card(tmp_path):
+    """목록도 같은 기관 · 유형 · 성분 · 발행일을 한 장으로 묶는다. 순서는 먼저 나온 소식 기준이고, 성분 없는 소식은 묶지 않으며 빠지는 소식은 없다."""
+    def it(key, mols, agency="FDA", topic="interchangeability", published="2026-11-25"):
+        return {"key": key, "agency": agency, "topic": topic, "molecules": mols, "published": published, "cd": "", "ed": ""}
+    rows = [it("afl-1", ["aflibercept"]), it("n-1", []), it("afl-2", ["aflibercept"]), it("ada", ["adalimumab"]), it("n-2", []),
+            it("afl-ema", ["aflibercept"], agency="EMA"), it("afl-3", ["aflibercept"]), it("afl-old", ["aflibercept"], published="2026-11-20")]
+    (groups,) = js(tmp_path, ["foldSame", rows])
+    assert [(g["item"]["key"], [m["key"] for m in g["more"]]) for g in groups] == [
+        ("afl-1", ["afl-2", "afl-3"]), ("n-1", []), ("ada", []), ("n-2", []), ("afl-ema", []), ("afl-old", [])]
+    assert sum(1 + len(g["more"]) for g in groups) == len(rows)
+    assert js(tmp_path, ["foldSame", []]) == [[]]
