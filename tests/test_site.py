@@ -228,6 +228,7 @@ def test_page_is_an_app_with_sidebar_views_and_detail_sheet():
     assert "i.subjects = i.scoped ? [] : RX.detectSubjects(text)" in script                                      # 범위 밖은 주제 묶음에서 뺀다
     assert "foldSame(rows)" in script and "card(g.item, g.more)" in script and "'외 ' + more.length + '건'" in script   # 목록에서 같은 사건 묶기
     assert "c.dataset.more = more.map(" in script and "(c.dataset.more || '')" in script                          # 묶인 소식을 열면 그 묶음 카드를 표시
+    assert "((a.scoped ? 1 : 0) - (b.scoped ? 1 : 0))" in script                                                 # 같은 점수면 범위 밖을 뒤로
     assert "pin.id = 's-date-paste'" in script and "datesPatch(found, note(i.key).dates)" in script           # 원문 붙여넣기 → 날짜
     views = re.search(r"var VIEWS = \{(.*?)\n  \};", script, re.S).group(1)
     assert all(re.search(rf"\b'?{v}'?: \{{", views) for v in ("new", "soon", "consult", "past", "all", "saved", "brief", "rules", "feeds", "help"))

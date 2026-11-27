@@ -1097,7 +1097,7 @@ PAGE_SCRIPT = r"""<script>
     return true;
   }
   var SORTS = {
-    score: function (a, b) { return (b.score - a.score) || (a.found < b.found ? 1 : a.found > b.found ? -1 : 0); },
+    score: function (a, b) { return (b.score - a.score) || ((a.scoped ? 1 : 0) - (b.scoped ? 1 : 0)) || (a.found < b.found ? 1 : a.found > b.found ? -1 : 0); },   // 같은 점수면 범위 밖을 뒤로
     due: function (a, b) { return ((a.due ? a.due.left : 1e9) - (b.due ? b.due.left : 1e9)) || (b.score - a.score); },
     date: function (a, b) { return a.published < b.published ? 1 : a.published > b.published ? -1 : (b.score - a.score); }
   };
