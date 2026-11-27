@@ -1862,7 +1862,7 @@ PAGE_SCRIPT = r"""<script>
     APP.user.profiles(list).then(function (ps) {
       list.forEach(function (x) { APP.names[x] = (ps && ps[x] && ps[x].name) || ''; });
       syncSheet();
-    }).catch(function () { /* 이름을 못 불러오면 '팀원' 으로 표시 */ });
+    }).catch(noteOff('팀원 이름'));          // 이름을 못 불러오면 '팀원' 으로 표시
   }
   function watch(kind, col) {
     S[kind] = {};
@@ -1911,9 +1911,9 @@ PAGE_SCRIPT = r"""<script>
       b.addEventListener('click', function () {
         desktop.install.request().then(function (r) {
           if (r === 'installed') { b.hidden = true; msg('앱으로 설치함'); }
-        }).catch(function () { /* 설치 취소 */ });
+        }).catch(noteOff('앱 설치'));
       });
-    }).catch(function () { /* 설치 기능 없는 환경 */ });
+    }).catch(noteOff('앱 설치 상태'));
   }
   function startApp() {
     var c = window.claude;
@@ -1925,13 +1925,13 @@ PAGE_SCRIPT = r"""<script>
       return Promise.all([u.id(), u.can('data.write')]).then(function (r) {
         APP.me = r[0] || ''; if (r[1] === false) APP.canWrite = false;   // null 이면 저장을 시도해 보고 거절되면 잠금
       });
-    }).catch(function () { /* 이름 없이 진행 */ }).then(function () { return c.use('db'); }).then(function (db) {
+    }).catch(noteOff('사용자 정보')).then(function () { return c.use('db'); }).then(function (db) {
       if (db) startDb(db); else { APP.loaded = true; render(); }
-    }).catch(function () { APP.loaded = true; render(); }));
-    jobs.push(c.use('mcp').then(function (m) { if (m) { APP.mcp = m; startCollect(m); } }).catch(function () { /* 연결 없음: 버튼 숨김 유지 */ }));
-    jobs.push(c.use('desktop').then(startInstall).catch(function () { /* 설치 기능 없음 */ }));
-    jobs.push(c.use('sample').then(function (s) { if (s) { APP.sample = s; syncSheet(); } }).catch(function () { /* Claude 요약 없음: 직접 입력 */ }));
-    jobs.push(c.use('downloads').then(function (d) { if (d) { APP.dl = d; $('x-csv').hidden = false; render(); } }).catch(function () { /* 파일 저장 없음: 복사만 */ }));
+    }).catch(function (e) { noteOff('팀 기록')(e); APP.loaded = true; render(); }));
+    jobs.push(c.use('mcp').then(function (m) { if (m) { APP.mcp = m; startCollect(m); } }).catch(noteOff('지금 수집')));
+    jobs.push(c.use('desktop').then(startInstall).catch(noteOff('앱 설치')));
+    jobs.push(c.use('sample').then(function (s) { if (s) { APP.sample = s; syncSheet(); } }).catch(noteOff('Claude 요약')));
+    jobs.push(c.use('downloads').then(function (d) { if (d) { APP.dl = d; $('x-csv').hidden = false; render(); } }).catch(noteOff('파일 내려받기')));
     APP.ready = Promise.all(jobs);
   }
 
@@ -1948,6 +1948,10 @@ PAGE_SCRIPT = r"""<script>
       return r && r.text ? '응답 확인' : '응답 없음';
     }, function (e) { return '실패 (' + (e && e.code || '오류') + ')'; });
   }
+  var OFF = [];                           // 켜지 못한 기능과 이유. 화면은 그 기능 없이 동작하고, 이유는 환경 점검에 보이고 점검 기록에 남는다
+  function noteOff(what) {                // 기능을 켜다 난 오류를 버리지 않는다: .catch(noteOff('지금 수집'))
+    return function (e) { OFF.push(what + ' (' + String(e && (e.code || e.message) || '오류').slice(0, 80) + ')'); drawEnv(); };
+  }
   function checkCollect() {               // 수집을 실행하지 않고 연결과 인자 이름만 본다
     if (!APP.mcp || !D.app || !D.app.trigger) return Promise.resolve(IN_APP ? '연결 없음' : '아티팩트에서만');
     if (typeof APP.mcp.describeTool !== 'function') return Promise.resolve('연결됨');
@@ -1959,6 +1963,7 @@ PAGE_SCRIPT = r"""<script>
   function drawEnv() {
     var dl = $('env'); dl.replaceChildren();
     function row(label, text, bad) { dl.appendChild(el('dt', null, label)); dl.appendChild(el('dd', bad ? 'bad' : null, text)); }
+    if (OFF.length) row('켜지 못한 기능', OFF.join(' · '), true);
     if (!ENV) { row('상태', '점검 전'); return; }
     var wait = '확인 중';
     row('글꼴', ENV.font === 'loaded' ? 'Pretendard 적용' : ENV.font === wait ? wait : '시스템 글꼴 (' + ENV.font + ')', ENV.font !== 'loaded' && ENV.font !== wait);
@@ -1982,7 +1987,7 @@ PAGE_SCRIPT = r"""<script>
     if (b.disabled) return Promise.resolve();
     b.disabled = true; b.lastChild.textContent = '점검 중';
     ENV = { at: new Date().toISOString(), by: APP.me, inApp: IN_APP, stage: 'started', hash: location.hash, font: wait, db: !!APP.db, write: APP.canWrite,
-      sample: wait, downloads: !!APP.dl, mcp: wait, built: D.built_at, items: D.items.length };
+      sample: wait, downloads: !!APP.dl, mcp: wait, built: D.built_at, items: D.items.length, off: OFF.slice() };
     function step(p, key) { return p.then(function (v) { ENV[key] = v; drawEnv(); recordEnv(); }); }
     drawEnv(); recordEnv();
     return Promise.all([step(within(checkFont(), 8000, '응답 대기 초과'), 'font'),
