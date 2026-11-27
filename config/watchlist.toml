@@ -65,7 +65,8 @@ retention_days = 90
 "GMP·CMC" = ["gmp", "cmc", "manufactur", "quality", "inspection", "warning letter", "form 483", "제조", "품질", "실태조사", "製造", "品質"]
 "임상" = ["clinical", "trial", "immunogenicity", "efficacy stud", "임상", "治験", "臨床"]
 "라벨링·허가변경" = ["label", "approv", "authoris", "authoriz", "indication", "recall", "safety", "variation", "(^|[^무미])허가", "안전성", "회수", "効能", "添付文書"]
-"약가·접근성" = ["reimburse", "pricing", "price", "listing", "shortage", "access", "약가", "급여", "공급", "薬価"]
+# "listing" · "access" 단독은 넓어서("Purple Book: listing updated", "Expanded Access", "Luer Access Device") 뜻이 정해지는 말로만 적는다.
+"약가·접근성" = ["reimburse", "pricing", "price", "formulary", "shortage", "market access", "patient access", "약가", "급여", "공급", "薬価"]
 
 [checklists]
 # 유형 → 할 일. "부서: 할 일" 형식. 홈페이지 상세의 체크리스트가 된다 (체크 상태는 팀 공용 기록).

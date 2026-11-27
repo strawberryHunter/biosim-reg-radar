@@ -51,7 +51,8 @@ def feed_items() -> list[dict]:
              ("「동등생물의약품 평가 가이드라인」 일부개정고시(안) 행정예고", "의견제출기간: 2026. 11. 24. ~ 2026. 12. 14.", "KR"),
              ("Final guidance: interchangeability", "This guidance takes effect on 1 February 2027.", "US"),
              ("Updated fee schedule", "Comments due by December 7, 2026", "AU"), ("WHO guideline on biosimilars", "", "INT"),
-             ("무허가 의약품 판매 일당 적발", "", "KR"), ("바이오의약품 허가사항 변경 안내", "", "KR")]
+             ("무허가 의약품 판매 일당 적발", "", "KR"), ("바이오의약품 허가사항 변경 안내", "", "KR"),
+             ("How to Request SYN-7 for Expanded Access Use", "", "US"), ("New formulary rules to improve patient access to medicines", "", "US")]
     scope = [("[보도참고] 제조일자 없는 한식메주 회수 조치", "KR", ""), ("「건강기능식품에 관한 법률 시행규칙」 일부개정령(안) 입법예고", "KR", ""),
              ("「조직은행 허가 규정」 일부개정고시안 행정예고(식품의약품안전처 공고 제2026-540호)", "KR", ""),
              ("Breathing Systems Recall: Intersurgical Inc. Removes Tubes", "US", "http://www.fda.gov/medical-devices/medical-device-recalls/x"),
