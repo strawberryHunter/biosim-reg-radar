@@ -26,7 +26,7 @@ FIELDS = ("topic", "molecules", "biosimilar", "score", "priority", "owner", "act
 HARNESS = r"""
 const fs = require('fs');
 const block = fs.readFileSync(process.argv[2], 'utf8'), input = JSON.parse(fs.readFileSync(process.argv[3], 'utf8'));
-const names = 'dayDiff addDays ddayText weekRange makeRules nextDue archived staleText datesPatch isSoon heroKey tailTitles pickHero foldSame splitLows scoreParts csvText tsvText icsText calendarUrl briefText parsePaste';
+const names = 'dayDiff addDays ddayText weekRange makeRules nextDue archived staleText datesPatch isSoon heroKey tailTitles pickHero foldSame splitLows scoreParts csvText tsvText icsText calendarUrl briefText parsePaste emptyNext storeChip';
 const T = new Function(block + '\nreturn {' + names.split(' ').join(',') + '};')();
 const rx = T.makeRules(input.rules);
 const arg = a => (a && a.__fn__ === 'all') ? (() => true) : a;
@@ -280,3 +280,16 @@ def test_first_screen_folds_low_notices_into_one_row(tmp_path):
     assert len(lows_only["main"]) == 2 and lows_only["lows"] == []     # 전부 낮음이면 카드로 보여 준다 (첫 화면이 비지 않게)
     assert len(none_low["main"]) == 1 and none_low["lows"] == []
 
+
+
+def test_empty_new_view_points_to_past_notices(tmp_path):
+    """새 소식이 0건인 날: 지난 소식이 있으면 그리로 가는 버튼 이름을 준다. 다른 화면이거나 지난 소식도 없으면 주지 않는다."""
+    got = js(tmp_path, ["emptyNext", "new", 127], ["emptyNext", "new", 0], ["emptyNext", "past", 127], ["emptyNext", "soon", 3])
+    assert got == ["지난 소식 127건 보기", "", "", ""]
+
+
+def test_store_chip_says_where_records_go(tmp_path):
+    """기록 위치 표시: 팀 기록을 볼 수만 있는 사람에게 "팀 공유" 라고만 하지 않는다 (그 사람의 저장은 브라우저에 남는다)."""
+    got = js(tmp_path, ["storeChip", False, True, True], ["storeChip", True, False, True], ["storeChip", True, True, True],
+             ["storeChip", True, True, False])
+    assert got == ["불러오는 중", "이 브라우저 기록", "팀 공유", "팀 공유 · 보기"]
