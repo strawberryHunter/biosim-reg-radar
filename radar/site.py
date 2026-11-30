@@ -200,7 +200,7 @@ def _main(argv: list[str] | None) -> int:
 # ---------- 페이지 (정적 부분) ----------
 # 화면 구성 (앱 형태): 왼쪽 사이드바(소식 추가 · 동향 · 기관 · 주제 · 내 것 · 운영 · 사용법) + 위쪽 검색
 # + 본문(먼저 볼 것 카드 → 제목·건수 → 숫자 줄 → 거르기 → 카드 3열) + 오른쪽 상세 서랍(요약 · 날짜 · 할 일 · 근거 · 검토).
-# 보기는 주소의 #new / #soon / #consult / #past / #saved / #brief / #rules / #feeds / #help 로 나뉜다. 데이터는 스크립트가 그린다.
+# 보기는 주소의 #new / #soon / #consult / #past / #archive / #saved / #brief / #rules / #feeds / #help 로 나뉜다. 데이터는 스크립트가 그린다.
 # 문구 원칙: 화면에는 이름표 · 숫자 · 버튼만. 문장은 빈 상태와 오류에만 한 줄. 설명은 사용법 화면에만.
 
 PAGE_HEAD = """<title>RegRadar</title>
@@ -658,6 +658,7 @@ PAGE_BODY = """<div class="app">
             <dt>이 브라우저</dt><dd>파일로 열면 이 브라우저에만 기록. 저장한 소식 · 브리핑은 항상 개인별.</dd>
             <dt>요약</dt><dd>Claude 에는 소식 제목 · 본문만 전달. 성분 목록 · 메모는 보내지 않음.</dd>
             <dt>규칙 변경</dt><dd>쌓인 소식도 지금 규칙으로 다시 계산. 달라진 소식은 영향도 근거에 수집 당시 값 표시.</dd>
+            <dt>보관</dt><dd>확인한 지 30일 지난 소식은 보관 메뉴로. 의견 마감 · 시행일이 남았거나 조치 필요 · 미확인 높음이면 그대로. 검색은 보관 포함.</dd>
           </dl></div>
         </div>
       </div>
@@ -791,6 +792,10 @@ PAGE_SCRIPT = r"""<script>
     });
     return out;
   }
+  function archived(i, today, days, status, tracked) {   // 보관: 새 소식이 아니고, 확인한 지 days 일이 지났고, 다가오는 일정이 없고, "조치 필요" 가 아닌 소식. days 0 = 보관 안 함
+    if (tracked && i.priority === 'high' && status === 'new') return false;   // 검토 기록을 쓰는 화면에서 아무도 확인하지 않은 높음은 남긴다
+    return !i.fresh && !i.due && status !== 'action' && days > 0 && dayDiff(i.found, today) > days;
+  }
   function staleText(builtAt, nowMs, hours) {   // 마지막 수집("YYYY-MM-DD HH:MM UTC")이 기준 시간보다 오래됐으면 "수집 지연 n시간" (48시간부터 n일), 아니면 ''
     var m = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})/.exec(builtAt || '');
     if (!m || !(hours > 0)) return '';
@@ -912,8 +917,9 @@ PAGE_SCRIPT = r"""<script>
   // ==/RULES==
 
   var R = D.rules || null, RX = R ? makeRules(R) : null, BONUS = D.bonus || { molecule: 3, biosimilar: 2 };
-  var CFG = { effective_soon_days: 30, comment_soon_days: 14 };
+  var CFG = { effective_soon_days: 30, comment_soon_days: 14, archive_after_days: 30 };
   if (R && R.deadlines) Object.keys(CFG).forEach(function (k) { if (typeof R.deadlines[k] === 'number') CFG[k] = R.deadlines[k]; });
+  if (R && R.archive && typeof R.archive.after_days === 'number') CFG.archive_after_days = R.archive.after_days;   // watchlist [archive]
   var PRIO = { high: '높음', medium: '보통', low: '낮음' }, ORDER = { high: 0, medium: 1, low: 2 };
   var TOPIC = { approval: '허가 · 적응증', interchangeability: '상호교체', guidance_draft: '가이드라인 초안',
     guidance_final: '가이드라인 확정', safety: '안전성', inspection: '실사 · GMP', pricing: '약가 · 급여',
@@ -927,11 +933,12 @@ PAGE_SCRIPT = r"""<script>
     soon: { nav: '시행 임박', empty: CFG.effective_soon_days + '일 안 시행 없음' },
     consult: { nav: '의견수렴 중', empty: '의견수렴 중인 소식 없음' },
     past: { nav: '지난 소식', empty: '지난 소식 없음' },
+    archive: { nav: '보관', empty: '보관된 소식 없음' },
     all: { nav: '전체 소식', empty: '소식 없음' },
     saved: { nav: '저장', empty: '저장한 소식 없음 · 카드의 책갈피로 저장' },
     brief: { nav: '주간 브리핑' }, rules: { nav: '알림 규칙' }, feeds: { nav: '수집 상태' }, help: { nav: '사용법' }
   };
-  var LISTS = { 'new': 1, soon: 1, consult: 1, past: 1, all: 1, saved: 1 };
+  var LISTS = { 'new': 1, soon: 1, consult: 1, past: 1, archive: 1, all: 1, saved: 1 };
   var ICONS = {
     search: 'M11 4a7 7 0 1 1 0 14a7 7 0 0 1 0-14zM20 20l-3.5-3.5', menu: 'M4 7h16M4 12h16M4 17h16', close: 'M6 6l12 12M18 6L6 18',
     plus: 'M12 5v14M5 12h14', left: 'M14.5 6l-6 6l6 6', right: 'M9.5 6l6 6l-6 6', down: 'M6 9.5l6 6l6-6',
@@ -1090,9 +1097,13 @@ PAGE_SCRIPT = r"""<script>
     });
     ITEMS = rows;
   }
+  function isOld(i) { return archived(i, TODAY, CFG.archive_after_days, triStatus(i), !!APP.db); }   // 보관으로 내려간 소식
+  function live(i) { return !isOld(i); }
   function inView(i, view) {
     if (view === 'new') return i.fresh;
-    if (view === 'past') return !i.fresh;
+    if (view === 'past') return !i.fresh && !isOld(i);
+    if (view === 'archive') return isOld(i);
+    if (view === 'all') return !isOld(i);                  // 기관 · 주제 · 영향도로 모아 볼 때도 보관은 뺀다 (검색은 전체)
     if (view === 'soon') return !!i.ed && dayDiff(TODAY, i.ed) >= 0 && dayDiff(TODAY, i.ed) <= CFG.effective_soon_days;
     if (view === 'consult') return !!i.cd && dayDiff(TODAY, i.cd) >= 0;
     if (view === 'saved') return !!mark(i.key).star;
@@ -1190,7 +1201,7 @@ PAGE_SCRIPT = r"""<script>
   }
   function drawHero() {
     var box = $('hero'), show = state.view === 'new' && !state.q && !anyFilter();
-    HERO = show ? pickHero(ITEMS, TODAY, CFG, function (i) { return !APP.db || triStatus(i) === 'new'; }) : [];
+    HERO = show ? pickHero(ITEMS.filter(live), TODAY, CFG, function (i) { return !APP.db || triStatus(i) === 'new'; }) : [];
     box.hidden = !HERO.length;
     if (!HERO.length) return;
     heroAt = Math.min(heroAt, HERO.length - 1);
@@ -1227,7 +1238,7 @@ PAGE_SCRIPT = r"""<script>
     var box = $('nums'); box.replaceChildren();
     var n = { fresh: 0, soon: 0, comment: 0, high: 0 };
     ITEMS.forEach(function (i) {
-      if (i.fresh) n.fresh++; if (inView(i, 'soon')) n.soon++; if (commentSoon(i)) n.comment++; if (i.priority === 'high') n.high++;
+      if (i.fresh) n.fresh++; if (inView(i, 'soon')) n.soon++; if (commentSoon(i)) n.comment++; if (i.priority === 'high' && live(i)) n.high++;
     });
     [['새 소식', n.fresh, function () { clearFilters(); go('new'); }], [CFG.effective_soon_days + '일 안 시행', n.soon, function () { clearFilters(); go('soon'); }],
       ['의견 마감 임박', n.comment, function () { clearFilters(); state.sort = 'due'; go('consult'); }, n.comment > 0],
@@ -1250,7 +1261,7 @@ PAGE_SCRIPT = r"""<script>
     sel.value = value; if (sel.value !== value) sel.value = '';
   }
   function drawSelects() {
-    var ac = counts(ITEMS, 'agency'), rc = counts(ITEMS, 'region'), tc = counts(ITEMS, 'topic');
+    var now = ITEMS.filter(live), ac = counts(now, 'agency'), rc = counts(now, 'region'), tc = counts(now, 'topic');
     fillSelect('f-agency', '기관 전체', Object.keys(ac).sort().map(function (a) { return [a, a + ' ' + ac[a]]; }), state.agency);
     fillSelect('f-region', '국가 전체', Object.keys(rc).sort().map(function (r) { return [r, regionName(r) + ' ' + rc[r]]; }), state.region);
     fillSelect('f-topic', '문서 유형 전체', Object.keys(tc).sort(function (a, b) { return tc[b] - tc[a]; }).map(function (t) { return [t, topicName(t) + ' ' + tc[t]]; }), state.topic);
@@ -1306,12 +1317,13 @@ PAGE_SCRIPT = r"""<script>
   }
   function drawNav() {
     var nv = $('nav-views'); nv.replaceChildren();
-    ['new', 'soon', 'consult', 'past'].forEach(function (v) {
+    ['new', 'soon', 'consult', 'past', 'archive'].forEach(function (v) {
       var n = ITEMS.filter(function (i) { return inView(i, v); }).length;
-      nv.appendChild(navButton(VIEWS[v].nav, n, { current: state.view === v && !state.q, zero: !n, small: v === 'soon' ? CFG.effective_soon_days + '일' : '',
+      nv.appendChild(navButton(VIEWS[v].nav, n, { current: state.view === v && !state.q, zero: !n,
+        small: v === 'soon' ? CFG.effective_soon_days + '일' : v === 'archive' ? CFG.archive_after_days + '일 지남' : '',
         click: function () { state.q = ''; $('f-q').value = ''; go(v); } }));
     });
-    var ac = counts(ITEMS, 'agency'), na = $('nav-agency'), order = R && R.agencies ? Object.keys(R.agencies) : [];
+    var ac = counts(ITEMS.filter(live), 'agency'), na = $('nav-agency'), order = R && R.agencies ? Object.keys(R.agencies) : [];
     Object.keys(ac).sort().forEach(function (a) { if (order.indexOf(a) < 0) order.push(a); });
     na.replaceChildren();
     order.forEach(function (a) {
@@ -1320,7 +1332,7 @@ PAGE_SCRIPT = r"""<script>
     });
     var ns = $('nav-subject'), subs = R ? Object.keys(R.subjects) : []; ns.replaceChildren();
     subs.forEach(function (s) {
-      var n = ITEMS.filter(function (i) { return i.subjects.indexOf(s) >= 0; }).length;
+      var n = ITEMS.filter(function (i) { return i.subjects.indexOf(s) >= 0 && live(i); }).length;
       ns.appendChild(navButton(s, n, { zero: !n, pressed: state.subject === s, click: function () { setFilter('subject', s, true); closeMenu(); } }));
     });
     ns.parentNode.hidden = !subs.length;
@@ -1753,7 +1765,7 @@ PAGE_SCRIPT = r"""<script>
     if (!R) { box.appendChild(el('div', 'empty', '규칙 정보 없음 · 저장소의 config/watchlist.toml 확인')); return; }
     var tc = counts(ITEMS, 'topic'), p1 = panel('먼저 볼 것', '맨 위 카드 3건');
     p1.appendChild(table(['순서', '조건'], [['1', '높음 · 임박 (남은 날 적은 순)'], ['2', '높음 (점수순)'], ['3', '보통 · 임박']]));
-    p1.appendChild(table(['임박 기준', '일'], [['의견 마감', CFG.comment_soon_days], ['시행', CFG.effective_soon_days]], [1]));
+    p1.appendChild(table(['임박 기준', '일'], [['의견 마감', CFG.comment_soon_days], ['시행', CFG.effective_soon_days], ['보관 (확인 후)', CFG.archive_after_days]], [1]));
     var p2 = panel('영향도 점수', '유형 + 시장 + 성분 ' + '+' + R.bonus.molecule + ' + 바이오시밀러 +' + R.bonus.biosimilar);
     p2.appendChild(table(['기준', '점수'], [['높음', R.thresholds.high + ' 이상'], ['보통', R.thresholds.medium + ' 이상'], ['낮음', '그 아래']]));
     p2.appendChild(table(['시장', '가중치'], Object.keys(R.regions).map(function (k) { return [regionName(k), R.regions[k]]; }).concat([['그 밖', 1]]), [1]));

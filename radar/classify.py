@@ -178,6 +178,9 @@ def watchlist_problems(wl: dict) -> list[str]:
     out += [f"[agencies] {k} = [\"지역\", \"표시 이름\", \"사이트 주소\", ...] 형식이어야 합니다" for k, v in wl.get("agencies", {}).items()
             if not (isinstance(v, list) and len(v) >= 2 and all(isinstance(x, str) for x in v))]
     out += [f"[deadlines] {k} 는 숫자여야 합니다" for k, v in wl.get("deadlines", {}).items() if not _is_num(v)]
+    arch = wl.get("archive", {})
+    if not isinstance(arch, dict) or not _is_num(arch.get("after_days", 0)) or arch.get("after_days", 0) < 0:
+        out.append("[archive] after_days 는 0 이상의 숫자여야 합니다 (0 = 보관으로 내리지 않음)")
     out += _scope_problems(wl.get("scope", {}))
     out += [f"[checklists] {k} = [\"부서: 할 일\", ...] 목록이어야 합니다" for k, v in wl.get("checklists", {}).items()
             if not (isinstance(v, list) and all(isinstance(x, str) for x in v))]
@@ -260,7 +263,7 @@ def rules_for_page(wl: dict) -> dict:
     mol = wl["molecules"]
     return {"topic_rules": [list(r) for r in TOPIC_RULES], "biosimilar": BIOSIMILAR_RE.pattern,
             "subjects": wl.get("subjects", {}), "checklists": wl.get("checklists", {}),
-            "agencies": wl.get("agencies", {}), "deadlines": wl.get("deadlines", {}), "scope": wl.get("scope", {}),
+            "agencies": wl.get("agencies", {}), "deadlines": wl.get("deadlines", {}), "archive": wl.get("archive", {}), "scope": wl.get("scope", {}),
             "dates": {"date": DATE_PATTERN, "comment": COMMENT_PATTERN, "effective": EFFECTIVE_PATTERN,
                       "effective_after": EFFECTIVE_AFTER_PATTERN, "window": DATE_WINDOW},
             "topics": wl["topics"], "regions": wl["regions"]["weights"], "thresholds": wl["thresholds"],

@@ -246,6 +246,8 @@ def test_page_is_an_app_with_sidebar_views_and_detail_sheet():
     assert "c.dataset.more = more.map(" in script and "(c.dataset.more || '')" in script                          # 묶인 소식을 열면 그 묶음 카드를 표시
     assert not re.search(r"catch\(function \(\w*\) \{\s*(/\*.*?\*/)?\s*\}\)", script)                           # 오류를 버리는 빈 catch 없음
     assert "row('피드 기본 유형', '유형 단어 없음', '유형 → ' + topicName(i.topic), true)" in script                 # 피드 기본 유형을 따른 소식의 근거
+    assert "archive: { nav: '보관', empty: '보관된 소식 없음' }" in script and "if (view === 'archive') return isOld(i);" in script   # 30일 지난 소식은 보관으로
+    assert "if (view === 'past') return !i.fresh && !isOld(i);" in script and "pickHero(ITEMS.filter(live)" in script and "triStatus(i), !!APP.db)" in script
     assert 'id="stale" hidden' in body and "staleText(D.built_at, Date.now(), D.stale_hours)" in script and "$('stale').addEventListener" in script   # 수집 지연 표시
     assert script.count(".catch(noteOff('") == 9 and "noteOff('팀 기록')(e)" in script and "row('켜지 못한 기능', OFF.join(' · '), true)" in script and "off: OFF.slice()" in script
     assert "((a.scoped ? 1 : 0) - (b.scoped ? 1 : 0))" in script                                                 # 같은 점수면 범위 밖을 뒤로

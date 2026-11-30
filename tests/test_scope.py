@@ -93,3 +93,14 @@ def test_out_of_scope_notice_is_left_out_of_subject_groups():
     assert hc("SYN infusion pump", "Medical devices").subjects == []
     assert "라벨링·허가변경" in classify(ann("Voluntary Nationwide Recall of Ibuprofen 800mg Tablets", "US", "http://www.fda.gov/safety/recalls/x"), WL).subjects
     assert "라벨링·허가변경" in classify(ann("Recall: adalimumab autoinjector, medical device component", "US", DEVICE_URL), WL).subjects
+
+
+def test_archive_section_is_optional_and_checked():
+    """[archive] after_days: 없으면 그대로 통과, 음수나 글자는 알린다. 값은 홈페이지로 넘어간다."""
+    from radar.classify import rules_for_page
+    assert watchlist_problems({k: v for k, v in WL.items() if k != "archive"}) == []
+    assert rules_for_page(WL)["archive"] == {"after_days": 30}
+    assert watchlist_problems(WL | {"archive": {"after_days": 0}}) == []
+    for bad in ({"after_days": -1}, {"after_days": "30"}, {"after_days": True}, "30"):
+        assert any("[archive] after_days" in p for p in watchlist_problems(WL | {"archive": bad})), bad
+
