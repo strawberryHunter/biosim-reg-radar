@@ -69,7 +69,8 @@ def apply_rules(row: dict, text: str | None, wl: dict) -> dict:
     유형·점수·등급이 달라지면 row["was"] 에 수집 당시 값을 남긴다 (상세 화면이 함께 보여 준다)."""
     before = {k: row[k] for k in ("topic", "score", "priority")}
     a = classify(Announcement(id=row["id"], agency=row["agency"], region=row["region"], published=row["published"] or "",
-                              title=row["title"], summary=text or "", url=row["url"] or "", section=row.get("section") or ""), wl)
+                              title=row["title"], summary=text or "", url=row["url"] or "", section=row.get("section") or "",
+                              default_topic=row.get("default_topic") or ""), wl)
     if text is None:
         if detect_topic(a.title) == "other":
             a.topic = row["topic"]
@@ -96,6 +97,8 @@ def merge_items(runs: list[dict], wl: dict | None = None) -> list[dict]:
                 row["url"] = safe_url(public_link(row["url"] or "", feed_site(run, item["agency"])))
                 if item.get("section"):   # 피드 분류 칸은 있는 기록에만 싣는다 (범위 밖 판정용)
                     row["section"] = item["section"]
+                if item.get("default_topic"):   # 피드 기본 유형도 있는 기록에만 (다시 계산할 때와 상세 근거에 쓴다)
+                    row["default_topic"] = item["default_topic"]
                 if wl:
                     apply_rules(row, item.get("summary"), wl)
                 row["summary"] = (row["summary"] or "")[:SUMMARY_MAX]
@@ -754,9 +757,10 @@ PAGE_SCRIPT = r"""<script>
       }
       return [c.length ? c.sort()[c.length - 1] : '', e.length ? e.sort()[0] : ''];
     }
-    function classify(title, summary, region, url, section) { // radar.classify.classify 와 같은 순서
+    function classify(title, summary, region, url, section, defaultTopic) { // radar.classify.classify 와 같은 순서
       var text = title + ' ' + (summary || ''), topic = detectTopic(title);
       if (topic === 'other') topic = detectTopic(text);
+      if (topic === 'other' && defaultTopic) topic = defaultTopic;   // 유형 단어가 없으면 피드의 기본 유형
       var mols = detectMolecules(title), bio = bioRx.test(text);
       var out = !mols.length && !bio && outOfScope(title, url, section);
       if (out) topic = 'other';                    // 범위 밖은 기타로. 성분·바이오시밀러 언급이 있으면 그대로
@@ -1476,6 +1480,8 @@ PAGE_SCRIPT = r"""<script>
   function scoreBlock(i) {
     var b = blk('영향도 근거'), why = el('div', 'why');
     if (i.scoped) why.appendChild(row('범위 밖', RX.sectionOut(i.section) ? '피드 분류 ' + i.section : '의약품 아닌 소식', '유형 → 기타', true));
+    else if (i.default_topic && i.topic === i.default_topic && RX.detectTopic(i.title + ' ' + i.summary) === 'other')   // 제목 · 본문에 유형 단어가 없어 피드 설정을 따른 소식
+      why.appendChild(row('피드 기본 유형', '유형 단어 없음', '유형 → ' + topicName(i.topic), true));
     scoreParts(R, BONUS, i).forEach(function (p) {
       if (p[0] === 'topic') why.appendChild(row('유형', topicName(i.topic), p[1] + '점'));
       else if (p[0] === 'region') why.appendChild(row('시장', regionName(i.region), '+' + p[1]));

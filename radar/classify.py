@@ -184,6 +184,9 @@ def watchlist_problems(wl: dict) -> list[str]:
     return out
 
 
+TOPIC_IDS = tuple(dict.fromkeys([t for t, _ in TOPIC_RULES] + ["other"]))   # 쓸 수 있는 유형 id (sources.toml default_topic 검사용)
+
+
 def detect_topic(text: str) -> str:
     for topic, pat in TOPIC_RULES:
         if re.search(pat, text, re.I):
@@ -284,6 +287,8 @@ def rate(a: Announcement, wl: dict) -> Announcement:
 def classify(a: Announcement, wl: dict) -> Announcement:
     text = f"{a.title} {a.summary}"
     a.topic = detect_topic(a.title) if detect_topic(a.title) != "other" else detect_topic(text)
+    if a.topic == "other" and a.default_topic:
+        a.topic = a.default_topic   # 유형 단어가 없으면 피드의 기본 유형 (회수 전용 피드의 공지는 "recall" 이 없어도 안전성)
     mol_cfg = wl["molecules"]
     a.molecules = detect_molecules(a.title, mol_cfg["portfolio"], mol_cfg.get("aliases"))
     a.biosimilar = bool(BIOSIMILAR_RE.search(text))

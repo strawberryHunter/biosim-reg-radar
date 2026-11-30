@@ -232,3 +232,17 @@ def test_stale_text_flags_a_stopped_collection(tmp_path):
              ["staleText", built, at(29, 23, 38), 26], ["staleText", built, at(29, 23, 39), 26], ["staleText", built, at(30, 2, 54), 26],
              ["staleText", built, at(30, 2, 54), 0], ["staleText", "", at(30, 2, 54), 26], ["staleText", built, at(27, 20, 0), 26])
     assert got == ["", "", "수집 지연 27시간", "수집 지연 47시간", "수집 지연 2일", "수집 지연 2일", "", "", ""]
+
+
+def test_page_feed_default_topic_matches_python(tmp_path):
+    """피드 기본 유형(유형 단어가 없을 때만, 범위 밖 규칙보다 먼저)도 페이지와 파이썬이 같은 답을 낸다."""
+    body, url = "Quality concerns of affected lots.", "https://example.org/alert-recall/x"
+    cases = [("SYN-12 Crystalline Powder USP: affected lots", "", "safety"), ("SYN-12 Crystalline Powder USP: affected lots", "", ""),
+             ("Health agency approves SYN-9 for a new indication", "", "safety"), ("SYN infusion pump", "Medical devices", "safety")]
+    got = js(tmp_path, *[["rx.classify", t, body, "CA", url, s, dt] for t, s, dt in cases])
+    for (t, s, dt), g in zip(cases, got):
+        a = classify(Announcement(id="x", agency="HC", region="CA", published="2026-11-27", title=t, summary=body, url=url,
+                                  section=s, default_topic=dt), WL)
+        assert g == {k: getattr(a, k) for k in FIELDS}, (t, s, dt)
+    assert [g["topic"] for g in got] == ["safety", "other", got[2]["topic"], "other"] and got[2]["topic"] != "safety"
+
