@@ -37,7 +37,9 @@ def test_two_runs_fill_board_and_second_finds_nothing_new(tmp_path):
     assert second["new_items"] == 0
     board = root / "board"
     assert [r["new_items"] for r in rows(board / "runs.csv")] == ["2", "0"]
-    assert (root / "site" / "index.html").read_text(encoding="utf-8").startswith('<link rel="artifact-thumbnail"')  # 홈페이지(조각)
+    page = (root / "site" / "index.html").read_text(encoding="utf-8")
+    assert page.startswith('<link rel="artifact-thumbnail"')                                    # 홈페이지(조각)
+    assert f'"stale_hours": {tm.STALE_HOURS}' in page and tm.STALE_HOURS == 26                    # 수집이 멈추면 홈페이지가 알리는 기준
     assert len(rows(board / "found.csv")) == 2                       # 두 번째 실행은 덧붙이지 않음
     feeds = {r["agency"]: r for r in rows(board / "feeds_latest.csv")}
     assert feeds["PMDA"]["status"] == "failed" and feeds["PMDA"]["error"].startswith("URLError")

@@ -212,6 +212,9 @@ def test_page_explains_what_it_does(tmp_path):
     out = tmp_path / "i.html"
     assert site.main(["--reports", str(tmp_path), "--out", str(out), "--schedule", "매일 02:37 · 08:37 (KST)"]) == 0
     assert page_data(out.read_text(encoding="utf-8"))["schedule"] == "매일 02:37 · 08:37 (KST)"
+    assert page_data(out.read_text(encoding="utf-8"))["stale_hours"] == 0                       # 기준을 주지 않으면 "수집 지연" 을 띄우지 않는다
+    assert site.main(["--reports", str(tmp_path), "--out", str(out), "--stale-hours", "26"]) == 0
+    assert page_data(out.read_text(encoding="utf-8"))["stale_hours"] == 26
 
 
 def test_page_is_an_app_with_sidebar_views_and_detail_sheet():
@@ -229,6 +232,7 @@ def test_page_is_an_app_with_sidebar_views_and_detail_sheet():
     assert "foldSame(rows)" in script and "card(g.item, g.more)" in script and "'외 ' + more.length + '건'" in script   # 목록에서 같은 사건 묶기
     assert "c.dataset.more = more.map(" in script and "(c.dataset.more || '')" in script                          # 묶인 소식을 열면 그 묶음 카드를 표시
     assert not re.search(r"catch\(function \(\w*\) \{\s*(/\*.*?\*/)?\s*\}\)", script)                           # 오류를 버리는 빈 catch 없음
+    assert 'id="stale" hidden' in body and "staleText(D.built_at, Date.now(), D.stale_hours)" in script and "$('stale').addEventListener" in script   # 수집 지연 표시
     assert script.count(".catch(noteOff('") == 9 and "noteOff('팀 기록')(e)" in script and "row('켜지 못한 기능', OFF.join(' · '), true)" in script and "off: OFF.slice()" in script
     assert "((a.scoped ? 1 : 0) - (b.scoped ? 1 : 0))" in script                                                 # 같은 점수면 범위 밖을 뒤로
     assert "pin.id = 's-date-paste'" in script and "datesPatch(found, note(i.key).dates)" in script           # 원문 붙여넣기 → 날짜

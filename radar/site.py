@@ -118,8 +118,10 @@ def feed_rows(run: dict) -> list[dict]:
              "error": failure_text(f["error"]) if f.get("error") else ""} for f in run.get("feeds", [])]
 
 
-def site_data(runs: list[dict], built_at: str, trigger: str = "", schedule: str = "", wl: dict | None = None) -> dict:
+def site_data(runs: list[dict], built_at: str, trigger: str = "", schedule: str = "", wl: dict | None = None,
+              stale_hours: int = 0) -> dict:
     """페이지에 넣을 데이터 전체. trigger 는 "지금 수집" 버튼이 부를 정기 작업 id (없으면 버튼 없음).
+    stale_hours 는 마지막 수집이 이 시간보다 오래되면 페이지가 "수집 지연" 을 띄우는 기준 (0 이면 띄우지 않음).
     wl 을 주면 "소식 추가" 가 수집된 공지와 같은 규칙으로 분류하도록 규칙을 함께 넣는다 (없으면 그 기능이 꺼진다)."""
     last = runs[-1]
     new_last = [i["id"] for i in last["items"]]
@@ -127,7 +129,7 @@ def site_data(runs: list[dict], built_at: str, trigger: str = "", schedule: str 
             "last_run": last["run_date"], "runs": len(runs), "new_last": new_last,
             "items": merge_items(runs, wl), "feeds": feed_rows(last),
             "failures": {a: failure_text(w) for a, w in last.get("failures", {}).items()},
-            "app": {"trigger": trigger}, "schedule": schedule,
+            "app": {"trigger": trigger}, "schedule": schedule, "stale_hours": stale_hours,
             "bonus": {"molecule": MOLECULE_BONUS, "biosimilar": BIOSIMILAR_BONUS},
             "rules": rules_for_page(wl) if wl else None}
 
@@ -160,11 +162,11 @@ def copy_fonts(folder: Path) -> int:
 
 
 def build(reports: Path, out: Path, fragment: bool = False, now: datetime | None = None,
-          trigger: str = "", schedule: str = "") -> dict:
+          trigger: str = "", schedule: str = "", stale_hours: int = 0) -> dict:
     """reports 아래 결과로 out 에 페이지를 쓰고 요약을 돌려준다."""
     runs = load_runs(reports)
     built = (now or datetime.now(timezone.utc)).strftime("%Y-%m-%d %H:%M UTC")
-    data = site_data(runs, built, trigger, schedule, load_watchlist(default_watchlist()))
+    data = site_data(runs, built, trigger, schedule, load_watchlist(default_watchlist()), stale_hours)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(render_page(data, fragment), encoding="utf-8")
     copy_fonts(out.parent)
@@ -184,8 +186,10 @@ def _main(argv: list[str] | None) -> int:
     ap.add_argument("--fragment", action="store_true", help="write page content only (no <html>/<body>)")
     ap.add_argument("--trigger-id", default="", help="Claude scheduled task id for the 'collect now' button (artifact only)")
     ap.add_argument("--schedule", default="", help="how often collection runs, shown on the page (e.g. '매일 02:37 · 08:37 KST')")
+    ap.add_argument("--stale-hours", type=int, default=0, help="show a 'collection delayed' flag when the last run is older than this many hours (0 = never)")
     args = ap.parse_args(argv)
-    print(json.dumps(build(args.reports, args.out, args.fragment, trigger=args.trigger_id, schedule=args.schedule), ensure_ascii=False))
+    print(json.dumps(build(args.reports, args.out, args.fragment, trigger=args.trigger_id, schedule=args.schedule,
+                           stale_hours=args.stale_hours), ensure_ascii=False))
     return 0
 
 
@@ -580,7 +584,7 @@ PAGE_BODY = """<div class="app">
         <button type="button" class="btn small" id="x-tsv" data-icon="table">Excel용 복사</button>
         <button type="button" class="btn small" id="x-csv" hidden data-icon="download">CSV</button></div>
       <div class="nums"><div class="numrow" id="nums"></div>
-        <span class="fresh"><span id="fresh"></span>
+        <span class="fresh"><button type="button" class="tag high" id="stale" hidden title="정기 수집이 예정대로 돌지 않음 · 수집 상태 보기"></button><span id="fresh"></span>
           <button type="button" class="iconbtn" id="collect-now" hidden aria-label="지금 수집" title="지금 수집" data-icon="refresh"></button></span></div>
       <div class="tools">
         <select id="f-agency" aria-label="기관"></select>
@@ -781,6 +785,12 @@ PAGE_SCRIPT = r"""<script>
       if (left >= 0 && (!out || left < out.left)) out = { kind: p[0], date: p[1], left: left };
     });
     return out;
+  }
+  function staleText(builtAt, nowMs, hours) {   // 마지막 수집("YYYY-MM-DD HH:MM UTC")이 기준 시간보다 오래됐으면 "수집 지연 n시간" (48시간부터 n일), 아니면 ''
+    var m = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})/.exec(builtAt || '');
+    if (!m || !(hours > 0)) return '';
+    var h = Math.floor((nowMs - Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5])) / 3600e3);
+    return h <= hours ? '' : '수집 지연 ' + (h >= 48 ? Math.floor(h / 24) + '일' : h + '시간');
   }
   function datesPatch(found, dates) {           // 붙여넣은 본문에서 찾은 날짜([의견 마감, 시행])만 덮어쓴다. 못 찾은 쪽은 그대로
     var out = Object.assign({}, dates || {});
@@ -1754,7 +1764,7 @@ PAGE_SCRIPT = r"""<script>
   function drawFeeds() {
     var tb = $('feeds'), failed = D.feeds.filter(function (f) { return f.status === 'failed'; }).length;
     $('feeds-sub').textContent = (D.feeds.length ? '출처 ' + D.feeds.length + '곳' + (failed ? ' · 실패 ' + failed : '') + ' · ' : '') + '마지막 확인 ' + kst(D.built_at) +
-      (D.schedule ? ' · 정기 ' + D.schedule : '');
+      (D.schedule ? ' · 정기 ' + D.schedule : '') + (lateText() ? ' · ' + lateText() : '');
     if (!D.feeds.length) {
       var tr = el('tr'), td = el('td', null, D.mode === 'synthetic' ? '합성 데이터 실행 · 피드 기록 없음' : '기록 없음');
       td.colSpan = 7; tr.appendChild(td); tb.appendChild(tr); return;
@@ -1803,6 +1813,7 @@ PAGE_SCRIPT = r"""<script>
     $('hero-prev').addEventListener('click', function () { heroAt = (heroAt + HERO.length - 1) % HERO.length; heroOpen = false; drawHero(); });
     $('hero-next').addEventListener('click', function () { heroAt = (heroAt + 1) % HERO.length; heroOpen = false; drawHero(); });
     $('hero-more').addEventListener('click', function () { heroOpen = !heroOpen; drawHero(); });
+    $('stale').addEventListener('click', function () { go('feeds'); });
     $('hero-open').addEventListener('click', function () { if (HERO[heroAt]) openSheet(HERO[heroAt].item); });
     $('s-x').addEventListener('click', closeSheet);
     $('s-star').addEventListener('click', function () { if (OPEN) toggleStar(OPEN); });
@@ -1846,8 +1857,10 @@ PAGE_SCRIPT = r"""<script>
     $('theme').addEventListener('click', function () { applyTheme(THEMES[(THEMES.indexOf(state.theme) + 1) % THEMES.length]); savePrefs(); toast('테마: ' + THEME_LABEL[state.theme]); });
     $('x-csv').hidden = !canSave('csv');
   }
+  function lateText() { return D.mode === 'live' ? staleText(D.built_at, Date.now(), D.stale_hours) : ''; }   // 정기 수집이 멈췄는지
   function header() {
     $('demo-chip').hidden = D.mode !== 'synthetic';
+    var late = lateText(), sb = $('stale'); sb.hidden = !late; sb.textContent = late;
     $('fresh').textContent = '마지막 확인 ' + kst(D.built_at) + (D.feeds.length ? ' · 출처 ' + D.feeds.length + '곳' : '');
     $('foot').textContent = 'RegRadar · 실행 ' + D.runs + '회 누적 · 마지막 실행일 ' + D.last_run + ' · ' +
       (D.mode === 'synthetic' ? '시연용 합성 데이터' : '제목 · 링크 출처: 각 기관 공개 피드');
