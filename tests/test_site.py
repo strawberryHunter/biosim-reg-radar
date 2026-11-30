@@ -139,6 +139,21 @@ def test_feed_section_reaches_page_data_and_decides_scope(tmp_path):
     assert "section" not in {k for r in site.site_data(site.load_runs(ROOT / "sample_output"), "t")["items"] for k in r}   # 합성 데이터 형식은 그대로
 
 
+def test_series_line_is_data_given_on_the_command_line(tmp_path):
+    """사이드바의 "시리즈" 줄은 명령줄로 받은 값만 그린다 (저장소에는 다른 도구의 주소를 두지 않는다). 주소가 빈 항목이 이 도구."""
+    assert site.parse_series(["RegRadar=", "Other tool=https://example.org/a"]) == [["RegRadar", ""], ["Other tool", "https://example.org/a"]]
+    for bad in ("no-equals", "=https://example.org/a", "Tool=http://example.org/a", "Tool=javascript:alert(1)"):
+        with pytest.raises(ValueError, match="--series"):
+            site.parse_series([bad])
+    run_file(tmp_path, "2026-11-25", [item("x")])
+    out = tmp_path / "o" / "i.html"
+    assert site.main(["--reports", str(tmp_path), "--out", str(out), "--series", "RegRadar=", "--series", "Other tool=https://example.org/a"]) == 0
+    assert page_data(out.read_text(encoding="utf-8"))["series"] == [["RegRadar", ""], ["Other tool", "https://example.org/a"]]
+    assert site.main(["--reports", str(tmp_path), "--out", str(out)]) == 0
+    assert page_data(out.read_text(encoding="utf-8"))["series"] == []                # 주지 않으면 줄을 그리지 않는다
+    assert site.main(["--reports", str(tmp_path), "--out", str(out), "--series", "Tool=ftp://x"]) == 2
+
+
 def test_untrusted_titles_and_links_cannot_break_the_page(tmp_path):
     run_file(tmp_path, "2026-11-25", [item("x", title="</script><script>alert(1)</script>", url="javascript:alert(1)")])
     html = site.render_page(site.site_data(site.load_runs(tmp_path), "t"))
@@ -246,6 +261,8 @@ def test_page_is_an_app_with_sidebar_views_and_detail_sheet():
     assert "c.dataset.more = more.map(" in script and "(c.dataset.more || '')" in script                          # 묶인 소식을 열면 그 묶음 카드를 표시
     assert not re.search(r"catch\(function \(\w*\) \{\s*(/\*.*?\*/)?\s*\}\)", script)                           # 오류를 버리는 빈 catch 없음
     assert "row('피드 기본 유형', '유형 단어 없음', '유형 → ' + topicName(i.topic), true)" in script                 # 피드 기본 유형을 따른 소식의 근거
+    assert 'id="s-prev"' in body and 'id="s-next"' in body and "stepSheet(e.key === 'ArrowLeft' ? -1 : 1)" in script   # 서랍 이전 · 다음 + ← →
+    assert body.count('data-theme-set=') == 3 and 'class="sscroll"' in body and 'id="series" hidden' in body        # 테마 3칸, 메뉴만 스크롤, 시리즈 줄
     assert "archive: { nav: '보관', empty: '보관된 소식 없음' }" in script and "if (view === 'archive') return isOld(i);" in script   # 30일 지난 소식은 보관으로
     assert "if (view === 'past') return !i.fresh && !isOld(i);" in script and "pickHero(ITEMS.filter(live)" in script and "triStatus(i), !!APP.db)" in script
     assert 'id="stale" hidden' in body and "staleText(D.built_at, Date.now(), D.stale_hours)" in script and "$('stale').addEventListener" in script   # 수집 지연 표시
