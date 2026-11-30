@@ -105,6 +105,8 @@ RSS 외에 `type = "ema_medicines"` 항목으로 **EMA 의약품 데이터(JSON)
 `type = "purplebook"` 항목으로 **FDA Purple Book 월간 파일**을 읽을 수 있습니다. 파일 맨 위 "이번 달 바뀐 것" 구역에서
 바이오시밀러 신규 허가, 상호교체 지정, 신규 생물의약품을 공지로 만듭니다. 주소 틀은 `sources.toml` 주석에 있습니다.
 
+`type = "federalregister"` 항목으로 **미국 연방관보 API**를 읽을 수 있습니다. 기관이 관보에 낸 고시 · 규칙안 · 규칙을 받고, API 가 칸으로 주는 의견 마감일 · 시행일을 그대로 씁니다. 최근 게시된 문서와 지금 의견을 받고 있는 문서를 함께 받습니다.
+
 ## 팀이 직접 고치는 곳
 
 코드를 건드리지 않고 [`config/watchlist.toml`](config/watchlist.toml)만 수정합니다.
@@ -228,6 +230,7 @@ radar/
   fetch.py       HTTP 다운로드: 일시적 오류 재시도, 조건부 요청(ETag/Last-Modified)
   feedparse.py   RSS 2.0/1.0·Atom 파싱, 날짜(KST)·인코딩·HTML 정규화. 네트워크 없음
   purplebook.py  FDA Purple Book 월간 파일(바이오시밀러·상호교체 변경) 수집
+  fedreg.py      미국 연방관보 API(고시 · 규칙안 · 규칙, 의견 마감일 · 시행일) 수집
   ema.py         EMA 공개 데이터 JSON 수집: 의약품(의견·허가·철회 사건), DHPC, 공급 부족
   classify.py    유형·성분 탐지, 점수, 담당/조치 매핑
   dedupe.py      id 키·제목+게시일 키 기반 중복 제거, seen.json 보존기간 정리

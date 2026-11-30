@@ -24,11 +24,12 @@ from .feedparse import parse_feed
 from .fetch import RetryPolicy, ValidatorCache, download
 from .models import Announcement
 from .ema import EmaJsonSource
+from .fedreg import FederalRegisterSource
 from .purplebook import PurpleBookSource
 
 DEFAULT_USER_AGENT = "biosim-reg-radar/0.1"
 SOURCE_KEYS = ("agency", "region", "language", "url", "enabled")
-SOURCE_TYPES = ("rss", "purplebook", "ema_medicines", "ema_dhpc", "ema_shortages")  # type 을 생략하면 rss
+SOURCE_TYPES = ("rss", "purplebook", "ema_medicines", "ema_dhpc", "ema_shortages", "federalregister")  # type 을 생략하면 rss
 # file 은 테스트(로컬 fixture)용. 운영 설정에는 http(s) 만 쓴다.
 ALLOWED_SCHEMES = {"http", "https", "file"}
 # 기관 하나의 실패로 간주해 기록하고 다음 기관으로 넘어가는 예외. 그 밖의 예외(코드 버그)는 그대로 올린다.
@@ -153,6 +154,9 @@ def _check_source(i: int, s: dict) -> None:
         raise ValueError(f"sources.toml [[sources]] #{i + 1} ({s['agency']}): enabled but url is empty or not http(s)/file")
     if s.get("type") == "purplebook" and s.get("enabled") and not {"{year}", "{month}"} <= set(re.findall(r"\{\w+\}", s["url"])):
         raise ValueError(f"sources.toml [[sources]] #{i + 1}: purplebook url must contain {{year}} and {{month}}")
+    if s.get("type") == "federalregister" and s.get("enabled") and "conditions" not in s["url"]:
+        raise ValueError(f"sources.toml [[sources]] #{i + 1}: federalregister url 에 기관 조건이 필요합니다 "
+                         "(예: …/documents.json?conditions[agencies][]=food-and-drug-administration)")
     if "default_topic" in s and s["default_topic"] not in TOPIC_IDS:
         raise ValueError(f"sources.toml [[sources]] #{i + 1} ({s['agency']}): default_topic {s['default_topic']!r} 는 없는 유형입니다. "
                          f"쓸 수 있는 값: {', '.join(TOPIC_IDS)}")
@@ -199,6 +203,8 @@ def _build_source(s: dict, settings: LiveSettings, cache: ValidatorCache | None)
         return PurpleBookSource(s["url"], **common)
     if s.get("type", "").startswith("ema_"):
         return EmaJsonSource(s["url"], lookback_days=settings.data_lookback_days, kind=s["type"], **common)
+    if s.get("type") == "federalregister":
+        return FederalRegisterSource(s["agency"], s["region"], s["url"], lookback_days=settings.data_lookback_days, **common)
     return RSSSource(s["agency"], s["region"], s["url"], s["language"], **common)
 
 
@@ -249,7 +255,7 @@ def collect(sources: list[RSSSource], delay_seconds: float, fetched_on: str,
         out.counts[src.agency] = out.counts.get(src.agency, 0) + len(got)  # 원본 건수 (고장 감지용)
         for a in got:
             a.url = public_link(a.url, src.url)
-            a.default_topic = getattr(src, "default_topic", "")
+            a.default_topic = a.default_topic or getattr(src, "default_topic", "")   # 출처가 문서마다 준 값이 먼저
         kept = skip_titles(got, getattr(src, "skip_patterns", []))
         if len(kept) < len(got):
             out.skipped[src.agency] = out.skipped.get(src.agency, 0) + len(got) - len(kept)
