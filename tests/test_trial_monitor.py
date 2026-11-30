@@ -119,3 +119,13 @@ def test_state_bundle_command_line(tmp_path, capsys):
     assert '"runs": 1' in capsys.readouterr().out and (tmp_path / "new" / "state" / "seen.json").exists()
     with pytest.raises(SystemExit, match="함께 쓸 수 없습니다"):
         tm.main(["--root", str(old), "--export-state", "a", "--import-state", "b"])
+
+
+def test_series_entries_are_passed_through_to_the_home_page(tmp_path):
+    """정기 작업이 --series 로 준 값이 홈페이지 데이터까지 간다. 주지 않으면 빈 목록."""
+    src = sources(tmp_path)
+    tm.monitor(src, tmp_path / "a", datetime(2026, 11, 24, 0, 0, tzinfo=timezone.utc), series=("RegRadar=", "Other tool=https://example.org/a"))
+    assert '"series": [["RegRadar", ""], ["Other tool", "https://example.org/a"]]' in (tmp_path / "a" / "site" / "index.html").read_text(encoding="utf-8")
+    tm.monitor(src, tmp_path / "b", datetime(2026, 11, 24, 0, 0, tzinfo=timezone.utc))
+    assert '"series": []' in (tmp_path / "b" / "site" / "index.html").read_text(encoding="utf-8")
+

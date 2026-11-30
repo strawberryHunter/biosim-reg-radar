@@ -122,9 +122,10 @@ def feed_rows(run: dict) -> list[dict]:
 
 
 def site_data(runs: list[dict], built_at: str, trigger: str = "", schedule: str = "", wl: dict | None = None,
-              stale_hours: int = 0) -> dict:
+              stale_hours: int = 0, series: list[list[str]] | None = None) -> dict:
     """페이지에 넣을 데이터 전체. trigger 는 "지금 수집" 버튼이 부를 정기 작업 id (없으면 버튼 없음).
     stale_hours 는 마지막 수집이 이 시간보다 오래되면 페이지가 "수집 지연" 을 띄우는 기준 (0 이면 띄우지 않음).
+    series 는 사이드바 아래 "시리즈" 줄: [[이름, 주소], ...]. 주소가 빈 항목이 이 도구다 (없으면 줄을 그리지 않음).
     wl 을 주면 "소식 추가" 가 수집된 공지와 같은 규칙으로 분류하도록 규칙을 함께 넣는다 (없으면 그 기능이 꺼진다)."""
     last = runs[-1]
     # 새 소식 = 마지막 수집일의 모든 실행에서 나온 것. 마지막 실행 한 번만 보면 하루 두 번 도는 정기 수집이나 [지금 수집] 뒤에 앞 실행의 새 소식이 사라진다
@@ -133,7 +134,7 @@ def site_data(runs: list[dict], built_at: str, trigger: str = "", schedule: str 
             "last_run": last["run_date"], "runs": len(runs), "new_last": new_last,
             "items": merge_items(runs, wl), "feeds": feed_rows(last),
             "failures": {a: failure_text(w) for a, w in last.get("failures", {}).items()},
-            "app": {"trigger": trigger}, "schedule": schedule, "stale_hours": stale_hours,
+            "app": {"trigger": trigger}, "schedule": schedule, "stale_hours": stale_hours, "series": series or [],
             "bonus": {"molecule": MOLECULE_BONUS, "biosimilar": BIOSIMILAR_BONUS},
             "rules": rules_for_page(wl) if wl else None}
 
@@ -166,16 +167,27 @@ def copy_fonts(folder: Path) -> int:
 
 
 def build(reports: Path, out: Path, fragment: bool = False, now: datetime | None = None,
-          trigger: str = "", schedule: str = "", stale_hours: int = 0) -> dict:
+          trigger: str = "", schedule: str = "", stale_hours: int = 0, series: list[list[str]] | None = None) -> dict:
     """reports 아래 결과로 out 에 페이지를 쓰고 요약을 돌려준다."""
     runs = load_runs(reports)
     built = (now or datetime.now(timezone.utc)).strftime("%Y-%m-%d %H:%M UTC")
-    data = site_data(runs, built, trigger, schedule, load_watchlist(default_watchlist()), stale_hours)
+    data = site_data(runs, built, trigger, schedule, load_watchlist(default_watchlist()), stale_hours, series)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(render_page(data, fragment), encoding="utf-8")
     copy_fonts(out.parent)
     return {"out": str(out), "runs": data["runs"], "items": len(data["items"]),
             "high": sum(i["priority"] == "high" for i in data["items"])}
+
+
+def parse_series(entries: list[str]) -> list[list[str]]:
+    """--series "이름=주소" 들을 [[이름, 주소], ...] 로. 주소는 비어 있거나(이 도구) https 여야 한다."""
+    out = []
+    for e in entries:
+        name, sep, url = e.partition("=")
+        if not sep or not name.strip() or (url and not url.startswith("https://")):
+            raise ValueError(f"--series {e!r}: '이름=https://주소' 또는 '이름='(이 도구) 형식이어야 합니다")
+        out.append([name.strip(), url.strip()])
+    return out
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -191,9 +203,11 @@ def _main(argv: list[str] | None) -> int:
     ap.add_argument("--trigger-id", default="", help="Claude scheduled task id for the 'collect now' button (artifact only)")
     ap.add_argument("--schedule", default="", help="how often collection runs, shown on the page (e.g. '매일 02:37 · 08:37 KST')")
     ap.add_argument("--stale-hours", type=int, default=0, help="show a 'collection delayed' flag when the last run is older than this many hours (0 = never)")
+    ap.add_argument("--series", action="append", default=[], metavar="NAME=URL",
+                    help="one entry of the 'series' line in the sidebar; repeat per tool, leave URL empty for this tool")
     args = ap.parse_args(argv)
     print(json.dumps(build(args.reports, args.out, args.fragment, trigger=args.trigger_id, schedule=args.schedule,
-                           stale_hours=args.stale_hours), ensure_ascii=False))
+                           stale_hours=args.stale_hours, series=parse_series(args.series)), ensure_ascii=False))
     return 0
 
 
@@ -211,7 +225,7 @@ PAGE_HEAD = """<title>RegRadar</title>
 @font-face { font-family: "Pretendard"; font-weight: 400; font-display: swap; src: url("fonts/Pretendard-Regular.subset.woff2") format("woff2"); }
 @font-face { font-family: "Pretendard"; font-weight: 700; font-display: swap; src: url("fonts/Pretendard-Bold.subset.woff2") format("woff2"); }
 :root {
-  --bg: #F7F9F8; --card: #FFFFFF; --line: #E3E8E6; --ink: #1A1F1C; --muted: #5A6469;
+  --bg: #F7F9F8; --card: #FFFFFF; --line: #E3E8E6; --edge: #86908C; --ink: #1A1F1C; --muted: #5A6469;
   --brand: #00733C; --brand-strong: #00552D; --brand-tint: #EAF7EE; --on-brand: #FFFFFF;
   --accent: #00466E; --accent-tint: #E6F0F6; --bright: #00CD00;
   --high: #D92D20; --high-tint: #FFF6F5; --mid: #C2410C; --mid-tint: #FFF4ED; --low: #5A6469; --low-tint: #EEF1F0;
@@ -221,13 +235,13 @@ PAGE_HEAD = """<title>RegRadar</title>
   --t13: 13px; --t15: 15px; --t17: 17px; --t19: 19px; --t24: 24px; --t32: 32px;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-  --bg: #0F1412; --card: #171D1A; --line: #2A332E; --ink: #E8EEEA; --muted: #9AA6A0;
+  --bg: #0F1412; --card: #171D1A; --line: #2A332E; --edge: #7C8A84; --ink: #E8EEEA; --muted: #9AA6A0;
   --brand: #5FE65A; --brand-strong: #8CF088; --brand-tint: #14301F; --on-brand: #06200F;
   --accent: #7FC4EA; --accent-tint: #10283A; --bright: #00CD00;
   --high: #FF8A80; --high-tint: #3A1A17; --mid: #F5A068; --mid-tint: #33200F; --low: #9AA6A0; --low-tint: #1F2723;
   --scrim: rgba(0, 0, 0, .6); --toast: #E8EEEA; --on-toast: #0F1412; color-scheme: dark; } }
 :root[data-theme="dark"] {
-  --bg: #0F1412; --card: #171D1A; --line: #2A332E; --ink: #E8EEEA; --muted: #9AA6A0;
+  --bg: #0F1412; --card: #171D1A; --line: #2A332E; --edge: #7C8A84; --ink: #E8EEEA; --muted: #9AA6A0;
   --brand: #5FE65A; --brand-strong: #8CF088; --brand-tint: #14301F; --on-brand: #06200F;
   --accent: #7FC4EA; --accent-tint: #10283A; --bright: #00CD00;
   --high: #FF8A80; --high-tint: #3A1A17; --mid: #F5A068; --mid-tint: #33200F; --low: #9AA6A0; --low-tint: #1F2723;
@@ -248,7 +262,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 /* 뼈대: 사이드바 | 본문 */
 .app { display: grid; grid-template-columns: 260px minmax(0, 1fr); min-height: 100vh; }
 .side { position: sticky; top: env(safe-area-inset-top, 0px); align-self: start; height: calc(100vh - env(safe-area-inset-top, 0px));
-  overflow-y: auto; background: var(--card); border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 12px;
+  overflow: hidden; background: var(--card); border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 12px;
   padding-block: 20px 14px; padding-left: max(14px, env(safe-area-inset-left, 0px)); padding-right: 14px; }
 .brand { display: flex; align-items: center; gap: 10px; padding: 0 6px 2px; }
 .mark { flex: none; width: 30px; height: 30px; display: block; }
@@ -264,7 +278,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .slabel { font-size: var(--t13); color: var(--muted); padding: 10px 10px 4px; border-top: 1px solid var(--line); }
 .slabel.first { border-top: 0; padding-top: 0; }
 .snav { position: relative; display: flex; align-items: baseline; gap: 8px; width: 100%; border: 0; background: none; text-align: left;
-  padding: 7px 10px 7px 13px; border-radius: 8px; color: var(--ink); }
+  padding: 7px 10px 7px 13px; border-radius: 10px; color: var(--ink); }
 .snav small { font-size: var(--t13); color: var(--muted); }
 .snav b { margin-left: auto; font-size: var(--t13); font-weight: 400; color: var(--muted); font-variant-numeric: tabular-nums; }
 .snav.zero { color: var(--muted); }
@@ -274,7 +288,10 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   width: 3px; border-radius: 2px; background: var(--brand); }
 .snav[aria-current="page"] b, .snav[aria-pressed="true"] b { color: var(--ink); font-weight: 700; }
 .snav b.alert { color: var(--high); font-weight: 700; }
-.sfoot { margin-top: auto; display: grid; gap: 6px; padding-top: 10px; border-top: 1px solid var(--line); }
+.sfoot { flex: none; display: grid; gap: 6px; padding-top: 10px; border-top: 1px solid var(--line); }
+.sscroll { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }   /* 메뉴만 스크롤. 아래 블록은 늘 보인다 */
+.series { margin: 0; padding: 0 10px; font-size: var(--t13); color: var(--muted); }
+.series b { color: var(--ink); }
 .disc { margin: 0; padding: 0 10px; font-size: var(--t13); color: var(--muted); }
 .apptools { display: grid; gap: 6px; padding: 0 4px; }
 .apptools .msg:empty { display: none; }
@@ -285,9 +302,9 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .wrap { width: 100%; max-width: 1320px; margin: 0 auto; padding-left: 32px; padding-right: max(32px, env(safe-area-inset-right, 0px)); }
 .topin { display: flex; align-items: center; gap: 10px; padding-block: 10px; }
 #mmenu { display: none; }
-.search { flex: 1; min-width: 0; position: relative; }
+.search { flex: 1 1 auto; max-width: 640px; margin-right: auto; min-width: 0; position: relative; }
 .search .ic { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
-.search input { width: 100%; border: 1px solid var(--line); background: var(--card); border-radius: 10px; padding: 9px 40px 9px 38px; outline: none; }
+.search input { width: 100%; border: 1px solid var(--edge); background: var(--card); border-radius: 10px; padding: 9px 40px 9px 38px; outline: none; }
 .search input:focus { border-color: var(--brand); }
 .search kbd { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font: 400 var(--t13)/1 var(--fmono); color: var(--muted);
   border: 1px solid var(--line); border-radius: 5px; padding: 3px 6px; pointer-events: none; }
@@ -295,24 +312,30 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .iconbtn { flex: none; width: 38px; height: 38px; display: grid; place-items: center; border: 1px solid var(--line); background: var(--card);
   border-radius: 10px; color: var(--ink); padding: 0; }
 .iconbtn:hover { border-color: var(--muted); }
+.iconbtn.on { border-color: var(--brand); color: var(--brand); }
+.iconbtn.on .ic { fill: currentColor; }
+#theme-slot { padding: 0 4px; }
+#theme-slot:empty { display: none; }
 .tag { display: inline-flex; align-items: center; gap: 4px; font-size: var(--t13); border-radius: 999px; padding: 2px 9px; white-space: nowrap;
   overflow-wrap: normal; background: var(--low-tint); color: var(--muted); border: 0; }
 .tag.info { background: var(--accent-tint); color: var(--accent); }
 .tag.high { background: var(--high-tint); color: var(--high); font-weight: 700; }
 .tag.medium { background: var(--mid-tint); color: var(--mid); font-weight: 700; }
 .tag.low { background: var(--low-tint); color: var(--low); font-weight: 700; }
+button.tag { min-height: 28px; border: 1px solid var(--line); }
 button.tag:hover { color: var(--ink); }
+.tag.chip { background: var(--card); border: 1px solid var(--line); color: var(--muted); padding-block: 1px; }   /* 상태 칩은 중립 (초록은 행동 · 선택에만) */
 main { padding-block: 22px 72px; }
 
 /* ① 먼저 볼 것 */
-.hero { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 20px 24px; margin-bottom: 24px;
+.hero { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 24px; margin-bottom: 24px;
   display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 24px; align-items: center; }
 .hero-top { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.hero-nav { margin-left: auto; display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: var(--t13); }
+.hero-nav { margin-top: 6px; display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: var(--t13); }
 .hero-nav .iconbtn { width: 30px; height: 30px; border-radius: 50%; }
 .dots { display: flex; gap: 5px; }
-.dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--line); }
-.dots i.on { width: 18px; border-radius: 999px; background: var(--bright); }
+.dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--line); }
+.dots i.on { width: 16px; border-radius: 999px; background: var(--brand); }
 .hero-main { min-width: 0; display: grid; gap: 6px; }
 .hero-main h2 { margin: 0; font-size: var(--t24); line-height: 1.3; letter-spacing: -0.02em; }
 .hero-main h2 button { border: 0; background: none; padding: 0; text-align: left; font: inherit; color: inherit; letter-spacing: inherit;
@@ -329,16 +352,16 @@ main { padding-block: 22px 72px; }
 .hero-list button { border: 0; background: none; padding: 3px 0; width: 100%; text-align: left; font: inherit; font-size: var(--t13); color: var(--ink);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hero-list button:hover { color: var(--brand-strong); text-decoration: underline; }
-.btn { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 10px; padding: 7px 13px;
+.btn { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 10px; min-height: 40px; padding: 0 14px; font-weight: 700;
   display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none; white-space: nowrap; }
 .btn:hover { border-color: var(--muted); }
 .btn:disabled { opacity: .45; cursor: default; }
 .btn.fill { background: var(--brand); border-color: var(--brand); color: var(--on-brand); font-weight: 700; }
 .btn.fill:hover { background: var(--brand-strong); border-color: var(--brand-strong); }
-.btn.big { font-size: var(--t17); padding: 12px 20px; }
+.btn.big { font-size: var(--t17); height: 48px; padding: 0 20px; }
 .btn.on { border-color: var(--brand); color: var(--brand); background: var(--brand-tint); font-weight: 700; }
 .btn.on .ic { fill: currentColor; }
-.btn.small { font-size: var(--t13); padding: 5px 10px; }
+.btn.small { font-size: var(--t13); min-height: 36px; padding: 0 10px; }
 
 /* ② 제목 ③ 숫자 줄 ④ 거르기 */
 .bar { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
@@ -346,27 +369,32 @@ main { padding-block: 22px 72px; }
 .bar .btn { align-self: center; }
 h1 { margin: 0; font-size: var(--t24); letter-spacing: -0.02em; line-height: 1.3; }
 .cnt { color: var(--muted); }
-.nums, .numrow { display: flex; align-items: center; gap: 6px 22px; flex-wrap: wrap; }
+.nums, .numrow { display: flex; align-items: center; gap: 6px 24px; flex-wrap: wrap; }
 .nums { padding-block: 12px; }
-.numb { border: 0; background: none; padding: 0; display: inline-flex; align-items: baseline; gap: 7px; color: var(--muted); font-size: var(--t13); }
+.numb { border: 0; background: none; padding: 0 0 2px; border-bottom: 2px solid transparent; display: inline-flex; align-items: baseline; gap: 7px; color: var(--muted); font-size: var(--t13); }
 .numb b { font-size: var(--t19); color: var(--ink); font-variant-numeric: tabular-nums; }
 .numb:hover b { color: var(--brand); }
+.numb.cur { border-bottom-color: var(--brand); }
 .numb.hot b { color: var(--high); }
 .fresh { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; font-size: var(--t13); color: var(--muted); }
 .fresh .iconbtn { width: 30px; height: 30px; }
 .tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-block: 12px; margin-bottom: 16px; border-block: 1px solid var(--line); }
-.tools select, .field select, .field input, .field textarea { border: 1px solid var(--line); background: var(--card); border-radius: 10px; padding: 7px 10px; }
+.tools select, .field select, .field input, .field textarea { border: 1px solid var(--edge); background: var(--card); border-radius: 10px; padding: 7px 10px; }
+.tools select { height: 40px; }
 .tools label { display: inline-flex; align-items: center; gap: 6px; font-size: var(--t13); color: var(--muted); }
-.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--card); }
-.seg button { border: 0; background: none; padding: 7px 12px; display: inline-flex; gap: 5px; align-items: baseline; border-left: 1px solid var(--line); }
+.seg { display: inline-flex; height: 40px; border: 1px solid var(--edge); border-radius: 10px; overflow: hidden; background: var(--card); }
+.seg button { border: 0; background: none; padding: 0 12px; display: inline-flex; gap: 5px; align-items: baseline; border-left: 1px solid var(--line); }
 .seg button:first-child { border-left: 0; }
 .seg button i { font-style: normal; font-size: var(--t13); color: var(--muted); font-variant-numeric: tabular-nums; }
 .seg button[aria-pressed="true"] { background: var(--brand-tint); font-weight: 700; }
+.seg.theme { flex: none; }
+.seg.theme button { width: 40px; padding: 0; justify-content: center; align-items: center; color: var(--muted); }
+.seg.theme button[aria-pressed="true"] { color: var(--ink); }
 .tools .spacer { margin-left: auto; }
 
 /* ⑤ 카드 */
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 16px; }
-.card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px 14px; display: flex; flex-direction: column;
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; display: flex; flex-direction: column;
   gap: 8px; min-width: 0; cursor: pointer; }
 .card:hover { border-color: var(--muted); }
 .card.sel { border-color: var(--brand); }
@@ -390,6 +418,13 @@ h1 { margin: 0; font-size: var(--t24); letter-spacing: -0.02em; line-height: 1.3
 .empty { grid-column: 1 / -1; border: 1px dashed var(--line); border-radius: 16px; padding: 28px 20px; text-align: center; color: var(--muted);
   display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; }
 .more { grid-column: 1 / -1; justify-self: center; }
+.lowrow { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; width: 100%; border: 1px solid var(--line); background: var(--card);
+  border-radius: 16px; padding: 12px 16px; text-align: left; color: var(--ink); }
+.lowrow:hover { border-color: var(--muted); }
+.lowrow small { font-size: var(--t13); color: var(--muted); }
+.lowrow .grow { flex: 1; }
+.lowrow .ic { width: 16px; height: 16px; color: var(--muted); transition: transform .15s; }
+.lowrow[aria-expanded="true"] .ic { transform: rotate(180deg); }
 
 /* 표 · 패널 (브리핑, 규칙, 수집 상태, 사용법) */
 .panel { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; display: grid; gap: 10px; min-width: 0; }
@@ -430,7 +465,7 @@ footer { margin-top: 32px; color: var(--muted); font-size: var(--t13); }
 /* ⑥ 상세 서랍 · 소식 추가 */
 .scrim { position: fixed; inset: 0; background: var(--scrim); opacity: 0; pointer-events: none; transition: opacity .16s; z-index: 50; }
 .scrim.on { opacity: 1; pointer-events: auto; }
-#sheet, #addbox { position: fixed; top: 0; right: 0; bottom: 0; width: min(600px, 100vw); background: var(--card); z-index: 51; display: flex;
+#sheet, #addbox { position: fixed; top: 0; right: 0; bottom: 0; width: min(640px, 100vw); background: var(--card); z-index: 51; display: flex;
   flex-direction: column; transform: translateX(101%); visibility: hidden; transition: transform .2s ease, visibility 0s linear .2s;
   border-left: 1px solid var(--line); }
 #sheet.on, #addbox.on { transform: none; visibility: visible; transition: transform .2s ease; }
@@ -438,15 +473,17 @@ footer { margin-top: 32px; color: var(--muted); font-size: var(--t13); }
 .sh { display: flex; gap: 10px; align-items: flex-start; border-bottom: 1px solid var(--line);
   padding: calc(16px + env(safe-area-inset-top, 0px)) max(20px, env(safe-area-inset-right, 0px)) 14px 20px; }
 .sh > div { flex: 1; min-width: 0; display: grid; gap: 8px; }
+.sh .iconbtn { width: 36px; height: 36px; }
 .sh h2 { margin: 0; font-size: var(--t19); line-height: 1.4; letter-spacing: -0.01em; }
 .sb { flex: 1; overflow-y: auto; padding: 16px max(20px, env(safe-area-inset-right, 0px)) 20px 20px; display: grid; gap: 20px; align-content: start; }
 .sf { border-top: 1px solid var(--line); display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
   padding: 10px max(20px, env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) 20px; }
 .sf .grow { flex: 1; }
+.sf .brk { display: none; }
 .blk { display: grid; gap: 8px; min-width: 0; }
 .blk h3 { margin: 0; font-size: var(--t13); color: var(--muted); font-weight: 400; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .blk h3 .grow { flex: 1; }
-.blk textarea, .blk input[type="text"], .blk input[type="url"], .blk input[type="date"], .blk select { width: 100%; border: 1px solid var(--line);
+.blk textarea, .blk input[type="text"], .blk input[type="url"], .blk input[type="date"], .blk select { width: 100%; border: 1px solid var(--edge);
   background: var(--card); border-radius: 10px; padding: 8px 10px; }
 .blk textarea { resize: vertical; min-height: 78px; line-height: 1.5; }
 .excerpt { font-size: var(--t13); color: var(--muted); }
@@ -497,7 +534,7 @@ footer { margin-top: 32px; color: var(--muted); font-size: var(--t13); }
   .side { display: none; }
   #mmenu { display: grid; }
   body.menuopen { overflow: hidden; }
-  body.menuopen .side { display: flex; position: fixed; inset: 0 auto 0 0; z-index: 85; width: min(300px, 100vw); height: auto;
+  body.menuopen .side { display: flex; position: fixed; inset: 0 auto 0 0; z-index: 85; width: min(300px, 100vw); height: 100%; align-self: stretch;   /* 화면 높이에 맞춘다: 안 그러면 내용 높이만큼 길어져 아래 메뉴에 닿을 수 없다 */
     padding-top: calc(16px + env(safe-area-inset-top, 0px)); padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
   body.menuopen .side .mclose { display: grid; margin-left: auto; }
   body.menuopen .scrim { opacity: 1; pointer-events: auto; z-index: 80; }
@@ -506,12 +543,13 @@ footer { margin-top: 32px; color: var(--muted); font-size: var(--t13); }
 @media (max-width: 768px) {
   .sf .btn { padding-inline: 8px; flex: 1; }
   .sf .grow { display: none; }
-  #sheet .sf #s-go { flex-basis: 100%; }
+  .sf .brk { display: block; flex-basis: 100%; height: 0; }   /* 좁은 화면: 첫 줄은 n / N · 이전 · 다음, 둘째 줄은 행동 */
+  #sheet .sf #s-go { flex: 1.4; }
   .wrap { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
   .grid { grid-template-columns: minmax(0, 1fr); }
   .hero { grid-template-columns: minmax(0, 1fr); padding: 16px 18px; }
   .hero-main h2 { font-size: var(--t19); } .hero-main h2 button { -webkit-line-clamp: 3; }
-  .hero .btn.big { justify-self: start; font-size: var(--t15); padding: 9px 16px; }
+  .hero .btn.big { justify-self: stretch; width: 100%; }
   .search kbd, #store-chip { display: none; }
   .topin { flex-wrap: wrap; } #demo-chip { order: 5; flex-basis: 100%; justify-content: center; }   /* 합성 데이터 표시는 아랫줄로 (검색창을 밀어내지 않게) */
   .fresh { margin-left: 0; width: 100%; }
@@ -547,13 +585,17 @@ PAGE_BODY = """<div class="app">
     <button type="button" class="iconbtn mclose" id="mclose" aria-label="메뉴 닫기" data-icon="close"></button>
   </div>
   <button type="button" class="cta" id="add-open" data-icon="plus">소식 추가</button>
+  <div class="sscroll">
   <div class="sgroup"><div class="slabel first">동향</div><nav id="nav-views" aria-label="동향"></nav></div>
   <div class="sgroup"><div class="slabel">기관</div><div id="nav-agency"></div></div>
   <div class="sgroup"><div class="slabel">주제</div><div id="nav-subject"></div></div>
   <div class="sgroup"><div class="slabel">내 것</div><div id="nav-mine"></div></div>
   <div class="sgroup"><div class="slabel">운영</div><div id="nav-ops"></div></div>
+  </div>
   <div class="sfoot">
+    <p class="series" id="series" hidden></p>
     <div id="nav-help"></div>
+    <div id="theme-slot"></div>
     <div class="apptools" id="apptools" hidden>
       <button type="button" class="btn small" id="install-app" hidden>앱으로 설치</button>
       <span class="who msg" id="app-msg" role="status"></span>
@@ -567,9 +609,13 @@ PAGE_BODY = """<div class="app">
     <div class="search" role="search" data-icon="search">
       <input type="search" id="f-q" placeholder="제목 · 성분 · 기관 · 유형 · 주제 검색" aria-label="제목 · 성분 · 기관 · 유형 · 주제 검색" autocomplete="off"><kbd>/</kbd>
     </div>
-    <span class="tag" id="demo-chip" hidden>합성 데이터 · 실제 소식 아님</span>
-    <span class="tag" id="store-chip"></span>
-    <button type="button" class="iconbtn" id="theme" aria-label="화면 테마" data-icon="theme"></button>
+    <span class="tag chip" id="demo-chip" hidden>합성 데이터 · 실제 소식 아님</span>
+    <span class="tag chip" id="store-chip"></span>
+    <span id="theme-top"><div class="seg theme" id="theme" role="group" aria-label="화면 테마">
+      <button type="button" data-theme-set="light" aria-label="라이트" title="라이트" data-icon="sun"></button>
+      <button type="button" data-theme-set="dark" aria-label="다크" title="다크" data-icon="moon"></button>
+      <button type="button" data-theme-set="system" aria-label="시스템" title="시스템" data-icon="monitor"></button>
+    </div></span>
   </div></div></div>
   <main><div class="wrap">
 
@@ -577,11 +623,12 @@ PAGE_BODY = """<div class="app">
       <section class="hero" id="hero" hidden aria-label="먼저 볼 것">
         <div class="hero-top"><span class="tag" id="hero-badge"></span><span class="tag info" id="hero-new" hidden>NEW</span>
           <button type="button" class="tag" id="hero-more" aria-expanded="false" aria-controls="hero-list" hidden></button>
+          </div>
+        <div class="hero-main"><h2><button type="button" id="hero-open"></button></h2><p class="hero-why" id="hero-why"></p>
+          <span class="hero-meta" id="hero-meta"></span><ul class="hero-list" id="hero-list" hidden></ul>
           <div class="hero-nav" id="hero-nav"><button type="button" class="iconbtn" id="hero-prev" aria-label="이전" data-icon="left"></button>
             <span class="dots" id="hero-dots" aria-hidden="true"></span><span class="tn" id="hero-pos"></span>
             <button type="button" class="iconbtn" id="hero-next" aria-label="다음" data-icon="right"></button></div></div>
-        <div class="hero-main"><h2><button type="button" id="hero-open"></button></h2><p class="hero-why" id="hero-why"></p>
-          <span class="hero-meta" id="hero-meta"></span><ul class="hero-list" id="hero-list" hidden></ul></div>
         <a class="btn fill big" id="hero-go" target="_blank" rel="noopener" data-icon-after="external">원문 열기</a>
       </section>
       <div class="bar"><h1 id="list-title"></h1><span class="cnt tn" id="count"></span><span class="grow"></span>
@@ -598,7 +645,7 @@ PAGE_BODY = """<div class="app">
         <div class="seg" id="seg" role="group" aria-label="영향도"></div>
         <button type="button" class="tag" id="f-clear" hidden>거르기 해제</button>
         <span class="spacer"></span>
-        <label for="f-sort">정렬 <select id="f-sort"><option value="score">영향도</option><option value="due">시행일 · 마감일</option><option value="date">등록일</option></select></label>
+        <select id="f-sort" aria-label="정렬"><option value="score">영향도</option><option value="due">시행일 · 마감일</option><option value="date">등록일</option></select>
       </div>
       <div class="grid" id="list"></div>
     </section>
@@ -671,12 +718,16 @@ PAGE_BODY = """<div class="app">
 <div class="scrim" id="scrim"></div>
 <aside id="sheet" role="dialog" aria-modal="true" aria-labelledby="s-title" inert>
   <div class="sh"><div><div class="chead" id="s-head"></div><h2 id="s-title"></h2></div>
+    <button type="button" class="iconbtn" id="s-star" aria-label="저장" title="저장" data-icon="bookmark"></button>
     <button type="button" class="iconbtn" id="s-x" aria-label="닫기" data-icon="close"></button></div>
   <div class="sb" id="s-body"></div>
   <div class="sf">
-    <button type="button" class="btn" id="s-star" data-icon="bookmark">저장</button>
-    <button type="button" class="btn" id="s-brief" data-icon="mail">브리핑에 넣기</button>
-    <button type="button" class="btn" id="s-copy" data-icon="copy">링크 복사</button>
+    <span class="who tn" id="s-pos"></span>
+    <button type="button" class="btn small" id="s-prev" data-icon="left">이전</button>
+    <button type="button" class="btn small" id="s-next" data-icon-after="right">다음</button>
+    <span class="brk"></span>
+    <button type="button" class="btn small" id="s-brief" data-icon="mail">브리핑에 넣기</button>
+    <button type="button" class="btn small" id="s-copy" data-icon="copy">링크 복사</button>
     <span class="grow"></span>
     <a class="btn fill" id="s-go" target="_blank" rel="noopener" data-icon-after="external">원문 열기</a>
   </div>
@@ -850,6 +901,14 @@ PAGE_SCRIPT = r"""<script>
     });
     return out;
   }
+  function splitLows(groups, on) {              // 첫 화면: 보통 이상은 카드로, 낮음은 한 줄로 접는다. 전부 낮음이거나 낮음이 없으면 나누지 않는다
+    var main = [], lows = [];
+    groups.forEach(function (g) { (g.item.priority === 'low' ? lows : main).push(g); });
+    if (!on || !main.length || !lows.length) return { main: groups, lows: [], n: 0, scoped: 0 };
+    var n = 0, scoped = 0;
+    lows.forEach(function (g) { [g.item].concat(g.more).forEach(function (i) { n++; if (i.scoped) scoped++; }); });
+    return { main: main, lows: lows, n: n, scoped: scoped };
+  }
   function scoreParts(R, bonus, i) {            // 점수 근거. 저장된 점수와 지금 가중치가 맞을 때만 유형 · 시장을 나눠 보여 준다
     var m = i.molecules && i.molecules.length ? bonus.molecule : 0, b = i.biosimilar ? bonus.biosimilar : 0, base = i.score - m - b;
     var tw = R && R.topics[i.topic] ? R.topics[i.topic][0] : null, rw = R ? (R.regions[i.region] != null ? R.regions[i.region] : 1) : null;
@@ -944,7 +1003,8 @@ PAGE_SCRIPT = r"""<script>
     plus: 'M12 5v14M5 12h14', left: 'M14.5 6l-6 6l6 6', right: 'M9.5 6l6 6l-6 6', down: 'M6 9.5l6 6l6-6',
     bookmark: 'M7 4h10a1 1 0 0 1 1 1v15l-6-4l-6 4V5a1 1 0 0 1 1-1z', external: 'M9 7h8v8M17 7L7 17', copy: 'M9 9h10v10H9zM5 15V5h10',
     calendar: 'M5 6h14v14H5zM5 10h14M9 4v4M15 4v4', refresh: 'M19 12a7 7 0 1 1-2.05-4.95M19 5v4h-4',
-    theme: 'M12 3.5a8.5 8.5 0 1 0 0 17a8.5 8.5 0 0 0 0-17zM12 3.5v17', download: 'M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14',
+    sun: 'M12 8a4 4 0 1 0 0 8a4 4 0 0 0 0-8zM12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6L7 7M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4',
+    moon: 'M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z', monitor: 'M4 5h16v11H4zM9 20h6M12 16v4', download: 'M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14',
     mail: 'M4 6h16v12H4zM4 7l8 6l8-6', table: 'M4 5h16v14H4zM4 10h16M10 5v14', trash: 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13'
   };
   var IN_APP = !!(window.claude && typeof window.claude.use === 'function');
@@ -954,7 +1014,7 @@ PAGE_SCRIPT = r"""<script>
   // 아티팩트 밖에서는 이 브라우저에만 저장한다.
   var S = { triage: {}, notes: {}, added: {}, marks: {} };
   var APP = { db: null, user: null, me: '', names: {}, canWrite: true, sample: null, dl: null, mcp: null, loaded: !IN_APP, ready: Promise.resolve() };
-  var state = { view: 'new', seg: '', agency: '', region: '', topic: '', subject: '', status: '', q: '', sort: 'score', limit: 30, theme: 'system' };
+  var state = { view: 'new', seg: '', agency: '', region: '', topic: '', subject: '', status: '', q: '', sort: 'score', limit: 30, theme: 'system', lows: '' };   // lows '1' = 첫 화면의 낮음 줄을 펼쳐 둠
   var ITEMS = [], SHOWN = [], OPEN = null, OPEN_NEXT = '', HERO = [], heroAt = 0, heroOpen = false, lastFocus = null, FOLDS = {};   // FOLDS = 목록에서 펼친 묶음
 
   // ---------- 작은 도구 ----------
@@ -1240,12 +1300,23 @@ PAGE_SCRIPT = r"""<script>
     ITEMS.forEach(function (i) {
       if (i.fresh) n.fresh++; if (inView(i, 'soon')) n.soon++; if (commentSoon(i)) n.comment++; if (i.priority === 'high' && live(i)) n.high++;
     });
-    [['새 소식', n.fresh, function () { clearFilters(); go('new'); }], [CFG.effective_soon_days + '일 안 시행', n.soon, function () { clearFilters(); go('soon'); }],
-      ['의견 마감 임박', n.comment, function () { clearFilters(); state.sort = 'due'; go('consult'); }, n.comment > 0],
-      ['영향 높음', n.high, function () { clearFilters(); state.seg = 'high'; savePrefs(); go('all'); }, n.high > 0]].forEach(function (s) {
-      var b = button('numb' + (s[3] ? ' hot' : '')); b.appendChild(document.createTextNode(s[0])); b.appendChild(el('b', null, s[1]));
+    var plain = !state.q && !state.agency && !state.region && !state.topic && !state.subject && !state.status;   // 숫자가 가리키는 화면 그대로인지
+    [['새 소식', n.fresh, function () { clearFilters(); go('new'); }, false, state.view === 'new' && !state.seg],
+      [CFG.effective_soon_days + '일 안 시행', n.soon, function () { clearFilters(); go('soon'); }, false, state.view === 'soon' && !state.seg],
+      ['의견 마감 임박', n.comment, function () { clearFilters(); state.sort = 'due'; go('consult'); }, n.comment > 0, state.view === 'consult' && !state.seg],
+      ['영향 높음', n.high, function () { clearFilters(); state.seg = 'high'; savePrefs(); go('all'); }, n.high > 0, state.view === 'all' && state.seg === 'high']].forEach(function (s) {
+      var b = button('numb' + (s[3] ? ' hot' : '') + (s[4] && plain ? ' cur' : '')); b.appendChild(document.createTextNode(s[0])); b.appendChild(el('b', null, s[1]));
+      if (s[4] && plain) b.setAttribute('aria-current', 'true');
       b.addEventListener('click', s[2]); box.appendChild(b);
     });
+  }
+  function lowRow(sp) {                         // 첫 화면의 낮음 한 줄. 누르면 펼치고, 펼친 상태는 이 브라우저에 기억한다
+    var b = button('lowrow', null); b.setAttribute('aria-expanded', String(!!state.lows));
+    b.appendChild(el('b', null, '낮음 ' + sp.n + '건'));
+    if (sp.scoped) b.appendChild(el('small', null, '범위 밖 ' + sp.scoped));
+    b.appendChild(el('span', 'grow')); b.appendChild(el('small', null, state.lows ? '접기' : '펼치기')); b.appendChild(icon('down'));
+    b.addEventListener('click', function () { state.lows = state.lows ? '' : '1'; savePrefs(); drawList(); });
+    return b;
   }
   function drawSeg(base) {
     var pc = counts(base, 'priority'), box = $('seg'); box.replaceChildren();
@@ -1286,7 +1357,10 @@ PAGE_SCRIPT = r"""<script>
       list.appendChild(e); return;
     }
     var groups = foldSame(rows);                // 같은 사건은 한 장으로 (건수는 소식 수 그대로)
+    var sp = splitLows(groups, state.view === 'new' && !state.q && !anyFilter());   // 첫 화면에서 거르기 · 검색이 없을 때만 낮음을 한 줄로
+    groups = sp.lows.length && state.lows ? sp.main.concat(sp.lows) : sp.main;       // 그리는 순서: 보통 이상 → "낮음 n건" 줄 → (펼쳤으면) 낮음
     groups.slice(0, state.limit).forEach(function (g) { list.appendChild(card(g.item, g.more)); });
+    if (sp.lows.length && sp.main.length <= state.limit) list.insertBefore(lowRow(sp), list.children[sp.main.length] || null);
     if (groups.length > state.limit) {
       var left = groups.slice(state.limit).reduce(function (n, g) { return n + 1 + g.more.length; }, 0);
       var more = button('btn more', '더 보기 ' + left + '건');
@@ -1575,14 +1649,28 @@ PAGE_SCRIPT = r"""<script>
     body.scrollTop = same ? keep : 0;
     var g = $('s-go'); g.hidden = !i.url; if (i.url) g.href = i.url; else g.removeAttribute('href');
     $('s-copy').hidden = !i.url;
-    syncMarks();
-    var sh = $('sheet'); sh.inert = false; sh.classList.add('on'); $('scrim').classList.add('on');
+    syncMarks(); syncStep();
+    var sh = $('sheet'); sh.inert = false; sh.classList.add('on'); $('scrim').classList.add('on'); behind(true);
     markSelected(); if (!same) $('s-x').focus();
+  }
+  function behind(on) { document.querySelector('.app').inert = on; }   // 서랍 · 추가 창이 열린 동안 뒤 화면은 Tab · 클릭이 닿지 않는다
+  function stepAt() { for (var k = 0; k < SHOWN.length; k++) if (OPEN && SHOWN[k].key === OPEN.key) return k; return -1; }   // 지금 목록에서 열린 소식의 자리
+  function syncStep() {               // 서랍 바닥의 "n / N" · 이전 · 다음. 목록에 없는 소식(맨 위 카드로 연 지난 소식 등)이면 꺼 둔다
+    var at = stepAt();
+    $('s-pos').textContent = at < 0 ? '' : (at + 1) + ' / ' + SHOWN.length;
+    $('s-prev').disabled = at <= 0; $('s-next').disabled = at < 0 || at >= SHOWN.length - 1;
+  }
+  function stepSheet(dir) {           // 서랍을 닫지 않고 목록의 앞 · 뒤 소식으로
+    var at = stepAt(), to = SHOWN[at + dir], had = document.activeElement;
+    if (at < 0 || !to) return;
+    openSheet(to);
+    if (had && (had.id === 's-prev' || had.id === 's-next') && !had.disabled) had.focus();   // 같은 버튼을 이어서 누를 수 있게
   }
   function syncMarks() {
     if (!OPEN) return;
     var m = mark(OPEN.key), s = $('s-star'), b = $('s-brief'), br = inBrief(OPEN.key);
-    s.classList.toggle('on', !!m.star); s.setAttribute('aria-pressed', String(!!m.star)); s.lastChild.textContent = m.star ? '저장됨' : '저장';
+    s.classList.toggle('on', !!m.star); s.setAttribute('aria-pressed', String(!!m.star));
+    s.setAttribute('aria-label', m.star ? '저장 해제' : '저장'); s.title = m.star ? '저장 해제' : '저장';
     b.classList.toggle('on', br); b.setAttribute('aria-pressed', String(br)); b.lastChild.textContent = br ? '브리핑에 있음' : '브리핑에 넣기';
   }
   function syncSheet() {              // 기록이 바뀌면 열린 서랍도 맞춘다. 입력 중인 칸은 건드리지 않는다
@@ -1597,7 +1685,7 @@ PAGE_SCRIPT = r"""<script>
   function closeSheet() {
     if (!OPEN) return;
     OPEN = null; var sh = $('sheet'); sh.classList.remove('on'); sh.inert = true; delete $('s-body').dataset.key;
-    $('scrim').classList.remove('on'); markSelected();
+    $('scrim').classList.remove('on'); behind(false); markSelected();
     if (lastFocus && document.contains(lastFocus)) lastFocus.focus();
   }
   function markSelected() {
@@ -1679,11 +1767,11 @@ PAGE_SCRIPT = r"""<script>
     delete sel.dataset.touched; ADD.koSrc = 'manual'; $('a-ko-src').hidden = true;
     try { var last = localStorage.getItem('regradar-last-agency'); if (last && R.agencies[last]) sel.value = last; } catch (e) { /* 없으면 자동 */ }
     $('a-sum').hidden = !APP.sample; addPreview();
-    var box = $('addbox'); box.inert = false; box.classList.add('on'); $('scrim').classList.add('on'); $('a-paste').focus();
+    var box = $('addbox'); box.inert = false; box.classList.add('on'); $('scrim').classList.add('on'); behind(true); $('a-paste').focus();
   }
   function closeAdd() {
     var box = $('addbox'); if (!box.classList.contains('on')) return;
-    box.classList.remove('on'); box.inert = true; $('scrim').classList.remove('on');
+    box.classList.remove('on'); box.inert = true; $('scrim').classList.remove('on'); behind(false);
     if (lastFocus && document.contains(lastFocus)) lastFocus.focus();
   }
 
@@ -1801,14 +1889,14 @@ PAGE_SCRIPT = r"""<script>
   function msg(text) { $('app-msg').textContent = text; $('apptools').hidden = false; toast(text); }
   function openMenu() { document.body.classList.add('menuopen'); $('mclose').focus(); }
   function closeMenu() { document.body.classList.remove('menuopen'); }
-  var THEMES = ['system', 'light', 'dark'], THEME_LABEL = { system: '시스템', light: '라이트', dark: '다크' };
+  var THEMES = ['system', 'light', 'dark'];
   function applyTheme(t) {
     state.theme = THEMES.indexOf(t) < 0 ? 'system' : t;
     if (state.theme === 'system') document.documentElement.removeAttribute('data-theme');
     else document.documentElement.setAttribute('data-theme', state.theme);
-    $('theme').title = '테마: ' + THEME_LABEL[state.theme]; $('theme').setAttribute('aria-label', '화면 테마 (지금: ' + THEME_LABEL[state.theme] + ')');
+    $('theme').querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.themeSet === state.theme)); });
   }
-  var PREFS = ['seg', 'agency', 'region', 'topic', 'subject', 'status', 'sort', 'theme'];
+  var PREFS = ['seg', 'agency', 'region', 'topic', 'subject', 'status', 'sort', 'theme', 'lows'];
   function savePrefs() {              // 거르기 · 정렬 · 테마는 새로고침해도 유지 (이 브라우저에만)
     var o = {}; PREFS.forEach(function (k) { o[k] = state[k]; });
     try { localStorage.setItem('regradar-ui', JSON.stringify(o)); } catch (e) { /* 저장이 막힌 브라우저: 이번 화면에만 적용 */ }
@@ -1838,6 +1926,8 @@ PAGE_SCRIPT = r"""<script>
     $('s-star').addEventListener('click', function () { if (OPEN) toggleStar(OPEN); });
     $('s-brief').addEventListener('click', function () { if (OPEN) toggleBrief(OPEN); });
     $('s-copy').addEventListener('click', function () { if (OPEN) copyText(OPEN.url, '링크 복사'); });
+    $('s-prev').addEventListener('click', function () { stepSheet(-1); });
+    $('s-next').addEventListener('click', function () { stepSheet(1); });
     $('scrim').addEventListener('click', function () { closeAdd(); closeSheet(); closeMenu(); });
     $('mmenu').addEventListener('click', openMenu); $('mclose').addEventListener('click', closeMenu);
     $('add-open').addEventListener('click', openAdd); $('a-x').addEventListener('click', closeAdd); $('a-cancel').addEventListener('click', closeAdd);
@@ -1867,18 +1957,31 @@ PAGE_SCRIPT = r"""<script>
     document.addEventListener('keydown', function (e) {
       var typing = /^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || '');
       if (e.key === '/' && !typing && !e.ctrlKey && !e.metaKey) { e.preventDefault(); $('f-q').focus(); return; }
+      if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && OPEN && !typing && !e.altKey && !e.ctrlKey && !e.metaKey && !$('addbox').classList.contains('on')) {
+        e.preventDefault(); stepSheet(e.key === 'ArrowLeft' ? -1 : 1); return;    // ← → : 서랍의 이전 · 다음
+      }
       if (e.key !== 'Escape') return;
       if ($('addbox').classList.contains('on')) closeAdd(); else if (OPEN) closeSheet(); else if (document.body.classList.contains('menuopen')) closeMenu();
       else if (document.activeElement === $('f-q')) $('f-q').blur();
     });
     window.addEventListener('hashchange', function () { fromHash(); state.limit = 30; closeSheet(); render(); window.scrollTo(0, 0); openNext(); });
     $('env-run').addEventListener('click', function () { APP.ready.then(runEnv); });
-    $('theme').addEventListener('click', function () { applyTheme(THEMES[(THEMES.indexOf(state.theme) + 1) % THEMES.length]); savePrefs(); toast('테마: ' + THEME_LABEL[state.theme]); });
+    $('theme').querySelectorAll('button').forEach(function (b) { b.addEventListener('click', function () { applyTheme(b.dataset.themeSet); savePrefs(); }); });
+    var narrow = window.matchMedia('(max-width: 768px)');           // 좁은 화면에서는 테마 3칸을 메뉴 안으로 (상단은 메뉴 + 검색 한 줄)
+    function placeTheme() { (narrow.matches ? $('theme-slot') : $('theme-top')).appendChild($('theme')); }
+    placeTheme(); narrow.addEventListener('change', placeTheme);
     $('x-csv').hidden = !canSave('csv');
   }
   function lateText() { return D.mode === 'live' ? staleText(D.built_at, Date.now(), D.stale_hours) : ''; }   // 정기 수집이 멈췄는지
   function header() {
     $('demo-chip').hidden = D.mode !== 'synthetic';
+    var sv = D.series || [], sl = $('series'); sl.hidden = !sv.length; sl.replaceChildren();   // 같은 시리즈의 다른 도구로 가는 줄. 이 도구는 굵게(링크 아님)
+    if (sv.length) sl.appendChild(document.createTextNode('시리즈 '));
+    sv.forEach(function (s, n) {
+      if (n) sl.appendChild(document.createTextNode(' · '));
+      if (/^https:\/\//.test(s[1] || '')) { var a = el('a', null, s[0]); a.href = s[1]; a.target = '_blank'; a.rel = 'noopener'; sl.appendChild(a); }
+      else sl.appendChild(el('b', null, s[0]));
+    });
     var late = lateText(), sb = $('stale'); sb.hidden = !late; sb.textContent = late;
     $('fresh').textContent = '마지막 확인 ' + kst(D.built_at) + (D.feeds.length ? ' · 출처 ' + D.feeds.length + '곳' : '');
     $('foot').textContent = 'RegRadar · 실행 ' + D.runs + '회 누적 · 마지막 실행일 ' + D.last_run + ' · ' +

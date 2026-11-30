@@ -106,15 +106,16 @@ def update_board(board: Path, row: dict, feeds: list[dict], items: list[dict], h
     write_csv(board / "health.csv", HEALTH_HDR, health_rows(health_file))
 
 
-def build_site(runs: Path, out: Path, trigger: str = "") -> None:
+def build_site(runs: Path, out: Path, trigger: str = "", series: tuple[str, ...] = ()) -> None:
     """쌓인 실행 결과로 홈페이지를 다시 만든다 (radar.site, 아티팩트로 올릴 수 있게 --fragment)."""
     if any(runs.rglob("items_*.json")):
         subprocess.run([sys.executable, "-m", "radar.site", "--reports", str(runs), "--out", str(out), "--fragment",
-                        "--trigger-id", trigger, "--schedule", SCHEDULE, "--stale-hours", str(STALE_HOURS)],
+                        "--trigger-id", trigger, "--schedule", SCHEDULE, "--stale-hours", str(STALE_HOURS)]
+                       + [x for s in series for x in ("--series", s)],
                        cwd=ROOT, check=True, capture_output=True, text=True)
 
 
-def monitor(sources: Path, root: Path, now: datetime, trigger: str = "") -> dict:
+def monitor(sources: Path, root: Path, now: datetime, trigger: str = "", series: tuple[str, ...] = ()) -> dict:
     """한 번 실행하고 현황판을 갱신한 뒤 요약을 돌려준다."""
     run_date = now.astimezone(KST).date().isoformat()
     since = (date.fromisoformat(run_date) - timedelta(days=7)).isoformat()
@@ -124,7 +125,7 @@ def monitor(sources: Path, root: Path, now: datetime, trigger: str = "") -> dict
     data = load_items(out, run_date)
     row = run_row(now.strftime("%Y-%m-%d %H:%M UTC"), run_date, data["items"], data.get("feeds", []), code)
     update_board(root / "board", row, data.get("feeds", []), data["items"], state.with_name("seen.health.json"))
-    build_site(root / "runs", root / "site" / "index.html", trigger)
+    build_site(root / "runs", root / "site" / "index.html", trigger, series)
     high = [f'{i["agency"]}: {i["title"]}' for i in data["items"] if i["priority"] == "high"]
     return {**row, "high_titles": high, "log": log[-400:]}
 
@@ -182,6 +183,8 @@ def main(argv: list[str] | None = None) -> int:
                     help="fetch MFDS feeds through the probe-mfds GitHub Actions workflow (needs gh)")
     ap.add_argument("--trigger-id", default="", help="scheduled task id for the home page's 'collect now' button")
     ap.add_argument("--root", type=Path, default=ROOT / "reports/trial", help="state, runs/ and board/ live here")
+    ap.add_argument("--series", action="append", default=[], metavar="NAME=URL",
+                    help="entry of the home page's 'series' line (passed to radar.site); repeat per tool, empty URL = this tool")
     ap.add_argument("--export-state", type=Path, metavar="FILE", help="write the collected records as one JSON bundle and exit (no feeds are read)")
     ap.add_argument("--import-state", type=Path, metavar="FILE", help="restore a bundle into an empty --root and exit (no feeds are read)")
     args = ap.parse_args(argv)
@@ -197,7 +200,7 @@ def main(argv: list[str] | None = None) -> int:
         sys.path.insert(0, str(Path(__file__).resolve().parent))
         import mfds_relay
         sources, relay = mfds_relay.prepare(args.sources, args.root)
-    summary = monitor(sources, args.root, datetime.now(timezone.utc), args.trigger_id)
+    summary = monitor(sources, args.root, datetime.now(timezone.utc), args.trigger_id, tuple(args.series))
     if relay:
         summary["relay"] = relay
     print(json.dumps(summary, ensure_ascii=False))

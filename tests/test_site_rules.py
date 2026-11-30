@@ -26,7 +26,7 @@ FIELDS = ("topic", "molecules", "biosimilar", "score", "priority", "owner", "act
 HARNESS = r"""
 const fs = require('fs');
 const block = fs.readFileSync(process.argv[2], 'utf8'), input = JSON.parse(fs.readFileSync(process.argv[3], 'utf8'));
-const names = 'dayDiff addDays ddayText weekRange makeRules nextDue archived staleText datesPatch isSoon heroKey tailTitles pickHero foldSame scoreParts csvText tsvText icsText calendarUrl briefText parsePaste';
+const names = 'dayDiff addDays ddayText weekRange makeRules nextDue archived staleText datesPatch isSoon heroKey tailTitles pickHero foldSame splitLows scoreParts csvText tsvText icsText calendarUrl briefText parsePaste';
 const T = new Function(block + '\nreturn {' + names.split(' ').join(',') + '};')();
 const rx = T.makeRules(input.rules);
 const arg = a => (a && a.__fn__ === 'all') ? (() => true) : a;
@@ -265,4 +265,18 @@ def test_archived_moves_only_old_notices_with_nothing_pending(tmp_path):
              ["archived", high, today, 30, "seen", True], ["archived", high, today, 30, "new", False],   # 확인했거나, 검토 기록이 없는 화면이면 날짜대로
              ["archived", dict(high, priority="medium"), today, 30, "new", True])
     assert got == [False, True, True, True]
+
+
+def test_first_screen_folds_low_notices_into_one_row(tmp_path):
+    """첫 화면: 보통 이상은 카드, 낮음은 "낮음 n건" 한 줄. 전부 낮음이거나 낮음이 없거나 거르기 중이면 나누지 않는다. 묶인 소식도 건수에 센다."""
+    def g(key, prio, scoped=False, more=()):
+        return {"item": {"key": key, "priority": prio, "scoped": scoped}, "more": [{"key": m, "priority": prio, "scoped": scoped} for m in more]}
+    mixed = [g("h", "high"), g("l1", "low", True, more=("l1b",)), g("m", "medium"), g("l2", "low")]
+    on, off, lows_only, none_low = js(tmp_path, ["splitLows", mixed, True], ["splitLows", mixed, False],
+                                      ["splitLows", [g("a", "low"), g("b", "low")], True], ["splitLows", [g("a", "high")], True])
+    assert [x["item"]["key"] for x in on["main"]] == ["h", "m"] and [x["item"]["key"] for x in on["lows"]] == ["l1", "l2"]
+    assert (on["n"], on["scoped"]) == (3, 2)
+    assert len(off["main"]) == 4 and off["lows"] == []                 # 거르기 · 검색 중이거나 첫 화면이 아니면 그대로
+    assert len(lows_only["main"]) == 2 and lows_only["lows"] == []     # 전부 낮음이면 카드로 보여 준다 (첫 화면이 비지 않게)
+    assert len(none_low["main"]) == 1 and none_low["lows"] == []
 
