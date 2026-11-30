@@ -95,7 +95,7 @@ python -m radar.cli --since 2026-11-18 --date 2026-11-24 --out reports
 |---|---|---|
 | `digest_2026-11-24.md` | RA·BD 담당자 | 아침 5분용 다이제스트. 높음·보통은 표, 낮음은 목록 |
 | `digest_2026-11-24.html` | 브라우저로 볼 때 | 같은 내용 + 점수 열. **낮음 전체**가 들어 있음 |
-| `slack_2026-11-24.json` | Slack 발송용 | 높음만 최대 8건 |
+| `slack_2026-11-24.json` | Slack 발송용 | 높음 전부 (`[slack] max_items` 초과분은 건수만) |
 | `items_2026-11-24.json` | 프로그램용 | 실린 공지 전체(유형·점수·성분 포함). 8장의 점검 도구가 읽음 |
 
 `digest_2026-11-24.md` 앞부분은 이렇게 생겼습니다 (전체는 [`sample_output/`](../sample_output/)):

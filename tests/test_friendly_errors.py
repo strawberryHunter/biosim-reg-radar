@@ -29,6 +29,7 @@ def broken(tmp_path: Path, old: str, new: str) -> Path:
     ("high = 9", 'high = "9"', "따옴표 없는 숫자"),                         # 문자열 숫자
     ("high = 9", "high = 5", "high 가 medium 보다 작습니다"),
     ('safety             = [5, "PV / RA",', 'safety_x           = [5, "PV / RA",', "'safety' 가 없습니다"),
+    ("max_items = 40", "max_items = 60", "[slack] max_items 는 1~48"),              # Slack 50블록 한도를 넘김
 ])
 def test_bad_watchlist_is_explained(tmp_path, capsys, old, new, expect):
     p = broken(tmp_path, old, new)
