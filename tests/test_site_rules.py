@@ -293,3 +293,24 @@ def test_store_chip_says_where_records_go(tmp_path):
     got = js(tmp_path, ["storeChip", False, True, True], ["storeChip", True, False, True], ["storeChip", True, True, True],
              ["storeChip", True, True, False])
     assert got == ["불러오는 중", "이 브라우저 기록", "팀 공유", "팀 공유 · 보기"]
+
+
+def test_guidance_titles_without_a_state_word_are_guidance(tmp_path):
+    """문서 이름만 있는 가이던스 제목도 가이던스로 잡는다 (실제 수집에서 "가이드라인 2종 제정" 이 기타 · 낮음이었다).
+    초안은 초안으로, 대체된 옛 판과 범위 밖(의료기기)은 기타로 남는다. 페이지와 파이썬이 같은 답을 낸다."""
+    cases = [("KR", "[보도참고] 식약처, 합성의약품 GMP 이행지원 가이드라인 2종 제정", "guidance_final", "medium"),
+             ("KR", "식약처, 합성바이오의약품 품질평가 가이드라인 발간", "guidance_final", "medium"),
+             ("KR", "식약처, 합성의약품 심사 가이드라인 마련", "guidance_final", "medium"),
+             ("KR", "식약처, 합성의약품 품질평가 가이드라인 개정안 마련", "guidance_draft", "medium"),       # 초안이 먼저
+             ("KR", "[보도참고] 식약처, 합성초음파자극시스템 심사 가이드라인 마련", "other", "low"),          # 범위 밖(의료기기)
+             ("EU", "Guideline on synthetic quality requirements for SYN products", "guidance_final", "medium"),
+             ("EU", "Implementation of the SYN voucher - Guidance on scientific considerations", "guidance_final", "medium"),
+             ("EU", "Reflection paper on a tailored approach for SYN development", "guidance_final", "medium"),
+             ("EU", "Draft guideline on synthetic quality requirements for SYN products", "guidance_draft", "medium"),
+             ("EU", "Guideline on synthetic signal management: Module IX (superseded)", "other", "low")]
+    url = "https://example.org/doc"
+    got = js(tmp_path, *[["rx.classify", t, "", r, url, "", ""] for r, t, _, _ in cases])
+    for (r, t, topic, priority), g in zip(cases, got):
+        a = classify(Announcement(id="x", agency="MFDS" if r == "KR" else "EMA", region=r, published="2026-11-30", title=t, summary="", url=url), WL)
+        assert (a.topic, a.priority) == (topic, priority), t
+        assert g == {k: getattr(a, k) for k in FIELDS}, t
