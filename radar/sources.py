@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import Callable, Iterable, Protocol
 from urllib.parse import urlsplit, urlunsplit
 
+from .classify import TOPIC_IDS
 from .feedparse import parse_feed
 from .fetch import RetryPolicy, ValidatorCache, download
 from .models import Announcement
@@ -114,6 +115,9 @@ def _check_source(i: int, s: dict) -> None:
         raise ValueError(f"sources.toml [[sources]] #{i + 1} ({s['agency']}): enabled but url is empty or not http(s)/file")
     if s.get("type") == "purplebook" and s.get("enabled") and not {"{year}", "{month}"} <= set(re.findall(r"\{\w+\}", s["url"])):
         raise ValueError(f"sources.toml [[sources]] #{i + 1}: purplebook url must contain {{year}} and {{month}}")
+    if "default_topic" in s and s["default_topic"] not in TOPIC_IDS:
+        raise ValueError(f"sources.toml [[sources]] #{i + 1} ({s['agency']}): default_topic {s['default_topic']!r} 는 없는 유형입니다. "
+                         f"쓸 수 있는 값: {', '.join(TOPIC_IDS)}")
     for pat in s.get("skip_title_patterns", []):
         try:
             re.compile(pat)
@@ -147,6 +151,7 @@ def _settings(path: str | Path, raw: dict) -> LiveSettings:
 def _build(s: dict, settings: LiveSettings, cache: ValidatorCache | None):
     src = _build_source(s, settings, cache)
     src.skip_patterns = [re.compile(p, re.I) for p in s.get("skip_title_patterns", [])]
+    src.default_topic = s.get("default_topic", "")
     return src
 
 
@@ -206,6 +211,7 @@ def collect(sources: list[RSSSource], delay_seconds: float, fetched_on: str,
         out.counts[src.agency] = out.counts.get(src.agency, 0) + len(got)  # 원본 건수 (고장 감지용)
         for a in got:
             a.url = public_link(a.url, src.url)
+            a.default_topic = getattr(src, "default_topic", "")
         kept = skip_titles(got, getattr(src, "skip_patterns", []))
         if len(kept) < len(got):
             out.skipped[src.agency] = out.skipped.get(src.agency, 0) + len(got) - len(kept)

@@ -26,7 +26,7 @@ FIELDS = ("topic", "molecules", "biosimilar", "score", "priority", "owner", "act
 HARNESS = r"""
 const fs = require('fs');
 const block = fs.readFileSync(process.argv[2], 'utf8'), input = JSON.parse(fs.readFileSync(process.argv[3], 'utf8'));
-const names = 'dayDiff addDays ddayText weekRange makeRules nextDue staleText datesPatch isSoon heroKey tailTitles pickHero foldSame scoreParts csvText tsvText icsText calendarUrl briefText parsePaste';
+const names = 'dayDiff addDays ddayText weekRange makeRules nextDue archived staleText datesPatch isSoon heroKey tailTitles pickHero foldSame scoreParts csvText tsvText icsText calendarUrl briefText parsePaste';
 const T = new Function(block + '\nreturn {' + names.split(' ').join(',') + '};')();
 const rx = T.makeRules(input.rules);
 const arg = a => (a && a.__fn__ === 'all') ? (() => true) : a;
@@ -232,3 +232,37 @@ def test_stale_text_flags_a_stopped_collection(tmp_path):
              ["staleText", built, at(29, 23, 38), 26], ["staleText", built, at(29, 23, 39), 26], ["staleText", built, at(30, 2, 54), 26],
              ["staleText", built, at(30, 2, 54), 0], ["staleText", "", at(30, 2, 54), 26], ["staleText", built, at(27, 20, 0), 26])
     assert got == ["", "", "수집 지연 27시간", "수집 지연 47시간", "수집 지연 2일", "수집 지연 2일", "", "", ""]
+
+
+def test_page_feed_default_topic_matches_python(tmp_path):
+    """피드 기본 유형(유형 단어가 없을 때만, 범위 밖 규칙보다 먼저)도 페이지와 파이썬이 같은 답을 낸다."""
+    body, url = "Quality concerns of affected lots.", "https://example.org/alert-recall/x"
+    cases = [("SYN-12 Crystalline Powder USP: affected lots", "", "safety"), ("SYN-12 Crystalline Powder USP: affected lots", "", ""),
+             ("Health agency approves SYN-9 for a new indication", "", "safety"), ("SYN infusion pump", "Medical devices", "safety")]
+    got = js(tmp_path, *[["rx.classify", t, body, "CA", url, s, dt] for t, s, dt in cases])
+    for (t, s, dt), g in zip(cases, got):
+        a = classify(Announcement(id="x", agency="HC", region="CA", published="2026-11-27", title=t, summary=body, url=url,
+                                  section=s, default_topic=dt), WL)
+        assert g == {k: getattr(a, k) for k in FIELDS}, (t, s, dt)
+    assert [g["topic"] for g in got] == ["safety", "other", got[2]["topic"], "other"] and got[2]["topic"] != "safety"
+
+
+def test_archived_moves_only_old_notices_with_nothing_pending(tmp_path):
+    """보관: 확인한 지 정한 일수가 지난 소식만. 새 소식 · 일정이 남은 소식 · "조치 필요" 는 그대로 두고, 0 이면 아무것도 내리지 않는다."""
+    today = "2027-01-10"
+    def it(found, fresh=False, due=None):
+        return {"found": found, "fresh": fresh, "due": due}
+    got = js(tmp_path, ["archived", it("2026-12-10"), today, 30, "new"],                     # 31일 지남
+             ["archived", it("2026-12-11"), today, 30, "new"],                               # 딱 30일: 아직
+             ["archived", it("2026-11-25"), today, 30, "seen"], ["archived", it("2026-11-25"), today, 30, "na"],
+             ["archived", it("2026-11-25"), today, 30, "action"],                            # 조치 필요는 남긴다
+             ["archived", it("2026-11-25", due={"kind": "effective", "date": "2027-03-01", "left": 50}), today, 30, "new"],   # 일정이 남음
+             ["archived", it("2026-11-25", fresh=True), today, 30, "new"],                   # 새 소식
+             ["archived", it("2026-11-25"), today, 0, "new"], ["archived", it("2026-11-25"), today, 60, "new"])
+    assert got == [True, False, True, True, False, False, False, False, False]
+    high = {"found": "2026-11-25", "fresh": False, "due": None, "priority": "high"}
+    got = js(tmp_path, ["archived", high, today, 30, "new", True],      # 검토 기록을 쓰는데 아무도 확인하지 않은 높음: 남긴다
+             ["archived", high, today, 30, "seen", True], ["archived", high, today, 30, "new", False],   # 확인했거나, 검토 기록이 없는 화면이면 날짜대로
+             ["archived", dict(high, priority="medium"), today, 30, "new", True])
+    assert got == [False, True, True, True]
+

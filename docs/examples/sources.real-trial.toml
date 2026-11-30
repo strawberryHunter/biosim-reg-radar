@@ -156,3 +156,5 @@ region = "CA"
 language = "en"
 url = "https://recalls-rappels.canada.ca/en/feed/health-products-alerts-recalls"
 enabled = true
+# 회수 · 안전성 경보만 싣는 피드라, 제목 · 본문에 "recall" 같은 유형 단어가 없는 공지도 안전성으로 본다 (의료기기는 범위 밖 규칙이 그대로 내린다).
+default_topic = "safety"
