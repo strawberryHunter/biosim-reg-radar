@@ -6,6 +6,8 @@ import importlib.util
 from datetime import datetime, timezone
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 FX = ROOT / "tests" / "fixtures" / "feeds"
 spec = importlib.util.spec_from_file_location("trial_monitor", ROOT / "scripts" / "trial_monitor.py")
@@ -73,3 +75,46 @@ def test_site_labels_relayed_feeds():
     assert feed_host("file:///x/reports/trial/relay/www.mfds.go.kr/ntc0021.xml") == "www.mfds.go.kr (중계)"
     assert feed_host("file:///tmp/feed.xml") == "로컬 파일"
     assert feed_host("https://www.fda.gov/rss.xml") == "www.fda.gov"
+
+
+def test_state_bundle_carries_the_records_to_an_empty_environment(tmp_path):
+    """수집 환경이 새로 만들어져도 이어 간다: 묶음을 빈 폴더에 풀면 실행 기록·중복 제거 상태·현황판이 같고, 다음 실행이 같은 공지를 다시 새 소식으로 올리지 않는다."""
+    src, old, new = sources(tmp_path), tmp_path / "old", tmp_path / "new"
+    tm.monitor(src, old, datetime(2026, 11, 24, 0, 0, tzinfo=timezone.utc))
+    done = tm.export_state(old, tmp_path / "bundle.json", datetime(2026, 11, 24, 0, 5, tzinfo=timezone.utc))
+    assert (done["runs"], done["files"] >= 6) == (1, True)           # 실행 1 + 상태 + 현황판 4
+    back = tm.import_state(new, tmp_path / "bundle.json")
+    assert (back["runs"], back["files"], back["exported_at"]) == (1, done["files"], "2026-11-24 00:05 UTC")
+    for pattern in tm.BUNDLE_GLOBS:
+        for p in old.glob(pattern):
+            assert (new / p.relative_to(old)).read_text(encoding="utf-8") == p.read_text(encoding="utf-8"), p.name
+    assert not (new / "site").exists()                                # 홈페이지는 다음 실행이 다시 만든다
+    again = tm.monitor(src, new, datetime(2026, 11, 24, 6, 0, tzinfo=timezone.utc))
+    assert again["new_items"] == 0 and [r["new_items"] for r in rows(new / "board" / "runs.csv")] == ["2", "0"]
+    assert '"runs": 2' in (new / "site" / "index.html").read_text(encoding="utf-8")
+
+
+def test_state_bundle_refuses_to_mix_or_escape(tmp_path):
+    src, old = sources(tmp_path), tmp_path / "old"
+    with pytest.raises(SystemExit, match="묶을 실행 기록이 없습니다"):
+        tm.export_state(tmp_path / "empty", tmp_path / "b.json", datetime(2026, 11, 24, tzinfo=timezone.utc))
+    tm.monitor(src, old, datetime(2026, 11, 24, 0, 0, tzinfo=timezone.utc))
+    tm.export_state(old, tmp_path / "b.json", datetime(2026, 11, 24, tzinfo=timezone.utc))
+    with pytest.raises(SystemExit, match="이미 수집 기록이 있어"):
+        tm.import_state(old, tmp_path / "b.json")                      # 기록이 있는 곳에는 풀지 않는다
+    for bad in ('{"format": 1, "files": {"../x.json": "{}"}}', '{"format": 1, "files": {"site/index.html": "x"}}',
+                '{"format": 1, "files": {"/etc/x": "x"}}', '{"format": 2, "files": {}}', "not json"):
+        (tmp_path / "bad.json").write_text(bad, encoding="utf-8")
+        with pytest.raises(SystemExit):
+            tm.import_state(tmp_path / "fresh", tmp_path / "bad.json")
+        assert not (tmp_path / "fresh").exists() and not (tmp_path / "x.json").exists()
+
+
+def test_state_bundle_command_line(tmp_path, capsys):
+    src, old = sources(tmp_path), tmp_path / "old"
+    tm.monitor(src, old, datetime(2026, 11, 24, 0, 0, tzinfo=timezone.utc))
+    assert tm.main(["--root", str(old), "--export-state", str(tmp_path / "b.json")]) == 0
+    assert tm.main(["--root", str(tmp_path / "new"), "--import-state", str(tmp_path / "b.json")]) == 0
+    assert '"runs": 1' in capsys.readouterr().out and (tmp_path / "new" / "state" / "seen.json").exists()
+    with pytest.raises(SystemExit, match="함께 쓸 수 없습니다"):
+        tm.main(["--root", str(old), "--export-state", "a", "--import-state", "b"])

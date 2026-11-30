@@ -3,6 +3,8 @@
     python scripts/trial_monitor.py                       # docs/examples/sources.real-trial.toml, 결과는 reports/trial/
     python scripts/trial_monitor.py --sources my.toml --root /tmp/trial
     python scripts/trial_monitor.py --mfds-relay          # 식약처는 GitHub Actions 중계로 (scripts/mfds_relay.py)
+    python scripts/trial_monitor.py --export-state b.json # 쌓인 기록을 파일 하나로 묶기 (수집 환경이 바뀌어도 이어 가게)
+    python scripts/trial_monitor.py --import-state b.json # 기록이 없는 새 환경에서 묶음을 풀기
 
 1) radar.cli --source live 를 실행한다 (실행일 = 오늘 KST, 최근 7일, 상태 유지로 새 공지만)
 2) <root>/board/ 의 runs.csv · feeds_latest.csv · found.csv · health.csv 를 갱신한다
@@ -127,6 +129,48 @@ def monitor(sources: Path, root: Path, now: datetime, trigger: str = "") -> dict
     return {**row, "high_titles": high, "log": log[-400:]}
 
 
+BUNDLE_FORMAT = 1
+BUNDLE_GLOBS = ("runs/*/items_*.json", "state/*.json", "board/*.csv")   # 홈페이지·중복 제거·현황판을 이어 가는 데 필요한 것만. site/ 와 다이제스트는 다시 만들 수 있다
+
+
+def export_state(root: Path, out: Path, now: datetime) -> dict:
+    """root 아래에 쌓인 실행 기록·중복 제거 상태·현황판을 JSON 파일 하나로 묶는다.
+
+    수집 환경(클라우드 세션)이 새로 만들어지면 root 가 비어 그동안의 소식과 "처음 확인한 날" 이 사라진다.
+    실행이 끝날 때마다 이 묶음을 밖에 올려 두고, 빈 환경에서는 import_state 로 푼다."""
+    files = {p.relative_to(root).as_posix(): p.read_text(encoding="utf-8")
+             for pattern in BUNDLE_GLOBS for p in sorted(root.glob(pattern)) if p.is_file()}
+    if not any(k.startswith("runs/") for k in files):
+        raise SystemExit(f"{root}: 묶을 실행 기록이 없습니다 (runs/*/items_*.json). 수집을 한 번 실행한 뒤 다시 시도하세요")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps({"format": BUNDLE_FORMAT, "exported_at": now.strftime("%Y-%m-%d %H:%M UTC"), "files": files},
+                              ensure_ascii=False), encoding="utf-8")
+    return {"out": str(out), "files": len(files), "runs": sum(k.startswith("runs/") for k in files), "bytes": out.stat().st_size}
+
+
+def import_state(root: Path, bundle: Path) -> dict:
+    """export_state 가 만든 묶음을 root 아래에 푼다. root 에 이미 기록이 있으면 섞이지 않게 멈춘다."""
+    if (root / "state" / "seen.json").exists() or any(root.glob("runs/*/items_*.json")):
+        raise SystemExit(f"{root}: 이미 수집 기록이 있어 묶음을 풀지 않았습니다 (두 기록이 섞이지 않게). 빈 폴더에서만 복원합니다")
+    try:
+        data = json.loads(bundle.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as e:
+        raise SystemExit(f"{bundle}: 묶음 파일을 읽지 못했습니다 ({type(e).__name__}: {e})") from e
+    if not isinstance(data, dict) or data.get("format") != BUNDLE_FORMAT or not isinstance(data.get("files"), dict):
+        raise SystemExit(f"{bundle}: export-state 로 만든 묶음이 아닙니다 (format {BUNDLE_FORMAT} 필요)")
+    for rel, text in data["files"].items():
+        parts = Path(rel).parts
+        if (not isinstance(text, str) or Path(rel).is_absolute() or ".." in parts or len(parts) < 2
+                or parts[0] not in ("runs", "state", "board")):
+            raise SystemExit(f"{bundle}: 묶음 안의 경로가 올바르지 않습니다 ({rel!r}). 아무것도 풀지 않았습니다")
+    for rel, text in data["files"].items():
+        path = root / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+    return {"root": str(root), "files": len(data["files"]), "runs": sum(k.startswith("runs/") for k in data["files"]),
+            "exported_at": data.get("exported_at", "")}
+
+
 def main(argv: list[str] | None = None) -> int:
     if sys.version_info < (3, 11):
         raise SystemExit("Python 3.11 이상이 필요합니다. docs/TUTORIAL.md 1장 '준비' 참고")
@@ -136,7 +180,16 @@ def main(argv: list[str] | None = None) -> int:
                     help="fetch MFDS feeds through the probe-mfds GitHub Actions workflow (needs gh)")
     ap.add_argument("--trigger-id", default="", help="scheduled task id for the home page's 'collect now' button")
     ap.add_argument("--root", type=Path, default=ROOT / "reports/trial", help="state, runs/ and board/ live here")
+    ap.add_argument("--export-state", type=Path, metavar="FILE", help="write the collected records as one JSON bundle and exit (no feeds are read)")
+    ap.add_argument("--import-state", type=Path, metavar="FILE", help="restore a bundle into an empty --root and exit (no feeds are read)")
     args = ap.parse_args(argv)
+    if args.export_state and args.import_state:
+        raise SystemExit("--export-state 와 --import-state 는 함께 쓸 수 없습니다")
+    if args.export_state or args.import_state:
+        done = (export_state(args.root, args.export_state, datetime.now(timezone.utc)) if args.export_state
+                else import_state(args.root, args.import_state))
+        print(json.dumps(done, ensure_ascii=False))
+        return 0
     sources, relay = args.sources, ""
     if args.mfds_relay:
         sys.path.insert(0, str(Path(__file__).resolve().parent))
