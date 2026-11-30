@@ -112,6 +112,19 @@ def test_page_data_is_rescored_only_when_rules_are_given(tmp_path):
     assert (rows["x"]["topic"], rows["x"]["action"], rows["y"]["priority"]) == ("other", "FYI", "low") and "was" not in rows["x"]
 
 
+def test_new_notices_cover_every_run_of_the_last_collection_day(tmp_path):
+    """하루에 여러 번 수집해도(정기 두 번, 지금 수집) 그날 앞선 실행의 새 소식이 "새 소식" 에서 사라지지 않는다. 전날 것은 빠진다."""
+    run_file(tmp_path / "a", "2026-11-29", [item("old")])
+    run_file(tmp_path / "b", "2026-11-30", [item("x"), item("y")])       # 그날 첫 실행
+    run_file(tmp_path / "c", "2026-11-30", [])                           # 같은 날 다시 수집: 새로 나온 것 없음
+    data = site.site_data(site.load_runs(tmp_path), "t")
+    assert data["new_last"] == ["x", "y"] and data["last_run"] == "2026-11-30" and data["runs"] == 3
+    run_file(tmp_path / "d", "2026-11-30", [item("y"), item("z")])       # 같은 id 가 다시 와도 한 번만
+    assert site.site_data(site.load_runs(tmp_path), "t")["new_last"] == ["x", "y", "z"]
+    run_file(tmp_path / "e", "2026-12-01", [])                           # 다음 날 첫 실행이 0건이면 새 소식 없음
+    assert site.site_data(site.load_runs(tmp_path), "t")["new_last"] == []
+
+
 def test_feed_section_reaches_page_data_and_decides_scope(tmp_path):
     """피드의 분류 칸은 있는 기록에만 실리고, 다시 계산할 때 범위 밖 판정에 쓰인다. 칸을 남기지 않던 때의 기록은 그대로."""
     wl = load_watchlist(ROOT / "tests" / "fixtures" / "watchlist.toml")
