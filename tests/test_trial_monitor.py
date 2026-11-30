@@ -83,6 +83,7 @@ def test_state_bundle_carries_the_records_to_an_empty_environment(tmp_path):
     tm.monitor(src, old, datetime(2026, 11, 24, 0, 0, tzinfo=timezone.utc))
     done = tm.export_state(old, tmp_path / "bundle.json", datetime(2026, 11, 24, 0, 5, tzinfo=timezone.utc))
     assert (done["runs"], done["files"] >= 6) == (1, True)           # 실행 1 + 상태 + 현황판 4
+    assert done["exported_at"] == "2026-11-24 00:05 UTC" and done["bytes"] == (tmp_path / "bundle.json").stat().st_size   # 올리는 쪽이 그대로 옮겨 적을 값
     back = tm.import_state(new, tmp_path / "bundle.json")
     assert (back["runs"], back["files"], back["exported_at"]) == (1, done["files"], "2026-11-24 00:05 UTC")
     for pattern in tm.BUNDLE_GLOBS:
