@@ -142,10 +142,12 @@ def export_state(root: Path, out: Path, now: datetime) -> dict:
              for pattern in BUNDLE_GLOBS for p in sorted(root.glob(pattern)) if p.is_file()}
     if not any(k.startswith("runs/") for k in files):
         raise SystemExit(f"{root}: 묶을 실행 기록이 없습니다 (runs/*/items_*.json). 수집을 한 번 실행한 뒤 다시 시도하세요")
+    stamp = now.strftime("%Y-%m-%d %H:%M UTC")
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps({"format": BUNDLE_FORMAT, "exported_at": now.strftime("%Y-%m-%d %H:%M UTC"), "files": files},
-                              ensure_ascii=False), encoding="utf-8")
-    return {"out": str(out), "files": len(files), "runs": sum(k.startswith("runs/") for k in files), "bytes": out.stat().st_size}
+    out.write_text(json.dumps({"format": BUNDLE_FORMAT, "exported_at": stamp, "files": files}, ensure_ascii=False), encoding="utf-8")
+    # exported_at 을 출력에도 싣는다: 올리는 쪽(정기 작업)이 시각을 짐작해서 적지 않게
+    return {"out": str(out), "exported_at": stamp, "files": len(files), "runs": sum(k.startswith("runs/") for k in files),
+            "bytes": out.stat().st_size}
 
 
 def import_state(root: Path, bundle: Path) -> dict:
