@@ -1,5 +1,9 @@
 # biosim-reg-radar
 
+[![tests](https://github.com/strawberryHunter/biosim-reg-radar/actions/workflows/tests.yml/badge.svg)](https://github.com/strawberryHunter/biosim-reg-radar/actions/workflows/tests.yml)
+
+**설치 없이 보기:** [브라우저 화면 (RegRadar)](https://claude.ai/artifact/XxPJJN3vWQfPwv7ArARNta) — 각 기관 공개 피드를 하루 두 번 모은 결과 (수집 결과는 이 저장소에 넣지 않음)
+
 바이오시밀러를 여러 국가에서 허가받는 회사의 RA·사업개발 팀을 위한 **규제기관 공지 모니터링 봇**입니다.
 매일 아침 각국 규제기관 발표를 모아 분류하고, 우리 포트폴리오와 관련 있는 것부터 담당 팀과 권장 조치를 붙여 다이제스트로 보냅니다.
 
@@ -248,3 +252,7 @@ docs/MANUAL.pdf         사용 매뉴얼. 원본 docs/manual/manual.html, node s
 tests/
   fixtures/feeds/   파서 테스트용 합성 RSS/Atom XML
 ```
+
+## 라이선스
+
+[MIT](LICENSE). 홈페이지 글꼴 Pretendard 는 SIL OFL ([assets/fonts/LICENSE.txt](assets/fonts/LICENSE.txt)).
