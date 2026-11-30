@@ -12,14 +12,14 @@
       "type": "section",
       "text": {
         "type": "mrkdwn",
-        "text": "• *FDA* <file://<repo>/tests/fixtures/purplebook/purplebook_2026_october.csv?bla=769002&product=001|FDA Purple Book: interchangeable designation on 2026-10-14 — Denosyn (denosumab-synb), reference Refbone (denosumab), Northwind Bio>\n  담당 RA / BD · 대체조제 전략 영향 검토"
+        "text": "• *FDA* <file://<repo>/tests/fixtures/purplebook/purplebook_2026_October.csv?bla=769002&product=001|FDA Purple Book: interchangeable designation on 2026-10-14 — Denosyn (denosumab-synb), reference Refbone (denosumab), Northwind Bio>\n  담당 RA / BD · 대체조제 전략 영향 검토"
       }
     },
     {
       "type": "section",
       "text": {
         "type": "mrkdwn",
-        "text": "• *FDA* <file://<repo>/tests/fixtures/purplebook/purplebook_2026_october.csv?bla=769003&product=001|FDA Purple Book: interchangeable designation on 2026-10-09 — Aflisyn (aflibercept-sync), reference Refeye (aflibercept), Fabrikam Pharma>\n  담당 RA / BD · 대체조제 전략 영향 검토"
+        "text": "• *FDA* <file://<repo>/tests/fixtures/purplebook/purplebook_2026_October.csv?bla=769003&product=001|FDA Purple Book: interchangeable designation on 2026-10-09 — Aflisyn (aflibercept-sync), reference Refeye (aflibercept), Fabrikam Pharma>\n  담당 RA / BD · 대체조제 전략 영향 검토"
       }
     },
     {
