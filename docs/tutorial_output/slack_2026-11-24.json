@@ -63,6 +63,48 @@
         "type": "mrkdwn",
         "text": "• *EMA* <https://example.org/ema/dhpc/infsyn|EMA DHPC on 2026-11-21 (safety signal), outcome: variation — Infsyn (infliximab)>\n  담당 PV / RA · 같은 계열 표시 변경이 우리 제품에 해당하는지 확인"
       }
+    },
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "• *FDA* <https://example.org/syn/901|Marketing authorisation granted for adalimumab biosimilar SYN-901>\n  담당 RA / BD · 경쟁 제품 출시 시점과 라벨 차이 확인"
+      }
+    },
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "• *FDA* <file://<repo>/tests/fixtures/purplebook/purplebook_2026_October.csv?bla=769001&product=001|FDA Purple Book: biosimilar approved on 2026-10-21 — Synvera (adalimumab-syna), reference Refmira (adalimumab), Contoso Biologics, Inc.>\n  담당 RA / BD · 경쟁 제품 출시 시점과 라벨 차이 확인"
+      }
+    },
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "• *MFDS* <https://example.org/syn/401|트라스투주맙 제제 허가사항 변경 지시 (합성 SYN-401)>\n  담당 PV / RA · 같은 계열 표시 변경이 우리 제품에 해당하는지 확인"
+      }
+    },
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "• *EMA* <https://example.org/ema/medicines/goneaway|EMA: marketing authorisation withdrawn on 2026-11-21 — Goneaway (bevacizumab), biosimilar, Lumen Biosciences>\n  담당 RA · 참고"
+      }
+    },
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "• *EMA* <https://example.org/ema/medicines/pausemab|EMA: marketing authorisation suspended on 2026-11-22 — Pausemab (tocilizumab), biosimilar, Contoso Biologics>\n  담당 RA · 참고"
+      }
+    },
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "• *FDA* <file://<repo>/tests/fixtures/purplebook/purplebook_2026_October.csv?bla=769007&product=002|FDA Purple Book: new presentation listed — Oldsyn (infliximab-syne), Contoso Biologics, Inc.>\n  담당 RA · 참고"
+      }
     }
   ]
 }

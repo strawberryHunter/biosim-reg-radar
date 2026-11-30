@@ -166,7 +166,13 @@ tr.high td:first-child{{font-weight:bold}}
 {_html_table_close(items)}{_html_status(meta)}</body></html>"""
 
 
-def to_slack(items: list[Announcement], run_date: str, meta: DigestMeta | None = None) -> dict:
+SLACK_BLOCK_LIMIT = 50     # Slack 한 메시지의 블록 수 한도
+SLACK_MAX_ITEMS = 40       # watchlist.toml [slack] max_items 기본값 (머리 1 + 공지 + 넘은 건수 1 ≤ 한도)
+
+
+def to_slack(items: list[Announcement], run_date: str, meta: DigestMeta | None = None,
+             max_items: int = SLACK_MAX_ITEMS) -> dict:
+    """높음 공지를 모두 싣는다. max_items 를 넘으면 넘은 건수를 적고, 조용히 빼지 않는다."""
     meta = meta or DigestMeta()
     high = [a for a in sort_items(items) if a.priority == "high"]
     text = f"*규제 동향 {run_date}* — 신규 {len(items)}건, 높음 {len(high)}건"
@@ -176,10 +182,13 @@ def to_slack(items: list[Announcement], run_date: str, meta: DigestMeta | None =
     if status:
         text += "\n" + "\n".join(slack_escape(s) for s in status)
     blocks = [{"type": "section", "text": {"type": "mrkdwn", "text": text}}]
-    for a in high[:8]:
+    for a in high[:max_items]:
         title = slack_escape(a.title).replace("|", "/")
         blocks.append({"type": "section", "text": {"type": "mrkdwn",
                        "text": f"• *{a.agency}* <{a.url}|{title}>\n  담당 {a.owner} · {a.action}"}})
+    if len(high) > max_items:
+        more = f"높음 {len(high) - max_items}건 더 있음. 다이제스트 파일에서 확인"
+        blocks.append({"type": "context", "elements": [{"type": "mrkdwn", "text": more}]})
     return {"text": text, "blocks": blocks}
 
 

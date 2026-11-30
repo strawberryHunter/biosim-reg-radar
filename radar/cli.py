@@ -15,7 +15,7 @@ from pathlib import Path
 from .classify import classify, default_watchlist, load_watchlist
 from .dedupe import SeenStore
 from .errors import run_cli
-from .digest import to_html, to_items_json, to_markdown, to_slack
+from .digest import SLACK_MAX_ITEMS, to_html, to_items_json, to_markdown, to_slack
 from .feedparse import KST
 from .fetch import ValidatorCache, validators_path_for
 from .health import SourceHealth, health_path_for
@@ -47,19 +47,21 @@ def _pipeline(items: list[Announcement], wl: dict, out: Path, since: str | None,
     items = [classify(a, wl) for a in store.filter_new(items)]
     summaries = summarize(items) if use_llm else {}
     low_max = wl.get("digest", {}).get("low_items_max")
-    _write_reports(items, out, run_date, summaries, meta, low_max)
+    slack_max = wl.get("slack", {}).get("max_items", SLACK_MAX_ITEMS)
+    _write_reports(items, out, run_date, summaries, meta, low_max, slack_max)
     if state:
         store.commit()
     return items
 
 
 def _write_reports(items: list[Announcement], out: Path, run_date: str,
-                   summaries: dict[str, str], meta: DigestMeta, low_max: int | None = None) -> None:
+                   summaries: dict[str, str], meta: DigestMeta, low_max: int | None = None,
+                   slack_max: int = SLACK_MAX_ITEMS) -> None:
     out.mkdir(parents=True, exist_ok=True)
     md = to_markdown(items, run_date, summaries, meta, low_max)
     (out / f"digest_{run_date}.md").write_text(md, encoding="utf-8")
     (out / f"digest_{run_date}.html").write_text(to_html(items, run_date, meta), encoding="utf-8")
-    slack = json.dumps(to_slack(items, run_date, meta), ensure_ascii=False, indent=2)
+    slack = json.dumps(to_slack(items, run_date, meta, slack_max), ensure_ascii=False, indent=2)
     (out / f"slack_{run_date}.json").write_text(slack, encoding="utf-8")
     items_json = json.dumps(to_items_json(items, run_date, meta), ensure_ascii=False, indent=1)
     (out / f"items_{run_date}.json").write_text(items_json, encoding="utf-8")

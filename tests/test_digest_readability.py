@@ -31,3 +31,37 @@ def test_slack_text_has_no_raw_angle_brackets():
     assert "<urlopen" not in slack["text"]
     item = slack["blocks"][1]["text"]["text"]
     assert "&lt;Lot 5&gt; &amp; more / note" in item
+
+
+def high_items(n: int) -> list[Announcement]:
+    out = []
+    for i in range(n):
+        a = Announcement(id=str(i), agency="FDA", region="US", published="2026-11-25", title=f"notice {i}", summary="",
+                         url=f"https://example.org/{i}", language="en")
+        a.priority, a.owner, a.action, a.score = "high", "RA", "FYI", 10
+        out.append(a)
+    return out
+
+
+def test_slack_carries_every_high_item():
+    """높음이 8건을 넘어도 조용히 빠지는 공지가 없다 (예전: 9번째부터 빠짐)."""
+    slack = to_slack(high_items(12), "2026-11-25")
+    items = [b for b in slack["blocks"][1:] if b["type"] == "section"]
+    assert len(items) == 12 and "높음 12건" in slack["text"]
+    assert all(f"https://example.org/{i}|" in " ".join(b["text"]["text"] for b in items) for i in range(12))
+
+
+def test_slack_says_how_many_items_are_beyond_the_cap():
+    blocks = to_slack(high_items(5), "2026-11-25", max_items=3)["blocks"]
+    assert sum(b["type"] == "section" for b in blocks) == 1 + 3
+    assert blocks[-1] == {"type": "context", "elements": [{"type": "mrkdwn", "text": "높음 2건 더 있음. 다이제스트 파일에서 확인"}]}
+
+
+def test_sample_slack_message_has_all_nine_high_items():
+    """커밋된 샘플 출력: 머리말이 말하는 높음 건수와 메시지에 실린 건수가 같다."""
+    import json
+    from pathlib import Path
+    slack = json.loads((Path(__file__).resolve().parents[1] / "sample_output/slack_2026-11-24.json").read_text(encoding="utf-8"))
+    items = [b for b in slack["blocks"][1:] if b["type"] == "section"]
+    assert "높음 9건" in slack["text"] and len(items) == 9
+    assert any("trastuzumab" in b["text"]["text"] for b in items)

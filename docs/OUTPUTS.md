@@ -82,6 +82,8 @@ scripts/daily.sh
 
 웹훅이 없으면 실행 기록에 `SLACK_WEBHOOK_URL not set; skipped posting (dry run).` 이 찍히고 나머지는 정상으로 끝납니다.
 
+높음 공지는 모두 실립니다. `watchlist.toml` 의 `[slack] max_items`(기본 40, Slack 한 메시지는 50블록까지)를 넘는 날에는 넘은 건수가 메시지 끝에 적힙니다.
+
 ## 5. 실제 피드 시험 모니터링 (`scripts/trial_monitor.py`)
 
 약관 확인 전 시험용입니다. `docs/examples/sources.real-trial.toml` 의 실제 기관 피드를 읽습니다.

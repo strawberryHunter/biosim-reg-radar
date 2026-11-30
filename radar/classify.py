@@ -12,6 +12,7 @@ import tomllib
 from datetime import date
 from pathlib import Path
 
+from .digest import SLACK_BLOCK_LIMIT
 from .models import Announcement
 
 # 위에서부터 먼저 맞는 규칙이 이긴다. 한글·영문·일본어 패턴을 같은 줄에 둔다.
@@ -173,6 +174,9 @@ def watchlist_problems(wl: dict) -> list[str]:
     for sec, key in (("digest", "low_items_max"), ("dedupe", "retention_days")):
         if key in wl.get(sec, {}) and not _is_num(wl[sec][key]):
             out.append(f"[{sec}] {key} 는 숫자여야 합니다")
+    slack_max = wl.get("slack", {}).get("max_items", 1)
+    if not (_is_num(slack_max) and 1 <= slack_max <= SLACK_BLOCK_LIMIT - 2):
+        out.append(f"[slack] max_items 는 1~{SLACK_BLOCK_LIMIT - 2} 사이 숫자여야 합니다 (Slack 한 메시지는 {SLACK_BLOCK_LIMIT}블록까지)")
     out += [f"[cutover] {k} 는 숫자여야 합니다" for k, v in wl.get("cutover", {}).items() if not _is_num(v)]
     out += _subject_problems(wl.get("subjects", {}))
     out += [f"[agencies] {k} = [\"지역\", \"표시 이름\", \"사이트 주소\", ...] 형식이어야 합니다" for k, v in wl.get("agencies", {}).items()

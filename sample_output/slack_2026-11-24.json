@@ -63,6 +63,13 @@
         "type": "mrkdwn",
         "text": "• *PMDA* <https://example.org/pmda/2026-11-23/002|Marketing authorisation granted for bevacizumab biosimilar SYN-886 (Fabrikam Pharma)>\n  담당 RA / BD · 경쟁 제품 출시 시점과 라벨 차이 확인"
       }
+    },
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "• *MFDS* <https://example.org/mfds/2026-11-24/001|trastuzumab 제제 허가사항 변경 지시 (안전성 정보 반영)>\n  담당 PV / RA · 같은 계열 표시 변경이 우리 제품에 해당하는지 확인"
+      }
     }
   ]
 }
