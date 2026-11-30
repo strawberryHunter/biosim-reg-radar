@@ -1,0 +1,68 @@
+{
+ "_note": "합성 데이터. 실제 연방관보 API 응답의 구조(description, count, total_pages, results 와 문서 칸)만 따랐다. 문서 · 번호 · 주소는 지어낸 것이다.",
+ "description": "synthetic",
+ "count": 6,
+ "total_pages": 1,
+ "results": [
+  {
+   "document_number": "2026-90001",
+   "title": "SYN-101 Biosimilar Development Considerations; Draft Guidance for Industry; Availability",
+   "type": "Notice",
+   "abstract": "The agency is announcing a synthetic document for tests. Not a real notice.",
+   "html_url": "https://example.org/documents/2026-90001",
+   "publication_date": "2026-11-27",
+   "comments_close_on": "2027-01-26",
+   "effective_on": null
+  },
+  {
+   "document_number": "2026-90002",
+   "title": "Agency Information Collection Activities; Proposed Collection; Comment Request; SYN Form 0000",
+   "type": "Notice",
+   "abstract": "The agency is announcing a synthetic document for tests. Not a real notice.",
+   "html_url": "https://example.org/documents/2026-90002",
+   "publication_date": "2026-11-27",
+   "comments_close_on": "2027-01-26",
+   "effective_on": null
+  },
+  {
+   "document_number": "2026-90003",
+   "title": "Medical Devices; SYN Devices; Classification of the SYN Imaging System",
+   "type": "Rule",
+   "abstract": "The agency is announcing a synthetic document for tests. Not a real notice.",
+   "html_url": "https://example.org/documents/2026-90003",
+   "publication_date": "2026-11-25",
+   "comments_close_on": null,
+   "effective_on": "2026-12-28"
+  },
+  {
+   "document_number": "2026-90004",
+   "title": "Determination That SYNDRUG (Synthetimab) Injection Was Not Withdrawn From Sale for Reasons of Safety or Effectiveness",
+   "type": "Notice",
+   "abstract": "The agency is announcing a synthetic document for tests. Not a real notice.",
+   "html_url": "https://example.org/documents/2026-90004",
+   "publication_date": "2026-11-24",
+   "comments_close_on": null,
+   "effective_on": null
+  },
+  {
+   "document_number": "2026-90005",
+   "title": "SYN Presentation Requirements for Biological Products",
+   "type": "Proposed Rule",
+   "abstract": "The agency is announcing a synthetic document for tests. Not a real notice.",
+   "html_url": "https://example.org/documents/2026-90005",
+   "publication_date": "2026-11-23",
+   "comments_close_on": "2027-02-22",
+   "effective_on": null
+  },
+  {
+   "document_number": "2026-90006",
+   "title": "SYN Records Amendments for Biological Products",
+   "type": "Rule",
+   "abstract": null,
+   "html_url": "https://example.org/documents/2026-90006",
+   "publication_date": "2026-11-20",
+   "comments_close_on": null,
+   "effective_on": "2026-12-21"
+  }
+ ]
+}

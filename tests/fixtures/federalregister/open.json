@@ -1,0 +1,48 @@
+{
+ "_note": "합성 데이터. 실제 연방관보 API 응답의 구조(description, count, total_pages, results 와 문서 칸)만 따랐다. 문서 · 번호 · 주소는 지어낸 것이다.",
+ "description": "synthetic",
+ "count": 4,
+ "total_pages": 1,
+ "results": [
+  {
+   "document_number": "2026-90001",
+   "title": "SYN-101 Biosimilar Development Considerations; Draft Guidance for Industry; Availability",
+   "type": "Notice",
+   "abstract": "The agency is announcing a synthetic document for tests. Not a real notice.",
+   "html_url": "https://example.org/documents/2026-90001",
+   "publication_date": "2026-11-27",
+   "comments_close_on": "2027-01-26",
+   "effective_on": null
+  },
+  {
+   "document_number": "2026-90005",
+   "title": "SYN Presentation Requirements for Biological Products",
+   "type": "Proposed Rule",
+   "abstract": "The agency is announcing a synthetic document for tests. Not a real notice.",
+   "html_url": "https://example.org/documents/2026-90005",
+   "publication_date": "2026-11-23",
+   "comments_close_on": "2027-02-22",
+   "effective_on": null
+  },
+  {
+   "document_number": "2026-90007",
+   "title": "SYN Pharmacokinetics in Special Populations; Draft Guidance for Industry; Availability",
+   "type": "Notice",
+   "abstract": "The agency is announcing a synthetic document for tests. Not a real notice.",
+   "html_url": "https://example.org/documents/2026-90007",
+   "publication_date": "2026-09-02",
+   "comments_close_on": "2026-12-01",
+   "effective_on": null
+  },
+  {
+   "document_number": "2026-90008",
+   "title": "SYN Color Additive Petition; Request To Amend the Listing",
+   "type": "Proposed Rule",
+   "abstract": "The agency is announcing a synthetic document for tests. Not a real notice.",
+   "html_url": "https://example.org/documents/2026-90008",
+   "publication_date": "2026-10-09",
+   "comments_close_on": "2026-12-08",
+   "effective_on": null
+  }
+ ]
+}

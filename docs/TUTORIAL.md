@@ -197,6 +197,7 @@ fetch failed: PMDA (ParseError: no element found: line 4, column 0)
 | MFDS 공지 | `rss` | EUC-KR 한글 피드, 한글 성분명(트라스투주맙) 매칭 |
 | PMDA 공지 | `rss` | **일부러 깨진 피드** → 나머지는 계속 돌고 하단에 "수집 실패" 로 표시 |
 | FDA Purple Book | `purplebook` | 월간 CSV 의 "이번 달 바뀐 것" 구역 → 바이오시밀러 허가·상호교체 지정 |
+| 미국 연방관보 | `federalregister` | 공개 API 의 고시 · 규칙안 · 규칙 → 의견 마감일 · 시행일이 칸으로 옴 |
 | EMA 의약품 데이터 | `ema_medicines` | 의약품 표의 CHMP 의견·허가·신청 철회·거부·허가 종료 날짜 → 공지 |
 | EMA DHPC | `ema_dhpc` | 의료 전문가 대상 안전성 서한 → **안전성**으로 분류 |
 | EMA 공급 부족 | `ema_shortages` | 부족 보고·해소·단종 → 참고 (공급 유형은 아직 없음) |

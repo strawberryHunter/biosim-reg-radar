@@ -973,6 +973,11 @@ PAGE_SCRIPT = r"""<script>
     });
     return { urls: urls, body: rest.join('\n'), bulk: urls.length >= 2 && !rest.length };
   }
+  function deadlineOpen(day, today, withinDays, scoped) {   // 날짜 메뉴 · 숫자에 셀 소식인지: 날짜가 남았고(기간이 있으면 그 안) 범위 밖이 아니다
+    if (scoped || !day) return false;
+    var left = dayDiff(today, day);
+    return left >= 0 && (withinDays == null || left <= withinDays);
+  }
   function emptyNext(view, pastCount) {     // 비어 있는 "새 소식" 에서 다음에 갈 곳. 지난 소식이 없거나 다른 화면이면 빈 문자열
     return view === 'new' && pastCount > 0 ? '지난 소식 ' + pastCount + '건 보기' : '';
   }
@@ -1170,12 +1175,12 @@ PAGE_SCRIPT = r"""<script>
     if (view === 'past') return !i.fresh && !isOld(i);
     if (view === 'archive') return isOld(i);
     if (view === 'all') return !isOld(i);                  // 기관 · 주제 · 영향도로 모아 볼 때도 보관은 뺀다 (검색은 전체)
-    if (view === 'soon') return !!i.ed && dayDiff(TODAY, i.ed) >= 0 && dayDiff(TODAY, i.ed) <= CFG.effective_soon_days;
-    if (view === 'consult') return !!i.cd && dayDiff(TODAY, i.cd) >= 0;
+    if (view === 'soon') return deadlineOpen(i.ed, TODAY, CFG.effective_soon_days, i.scoped);     // 날짜 메뉴는 범위 밖을 세지 않는다 (목록 · 검색에는 그대로 있다)
+    if (view === 'consult') return deadlineOpen(i.cd, TODAY, null, i.scoped);
     if (view === 'saved') return !!mark(i.key).star;
     return true;
   }
-  function commentSoon(i) { return !!i.cd && dayDiff(TODAY, i.cd) >= 0 && dayDiff(TODAY, i.cd) <= CFG.comment_soon_days; }
+  function commentSoon(i) { return deadlineOpen(i.cd, TODAY, CFG.comment_soon_days, i.scoped); }
   function match(i) {
     if (state.q) {
       var hay = [i.title, i.molecules.join(' '), i.agency, agencyName(i.agency), topicName(i.topic), i.subjects.join(' '), i.owner, note(i.key).ko || ''].join(' ').toLowerCase();

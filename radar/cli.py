@@ -62,7 +62,8 @@ def _pipeline(items: list[Announcement], wl: dict, out: Path, since: str | None,
     보낸 공지 기록(state)은 발송이 끝난 뒤에만 저장한다. 돌려주는 bool 은 전달이 끝났는지다
     (post 가 아니면 다이제스트 파일을 쓴 것으로 전달 완료)."""
     if since:
-        items = [a for a in items if a.published >= since]
+        # 마감일을 칸으로 주는 출처(연방관보): 의견을 아직 받고 있으면 게시일이 기간보다 오래돼도 싣는다
+        items = [a for a in items if a.published >= since or a.comment_due >= run_date]
     retention = wl.get("dedupe", {}).get("retention_days", 90)
     store = SeenStore(state, retention_days=retention, today=run_date)
     items = [classify(a, wl) for a in store.filter_new(items)]

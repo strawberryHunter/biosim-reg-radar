@@ -77,6 +77,20 @@ language = "en"
 url = ""
 enabled = false
 
+# 연방관보(Federal Register) API: 기관이 관보에 낸 고시 · 규칙안 · 규칙. 의견 마감일 · 시행일이 칸으로 온다. type = "federalregister".
+# url 은 기관 조건이 든 documents.json 주소다. 수집할 때 "최근 게시" 와 "지금 의견 받는 중" 두 번 묻는다.
+# 웹 페이지가 아니라 공개 API 만 쓴다: 사이트가 자동 접근을 API 로만 받는다 (2026-11-30 확인, 키 없이 열림).
+# 2026-11-30 조사 때 확인한 주소 형식:
+#   https://www.federalregister.gov/api/v1/documents.json?conditions[agencies][]=food-and-drug-administration
+# 연방관보의 법적 지위 · 재사용 안내 페이지는 자동으로 읽지 못했다(사람 확인 요청 화면). 사람이 읽고 켠다 (TODO.md 0단계).
+[[sources]]
+type = "federalregister"
+agency = "FDA"
+region = "US"
+language = "en"
+url = ""
+enabled = false
+
 # EMA 의약품 데이터 (중앙허가 의약품 전체 표, JSON, 하루 두 번 갱신). type = "ema_medicines".
 # 의약품마다 CHMP 의견·허가·신청 철회·거부·허가 종료·정지 날짜가 있어서, 최근 data_lookback_days 일 안의
 # 사건을 그 날짜를 게시일로 하는 공지로 만든다. 사람용 의약품만, 바이오시밀러는 제목에 "biosimilar" 표시.

@@ -26,7 +26,7 @@ FIELDS = ("topic", "molecules", "biosimilar", "score", "priority", "owner", "act
 HARNESS = r"""
 const fs = require('fs');
 const block = fs.readFileSync(process.argv[2], 'utf8'), input = JSON.parse(fs.readFileSync(process.argv[3], 'utf8'));
-const names = 'dayDiff addDays ddayText weekRange makeRules nextDue archived staleText datesPatch isSoon heroKey tailTitles pickHero foldSame splitLows scoreParts csvText tsvText icsText calendarUrl briefText parsePaste emptyNext storeChip';
+const names = 'dayDiff addDays ddayText weekRange makeRules nextDue archived staleText datesPatch isSoon heroKey tailTitles pickHero foldSame splitLows scoreParts csvText tsvText icsText calendarUrl briefText parsePaste emptyNext storeChip deadlineOpen';
 const T = new Function(block + '\nreturn {' + names.split(' ').join(',') + '};')();
 const rx = T.makeRules(input.rules);
 const arg = a => (a && a.__fn__ === 'all') ? (() => true) : a;
@@ -314,3 +314,31 @@ def test_guidance_titles_without_a_state_word_are_guidance(tmp_path):
         a = classify(Announcement(id="x", agency="MFDS" if r == "KR" else "EMA", region=r, published="2026-11-30", title=t, summary="", url=url), WL)
         assert (a.topic, a.priority) == (topic, priority), t
         assert g == {k: getattr(a, k) for k in FIELDS}, t
+
+
+def test_page_reads_federal_register_dates_and_document_type_like_python(tmp_path):
+    """연방관보 문서: 요약 끝의 날짜 문장과 문서 종류가 준 기본 유형을 페이지와 파이썬이 똑같이 읽는다."""
+    url = "https://example.org/documents/2026-90005"
+    cases = [("SYN Presentation Requirements for Biological Products", "Synthetic abstract. Comments close on 2027-02-22.", "Proposed Rule", "guidance_draft"),
+             ("SYN Records Amendments for Biological Products", "Effective on 2026-12-21.", "Rule", "guidance_final"),
+             ("SYN-101 Biosimilar Development Considerations; Draft Guidance for Industry; Availability",
+              "Synthetic abstract. Comments close on 2027-01-26. Effective on 2027-03-01.", "Notice", ""),
+             ("Medical Devices; SYN Devices; Classification of the SYN Imaging System", "Effective on 2026-12-28.", "Rule", "guidance_final")]
+    got = js(tmp_path, *[["rx.classify", t, s, "US", url, sec, dt] for t, s, sec, dt in cases])
+    for (t, s, sec, dt), g in zip(cases, got):
+        a = classify(Announcement(id="x", agency="FDA", region="US", published="2026-11-27", title=t, summary=s, url=url,
+                                  section=sec, default_topic=dt), WL)
+        assert g == {k: getattr(a, k) for k in FIELDS}, t
+    assert [(g["topic"], g["comment_due"], g["effective"]) for g in got] == [
+        ("guidance_draft", "2027-02-22", ""), ("guidance_final", "", "2026-12-21"),
+        ("guidance_draft", "2027-01-26", "2027-03-01"), ("other", "", "2026-12-28")]
+
+
+def test_deadline_menus_count_open_dates_in_scope_only(tmp_path):
+    """날짜 메뉴 · 첫 화면 숫자: 날짜가 남았고(기간이 있으면 그 안) 범위 밖이 아닌 소식만 센다."""
+    today = "2026-11-30"
+    got = js(tmp_path, ["deadlineOpen", "2026-12-07", today, 14, False], ["deadlineOpen", "2026-12-07", today, 14, True],   # 범위 밖
+             ["deadlineOpen", "2026-11-30", today, 14, False], ["deadlineOpen", "2026-11-29", today, 14, False],              # 오늘 / 어제
+             ["deadlineOpen", "2026-12-15", today, 14, False], ["deadlineOpen", "2027-03-08", today, None, False],            # 기간 밖 / 기간 없음
+             ["deadlineOpen", "", today, None, False])
+    assert got == [True, False, True, False, False, True, False]
