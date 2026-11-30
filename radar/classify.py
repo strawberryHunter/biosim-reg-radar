@@ -31,8 +31,12 @@ TOPIC_RULES: list[tuple[str, str]] = [
                            r"|(バイオ後続品|バイオシミラー).*切り?替|切り?替.*(バイオ後続品|バイオシミラー)"),
     # 최종 가이던스를 safety 보다 위로 올림: 제목에 safety·labeling 이 들어간 가이던스 문서가
     # PV 로 가지 않고 RA/QA 의 갭 평가로 가도록. "안내서 개정" 단독은 행정 안내라 제외하고 "민원인 안내서" 만 잡는다.
+    # 상태 단어 없이 문서 이름만 있는 제목("Guideline on …", "Guidance on …", "Reflection paper …")도 가이던스다.
+    # 초안은 위 규칙이 먼저 잡는다. 대체된 옛 판("(superseded)")은 새 문서가 아니라 잡지 않는다.
+    # 식약처 보도자료는 "가이드라인 2종 제정" · "가이드라인 마련" · "가이드라인 발간" 처럼 쓴다.
     ("guidance_final", r"final guidance|guidance for industry|revised guideline|guideline.*(final|revised|adopted)"
-                       r"|최종 개정|가이드라인 .*공고|가이드라인\s*(제정|개정)(?!안)|민원인\s*안내서|일부개정고시(?!안)"
+                       r"|\b(guideline|guidance) on\b(?!.*superseded)|reflection paper(?!.*superseded)"
+                       r"|최종 개정|가이드라인 .*공고|가이드라인\s*(\d+\s*종\s*)?(제정|개정|마련|발간|제공|배포)(?!안)|민원인\s*안내서|일부개정고시(?!안)"
                        r"|(指針|ガイドライン|ガイダンス).*(改正|制定|発出|公表)|質疑応答集|通知の(一部)?改正|手引き"),
     # 적응증 추가 승인은 라벨 변경을 동반하지만 조치는 허가 쪽이라 safety 보다 앞에 둔다.
     ("approval", r"approv\w*.*\bindication\b|効能(・効果)?追加"),
