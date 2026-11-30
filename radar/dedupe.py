@@ -44,9 +44,15 @@ def _load(path: Path | None, today: str) -> dict[str, str]:
     """seen.json 을 읽는다. 예전 형식(지문 문자열 목록)은 오늘 처음 본 것으로 옮긴다."""
     if path is None or not path.exists():
         return {}
-    data = json.loads(path.read_text())
+    try:
+        data = json.loads(path.read_text())
+    except json.JSONDecodeError as e:
+        raise ValueError(f"{path}: 보낸 공지 기록이 손상됐습니다 ({e.msg}). "
+                         "파일을 지우고 다시 실행하면 기간 안의 공지를 처음부터 다시 보냅니다") from e
     if isinstance(data, list):
         return {k: today for k in data}
+    if not isinstance(data, dict):
+        raise ValueError(f"{path}: 보낸 공지 기록의 형식이 다릅니다 (JSON 객체여야 함)")
     return dict(data)
 
 
