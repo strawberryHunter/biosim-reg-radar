@@ -262,6 +262,7 @@ def test_page_is_an_app_with_sidebar_views_and_detail_sheet():
     assert not re.search(r"catch\(function \(\w*\) \{\s*(/\*.*?\*/)?\s*\}\)", script)                           # 오류를 버리는 빈 catch 없음
     assert "row('피드 기본 유형', '유형 단어 없음', '유형 → ' + topicName(i.topic), true)" in script                 # 피드 기본 유형을 따른 소식의 근거
     assert 'id="s-prev"' in body and 'id="s-next"' in body and "stepSheet(e.key === 'ArrowLeft' ? -1 : 1)" in script   # 서랍 이전 · 다음 + ← →
+    assert "splitLows(groups, state.view === 'new' && !state.q && !anyFilter())" in script and "'낮음 ' + sp.n + '건'" in script   # 첫 화면의 낮음 한 줄
     assert body.count('data-theme-set=') == 3 and 'class="sscroll"' in body and 'id="series" hidden' in body        # 테마 3칸, 메뉴만 스크롤, 시리즈 줄
     assert "archive: { nav: '보관', empty: '보관된 소식 없음' }" in script and "if (view === 'archive') return isOld(i);" in script   # 30일 지난 소식은 보관으로
     assert "if (view === 'past') return !i.fresh && !isOld(i);" in script and "pickHero(ITEMS.filter(live)" in script and "triStatus(i), !!APP.db)" in script

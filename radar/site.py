@@ -416,6 +416,13 @@ h1 { margin: 0; font-size: var(--t24); letter-spacing: -0.02em; line-height: 1.3
 .empty { grid-column: 1 / -1; border: 1px dashed var(--line); border-radius: 16px; padding: 28px 20px; text-align: center; color: var(--muted);
   display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; }
 .more { grid-column: 1 / -1; justify-self: center; }
+.lowrow { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; width: 100%; border: 1px solid var(--line); background: var(--card);
+  border-radius: 16px; padding: 12px 16px; text-align: left; color: var(--ink); }
+.lowrow:hover { border-color: var(--muted); }
+.lowrow small { font-size: var(--t13); color: var(--muted); }
+.lowrow .grow { flex: 1; }
+.lowrow .ic { width: 16px; height: 16px; color: var(--muted); transition: transform .15s; }
+.lowrow[aria-expanded="true"] .ic { transform: rotate(180deg); }
 
 /* 표 · 패널 (브리핑, 규칙, 수집 상태, 사용법) */
 .panel { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; display: grid; gap: 10px; min-width: 0; }
@@ -891,6 +898,14 @@ PAGE_SCRIPT = r"""<script>
     });
     return out;
   }
+  function splitLows(groups, on) {              // 첫 화면: 보통 이상은 카드로, 낮음은 한 줄로 접는다. 전부 낮음이거나 낮음이 없으면 나누지 않는다
+    var main = [], lows = [];
+    groups.forEach(function (g) { (g.item.priority === 'low' ? lows : main).push(g); });
+    if (!on || !main.length || !lows.length) return { main: groups, lows: [], n: 0, scoped: 0 };
+    var n = 0, scoped = 0;
+    lows.forEach(function (g) { [g.item].concat(g.more).forEach(function (i) { n++; if (i.scoped) scoped++; }); });
+    return { main: main, lows: lows, n: n, scoped: scoped };
+  }
   function scoreParts(R, bonus, i) {            // 점수 근거. 저장된 점수와 지금 가중치가 맞을 때만 유형 · 시장을 나눠 보여 준다
     var m = i.molecules && i.molecules.length ? bonus.molecule : 0, b = i.biosimilar ? bonus.biosimilar : 0, base = i.score - m - b;
     var tw = R && R.topics[i.topic] ? R.topics[i.topic][0] : null, rw = R ? (R.regions[i.region] != null ? R.regions[i.region] : 1) : null;
@@ -996,7 +1011,7 @@ PAGE_SCRIPT = r"""<script>
   // 아티팩트 밖에서는 이 브라우저에만 저장한다.
   var S = { triage: {}, notes: {}, added: {}, marks: {} };
   var APP = { db: null, user: null, me: '', names: {}, canWrite: true, sample: null, dl: null, mcp: null, loaded: !IN_APP, ready: Promise.resolve() };
-  var state = { view: 'new', seg: '', agency: '', region: '', topic: '', subject: '', status: '', q: '', sort: 'score', limit: 30, theme: 'system' };
+  var state = { view: 'new', seg: '', agency: '', region: '', topic: '', subject: '', status: '', q: '', sort: 'score', limit: 30, theme: 'system', lows: '' };   // lows '1' = 첫 화면의 낮음 줄을 펼쳐 둠
   var ITEMS = [], SHOWN = [], OPEN = null, OPEN_NEXT = '', HERO = [], heroAt = 0, heroOpen = false, lastFocus = null, FOLDS = {};   // FOLDS = 목록에서 펼친 묶음
 
   // ---------- 작은 도구 ----------
@@ -1289,6 +1304,14 @@ PAGE_SCRIPT = r"""<script>
       b.addEventListener('click', s[2]); box.appendChild(b);
     });
   }
+  function lowRow(sp) {                         // 첫 화면의 낮음 한 줄. 누르면 펼치고, 펼친 상태는 이 브라우저에 기억한다
+    var b = button('lowrow', null); b.setAttribute('aria-expanded', String(!!state.lows));
+    b.appendChild(el('b', null, '낮음 ' + sp.n + '건'));
+    if (sp.scoped) b.appendChild(el('small', null, '범위 밖 ' + sp.scoped));
+    b.appendChild(el('span', 'grow')); b.appendChild(el('small', null, state.lows ? '접기' : '펼치기')); b.appendChild(icon('down'));
+    b.addEventListener('click', function () { state.lows = state.lows ? '' : '1'; savePrefs(); drawList(); });
+    return b;
+  }
   function drawSeg(base) {
     var pc = counts(base, 'priority'), box = $('seg'); box.replaceChildren();
     [['', '전체', base.length], ['high', '높음', pc.high || 0], ['medium', '보통', pc.medium || 0], ['low', '낮음', pc.low || 0]].forEach(function (s) {
@@ -1328,7 +1351,10 @@ PAGE_SCRIPT = r"""<script>
       list.appendChild(e); return;
     }
     var groups = foldSame(rows);                // 같은 사건은 한 장으로 (건수는 소식 수 그대로)
+    var sp = splitLows(groups, state.view === 'new' && !state.q && !anyFilter());   // 첫 화면에서 거르기 · 검색이 없을 때만 낮음을 한 줄로
+    groups = sp.lows.length && state.lows ? sp.main.concat(sp.lows) : sp.main;       // 그리는 순서: 보통 이상 → "낮음 n건" 줄 → (펼쳤으면) 낮음
     groups.slice(0, state.limit).forEach(function (g) { list.appendChild(card(g.item, g.more)); });
+    if (sp.lows.length && sp.main.length <= state.limit) list.insertBefore(lowRow(sp), list.children[sp.main.length] || null);
     if (groups.length > state.limit) {
       var left = groups.slice(state.limit).reduce(function (n, g) { return n + 1 + g.more.length; }, 0);
       var more = button('btn more', '더 보기 ' + left + '건');
@@ -1863,7 +1889,7 @@ PAGE_SCRIPT = r"""<script>
     else document.documentElement.setAttribute('data-theme', state.theme);
     $('theme').querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.themeSet === state.theme)); });
   }
-  var PREFS = ['seg', 'agency', 'region', 'topic', 'subject', 'status', 'sort', 'theme'];
+  var PREFS = ['seg', 'agency', 'region', 'topic', 'subject', 'status', 'sort', 'theme', 'lows'];
   function savePrefs() {              // 거르기 · 정렬 · 테마는 새로고침해도 유지 (이 브라우저에만)
     var o = {}; PREFS.forEach(function (k) { o[k] = state[k]; });
     try { localStorage.setItem('regradar-ui', JSON.stringify(o)); } catch (e) { /* 저장이 막힌 브라우저: 이번 화면에만 적용 */ }
