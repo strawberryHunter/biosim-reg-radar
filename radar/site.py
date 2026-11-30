@@ -973,6 +973,12 @@ PAGE_SCRIPT = r"""<script>
     });
     return { urls: urls, body: rest.join('\n'), bulk: urls.length >= 2 && !rest.length };
   }
+  function emptyNext(view, pastCount) {     // 비어 있는 "새 소식" 에서 다음에 갈 곳. 지난 소식이 없거나 다른 화면이면 빈 문자열
+    return view === 'new' && pastCount > 0 ? '지난 소식 ' + pastCount + '건 보기' : '';
+  }
+  function storeChip(loaded, db, canWrite) {   // 기록 위치 표시. 팀 기록을 볼 수만 있는 사람의 저장은 그 브라우저에 남는다
+    return !loaded ? '불러오는 중' : !db ? '이 브라우저 기록' : canWrite ? '팀 공유' : '팀 공유 · 보기';
+  }
   // ==/RULES==
 
   var R = D.rules || null, RX = R ? makeRules(R) : null, BONUS = D.bonus || { molecule: 3, biosimilar: 2 };
@@ -1093,7 +1099,7 @@ PAGE_SCRIPT = r"""<script>
     else {
       QUEUE[path] = (QUEUE[path] || Promise.resolve()).then(function () { return doc ? ref.set(doc) : ref.delete(); }).catch(function (e) {
         if (e && (e.code === 'not_granted' || e.code === 'revoked' || e.code === 'capability_disabled' || e.code === 'permission_denied')) {
-          APP.canWrite = false;
+          APP.canWrite = false; $('store-chip').textContent = storeChip(APP.loaded, !!APP.db, false);
           if (kind === 'marks') { saveLocal(); toast('보기 권한 · 저장한 소식은 이 브라우저에만 기록'); } else toast('기록 권한 없음 · 편집 권한 필요');
         } else toast('기록 실패 (' + (e && e.code || '오류') + ') · 잠시 뒤 다시');
       });
@@ -1353,7 +1359,11 @@ PAGE_SCRIPT = r"""<script>
       else if (state.q || anyFilter()) {
         e.appendChild(el('span', null, '조건에 맞는 소식 없음'));
         var c = button('btn small', '거르기 해제'); c.addEventListener('click', function () { clearFilters(); state.q = ''; $('f-q').value = ''; render(); }); e.appendChild(c);
-      } else e.textContent = v.empty + (state.view === 'new' ? ' · 마지막 확인 ' + kst(D.built_at) : '');
+      } else {
+        var next = emptyNext(state.view, ITEMS.filter(function (i) { return inView(i, 'past'); }).length);
+        e.appendChild(el('span', null, v.empty + (state.view === 'new' ? ' · 마지막 확인 ' + kst(D.built_at) : '')));
+        if (next) { var g = button('btn small', next); g.addEventListener('click', function () { go('past'); }); e.appendChild(g); }
+      }
       list.appendChild(e); return;
     }
     var groups = foldSame(rows);                // 같은 사건은 한 장으로 (건수는 소식 수 그대로)
@@ -1445,7 +1455,7 @@ PAGE_SCRIPT = r"""<script>
     if (list) { drawHero(); drawNums(); drawList(); } else SHOWN = [];
     if (state.view === 'brief') drawBrief();
     drawNav();
-    $('store-chip').textContent = !APP.loaded ? '불러오는 중' : APP.db ? '팀 공유' : '이 브라우저 기록';
+    $('store-chip').textContent = storeChip(APP.loaded, !!APP.db, APP.canWrite);
   }
 
   // ---------- ⑥ 상세 서랍 ----------
