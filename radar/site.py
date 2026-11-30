@@ -124,7 +124,8 @@ def site_data(runs: list[dict], built_at: str, trigger: str = "", schedule: str 
     stale_hours 는 마지막 수집이 이 시간보다 오래되면 페이지가 "수집 지연" 을 띄우는 기준 (0 이면 띄우지 않음).
     wl 을 주면 "소식 추가" 가 수집된 공지와 같은 규칙으로 분류하도록 규칙을 함께 넣는다 (없으면 그 기능이 꺼진다)."""
     last = runs[-1]
-    new_last = [i["id"] for i in last["items"]]
+    # 새 소식 = 마지막 수집일의 모든 실행에서 나온 것. 마지막 실행 한 번만 보면 하루 두 번 도는 정기 수집이나 [지금 수집] 뒤에 앞 실행의 새 소식이 사라진다
+    new_last = list(dict.fromkeys(i["id"] for run in runs if run["run_date"] == last["run_date"] for i in run["items"]))
     return {"built_at": built_at, "mode": last.get("mode", "synthetic"), "agencies": last.get("agencies", []),
             "last_run": last["run_date"], "runs": len(runs), "new_last": new_last,
             "items": merge_items(runs, wl), "feeds": feed_rows(last),
