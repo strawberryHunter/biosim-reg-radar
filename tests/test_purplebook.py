@@ -21,7 +21,7 @@ from radar.sources import load_sources
 
 ROOT = Path(__file__).resolve().parents[1]
 FX = Path(__file__).resolve().parent / "fixtures" / "purplebook"
-CSV = (FX / "purplebook_2026_october.csv").read_bytes()
+CSV = (FX / "purplebook_2026_October.csv").read_bytes()
 WL = load_watchlist(ROOT / "tests/fixtures/watchlist.toml")
 FILE_URL = "https://example.org/purplebook-search-October-data-download.csv"
 TODAY = "2026-11-05"
@@ -155,6 +155,15 @@ def test_falls_back_to_last_month_when_this_month_not_published():
     assert got[0].url.startswith(OCT + "?bla=")
 
 
+def test_falls_back_to_lowercase_month_file_name():
+    """FDA 파일명은 월 이름 대·소문자가 섞여 있다. 대문자 이름이 없으면 소문자 이름을 받는다."""
+    low = OCT.replace("October", "october")
+    server = Server({low: CSV})
+    got = source(server).fetch(fetched_on=TODAY)
+    assert len(got) == 8 and server.seen == candidate_urls(TEMPLATE, TODAY)
+    assert got[0].url.startswith(low + "?bla=")
+
+
 def test_all_candidates_missing_raises_404():
     with pytest.raises(urllib.error.HTTPError) as exc:
         source(Server({})).fetch(fetched_on=TODAY)
@@ -202,8 +211,15 @@ def test_unknown_type_is_rejected(tmp_path):
         load_sources(p)
 
 
+def test_fixture_file_name_is_the_first_candidate_spelling():
+    """대소문자를 가리지 않는 디스크(macOS · Windows)에서도 같은 주소가 나오게, fixture 이름은 먼저 시도하는 철자다."""
+    template = (FX / "purplebook_{year}_{month}.csv").as_uri().replace("%7B", "{").replace("%7D", "}")
+    first_for_october = candidate_urls(template, TODAY)[2]
+    assert first_for_october.rsplit("/", 1)[1] in {p.name for p in FX.iterdir()}
+
+
 def test_live_run_end_to_end_with_local_file(tmp_path):
-    """file:// 틀로 전체 실행: 11월 파일이 없으면 10월(소문자 파일명)로 넘어가 다이제스트를 만든다."""
+    """file:// 틀로 전체 실행: 11월 파일이 없으면 10월 파일로 넘어가 다이제스트를 만든다."""
     from radar.cli import run_live
 
     template = (FX / "purplebook_{year}_{month}.csv").as_uri().replace("%7B", "{").replace("%7D", "}")
@@ -212,6 +228,7 @@ def test_live_run_end_to_end_with_local_file(tmp_path):
     assert len(items) == 7 and meta.failures == {}  # 같은 제품의 지정 행 2개는 하나로 합쳐진다
     md = (tmp_path / "out" / f"digest_{TODAY}.md").read_text(encoding="utf-8")
     assert "interchangeable designation on 2026-10-09" in md and "> 실제 피드: FDA" in md
+    assert "purplebook_2026_October.csv?bla=" in md
     again, _ = run_live(write_cfg(tmp_path, template), ROOT / "tests/fixtures/watchlist.toml", tmp_path / "out2",
                         None, tmp_path / "seen.json", "2026-11-06")
     assert again == []  # 다음 날 같은 파일: 이미 보낸 공지
