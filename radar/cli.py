@@ -37,21 +37,45 @@ class LiveRunError(RuntimeError):
     """실제 피드 실행을 계속할 수 없음 (켜진 피드 없음 / 전부 실패 / 합성 데이터 혼입)."""
 
 
+def warn(msg: str) -> None:
+    """실행은 계속하되 사람이 알아야 하는 일. 표준 오류로 나간다."""
+    print(f"알림: {msg}", file=sys.stderr)
+
+
+def _summaries(items: list[Announcement], use_llm: bool) -> dict[str, str]:
+    """한 줄 요약(선택 기능). 키가 없거나 일부가 실패하면 원래 제목을 쓰고, 그 사실을 알린다."""
+    if not use_llm:
+        return {}
+    if not os.getenv("ANTHROPIC_API_KEY"):
+        warn("ANTHROPIC_API_KEY 가 없어 한 줄 요약 없이 원래 제목으로 작성함")
+        return {}
+    out = summarize(items)
+    if len(out) < len(items):
+        warn(f"한 줄 요약 {len(items) - len(out)}건 실패. 그 공지는 원래 제목으로 작성함")
+    return out
+
+
 def _pipeline(items: list[Announcement], wl: dict, out: Path, since: str | None, state: Path | None,
-              run_date: str, use_llm: bool, meta: DigestMeta) -> list[Announcement]:
-    """필터 → 중복 제거 → 분류 → 다이제스트 쓰기. 수집 방식과 무관한 공통 부분."""
+              run_date: str, use_llm: bool, meta: DigestMeta, post: bool = False) -> tuple[list[Announcement], bool]:
+    """필터 → 중복 제거 → 분류 → 다이제스트 쓰기 → (post 면) Slack 발송. 수집 방식과 무관한 공통 부분.
+
+    보낸 공지 기록(state)은 발송이 끝난 뒤에만 저장한다. 돌려주는 bool 은 전달이 끝났는지다
+    (post 가 아니면 다이제스트 파일을 쓴 것으로 전달 완료)."""
     if since:
         items = [a for a in items if a.published >= since]
     retention = wl.get("dedupe", {}).get("retention_days", 90)
     store = SeenStore(state, retention_days=retention, today=run_date)
     items = [classify(a, wl) for a in store.filter_new(items)]
-    summaries = summarize(items) if use_llm else {}
+    summaries = _summaries(items, use_llm)
     low_max = wl.get("digest", {}).get("low_items_max")
     slack_max = wl.get("slack", {}).get("max_items", SLACK_MAX_ITEMS)
     _write_reports(items, out, run_date, summaries, meta, low_max, slack_max)
-    if state:
+    delivered = post_slack(out / f"slack_{run_date}.json") if post else True
+    if state and delivered:
         store.commit()
-    return items
+    elif state:
+        warn("Slack 으로 보내지 않아 보낸 공지 기록(--state)을 그대로 둠. 웹훅을 넣고 다시 실행하면 같은 공지가 나감")
+    return items, delivered
 
 
 def _write_reports(items: list[Announcement], out: Path, run_date: str,
@@ -68,11 +92,11 @@ def _write_reports(items: list[Announcement], out: Path, run_date: str,
 
 
 def run(feeds: Path, watchlist: Path, out: Path, since: str | None, state: Path | None,
-        run_date: str, use_llm: bool = False) -> list:
+        run_date: str, use_llm: bool = False, post: bool = False) -> list:
     """합성 데이터 실행 (기본 경로)."""
     wl = load_watchlist(watchlist)
     items = FixtureSource(feeds).fetch()
-    return _pipeline(items, wl, out, since, state, run_date, use_llm, DigestMeta())
+    return _pipeline(items, wl, out, since, state, run_date, use_llm, DigestMeta(), post)[0]
 
 
 def _collect_live(sources_cfg: Path, run_date: str, health: SourceHealth,
@@ -91,27 +115,35 @@ def _collect_live(sources_cfg: Path, run_date: str, health: SourceHealth,
 
 
 def run_live(sources_cfg: Path, watchlist: Path, out: Path, since: str | None, state: Path | None,
-             run_date: str, use_llm: bool = False) -> tuple[list, DigestMeta]:
+             run_date: str, use_llm: bool = False, post: bool = False) -> tuple[list, DigestMeta]:
     """실제 피드 실행. 일부 기관이 실패해도 다이제스트를 쓰고, 전부 실패하면 쓴 뒤 LiveRunError."""
     health = SourceHealth(health_path_for(state))
     # 조건부 요청(ETag)은 --state 가 있을 때만 켠다. 304 로 빠진 공지가 이미 보낸 것임을 seen.json 이 보장하기 때문이다.
     cache = ValidatorCache(validators_path_for(state))
     got, meta = _collect_live(sources_cfg, run_date, health, cache)
-    items = _pipeline(got.items, load_watchlist(watchlist), out, since, state, run_date, use_llm, meta)
+    # 모든 피드가 실패한 날은 보내지 않는다 (전과 같음). 다이제스트와 실패 내역은 파일로 남는다.
+    items, delivered = _pipeline(got.items, load_watchlist(watchlist), out, since, state, run_date, use_llm, meta,
+                                 post and not got.all_failed)
     health.save()
-    cache.save()
+    if delivered:   # 못 보낸 공지가 다음 실행에서 304(변경 없음)로 빠지지 않게, 전달했을 때만 저장
+        cache.save()
     if got.all_failed:
         raise LiveRunError(f"all sources failed: {meta.failures}")
     return items, meta
 
 
-def post_slack(payload_path: Path) -> None:
+def post_slack(payload_path: Path) -> bool:
+    """보냈으면 True. 웹훅 주소가 없으면 보내지 않고 False. 전송 실패는 이유를 붙여 멈춘다."""
     hook = os.getenv("SLACK_WEBHOOK_URL")
     if not hook:
         print("SLACK_WEBHOOK_URL not set; skipped posting (dry run).")
-        return
+        return False
     req = urllib.request.Request(hook, data=payload_path.read_bytes(), headers={"content-type": "application/json"})
-    urllib.request.urlopen(req, timeout=20)  # noqa: S310
+    try:
+        with urllib.request.urlopen(req, timeout=20):  # noqa: S310
+            return True
+    except OSError as e:   # URLError · HTTPError · 시간 초과
+        raise ConnectionError(f"Slack 전송 실패 ({e}). 보낸 공지 기록은 그대로 두었으니 다시 실행하면 같은 공지를 다시 보냄") from e
 
 
 def iso_date(s: str) -> str:
@@ -144,21 +176,23 @@ def main(argv: list[str] | None = None) -> int:
 
 
 def _main(argv: list[str] | None) -> int:
-    args = _parser().parse_args(argv)
+    ap = _parser()
+    args = ap.parse_args(argv)
+    if args.since and args.since > args.date:
+        ap.error(f"--since({args.since}) 가 실행일 --date({args.date}) 보다 늦습니다")
     try:
         if args.source == "live":
-            items, meta = run_live(args.sources, args.watchlist, args.out, args.since, args.state, args.date, args.llm)
+            items, meta = run_live(args.sources, args.watchlist, args.out, args.since, args.state, args.date,
+                                   args.llm, args.post)
             for agency, why in sorted(meta.failures.items()):
                 print(f"fetch failed: {agency} ({why})", file=sys.stderr)
         else:
-            items = run(args.feeds, args.watchlist, args.out, args.since, args.state, args.date, args.llm)
+            items = run(args.feeds, args.watchlist, args.out, args.since, args.state, args.date, args.llm, args.post)
     except LiveRunError as e:
         print(f"live run failed: {e}", file=sys.stderr)
         return EXIT_LIVE_FAILED
     hi = sum(a.priority == "high" for a in items)
     print(f"{len(items)} new items, {hi} high priority -> {args.out}")
-    if args.post:
-        post_slack(args.out / f"slack_{args.date}.json")
     return 0
 
 

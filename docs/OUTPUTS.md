@@ -81,6 +81,9 @@ scripts/daily.sh
 ```
 
 웹훅이 없으면 실행 기록에 `SLACK_WEBHOOK_URL not set; skipped posting (dry run).` 이 찍히고 나머지는 정상으로 끝납니다.
+보내지 않았으므로 보낸 공지 기록(`--state`)도 그대로 둡니다. 웹훅을 넣고 다시 실행하면 같은 공지가 채널로 갑니다.
+
+Slack 전송이 실패하면 실행이 실패로 끝나고(종료 코드 2) 기록도 그대로 둡니다. 다시 실행하면 같은 공지를 다시 보냅니다.
 
 높음 공지는 모두 실립니다. `watchlist.toml` 의 `[slack] max_items`(기본 40, Slack 한 메시지는 50블록까지)를 넘는 날에는 넘은 건수가 메시지 끝에 적힙니다.
 

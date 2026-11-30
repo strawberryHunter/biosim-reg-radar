@@ -14,6 +14,7 @@ import urllib.error
 import urllib.request
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
+from datetime import date
 from pathlib import Path
 from typing import Callable, Iterable, Protocol
 from urllib.parse import urlsplit, urlunsplit
@@ -44,10 +45,47 @@ class FixtureSource:
 
     def fetch(self) -> list[Announcement]:
         out: list[Announcement] = []
-        for f in sorted(self.folder.glob("*.json")):
-            data = json.loads(f.read_text(encoding="utf-8"))
-            out.extend(Announcement.from_dict(item) for item in data["items"])
+        for f in self.files():
+            out.extend(read_fixture(f))
         return out
+
+    def files(self) -> list[Path]:
+        """폴더가 없거나 비어 있으면 조용히 0건이 되지 않게 멈춘다."""
+        if not self.folder.is_dir():
+            raise ValueError(f"피드 폴더가 없습니다: {self.folder}")
+        found = sorted(self.folder.glob("*.json"))
+        if not found:
+            raise ValueError(f"피드 폴더에 .json 파일이 없습니다: {self.folder}")
+        return found
+
+
+def read_fixture(path: Path) -> list[Announcement]:
+    """합성 피드 파일 하나. 형식이 틀리면 어느 파일의 어디인지 알려 준다."""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as e:
+        raise ValueError(f"{path}: JSON 형식 오류 ({e.lineno}행 {e.colno}열) — {e.msg}") from e
+    if not isinstance(data, dict) or not isinstance(data.get("items"), list):
+        raise ValueError(f"{path}: \"items\" 목록이 없습니다")
+    try:
+        items = [Announcement.from_dict(item) for item in data["items"]]
+    except TypeError as e:
+        raise ValueError(f"{path}: 공지에 필수 항목이 빠졌습니다 ({e})") from e
+    bad = [a.id for a in items if not is_iso_date(a.published)]
+    if bad:
+        raise ValueError(f"{path}: 게시일(published)이 YYYY-MM-DD 형식이 아닙니다 (id {', '.join(bad[:3])})")
+    return items
+
+
+def is_iso_date(text: object) -> bool:
+    """YYYY-MM-DD 형식의 실제 날짜인지. 기간 거르기가 문자열 비교라 형식이 틀리면 조용히 틀린 결과가 된다."""
+    if not (isinstance(text, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", text)):
+        return False
+    try:
+        date.fromisoformat(text)
+    except ValueError:
+        return False
+    return True
 
 
 class RSSSource:
