@@ -6,6 +6,7 @@ node 가 없으면 건너뛴다 (GitHub Actions 에는 있다).
 from __future__ import annotations
 
 import json
+from datetime import datetime, timezone
 import os
 import shutil
 import subprocess
@@ -25,7 +26,7 @@ FIELDS = ("topic", "molecules", "biosimilar", "score", "priority", "owner", "act
 HARNESS = r"""
 const fs = require('fs');
 const block = fs.readFileSync(process.argv[2], 'utf8'), input = JSON.parse(fs.readFileSync(process.argv[3], 'utf8'));
-const names = 'dayDiff addDays ddayText weekRange makeRules nextDue datesPatch isSoon heroKey tailTitles pickHero foldSame scoreParts csvText tsvText icsText calendarUrl briefText parsePaste';
+const names = 'dayDiff addDays ddayText weekRange makeRules nextDue staleText datesPatch isSoon heroKey tailTitles pickHero foldSame scoreParts csvText tsvText icsText calendarUrl briefText parsePaste';
 const T = new Function(block + '\nreturn {' + names.split(' ').join(',') + '};')();
 const rx = T.makeRules(input.rules);
 const arg = a => (a && a.__fn__ === 'all') ? (() => true) : a;
@@ -220,3 +221,14 @@ def test_list_folds_the_same_event_into_one_card(tmp_path):
         ("afl-1", ["afl-2", "afl-3"]), ("n-1", []), ("ada", []), ("n-2", []), ("afl-ema", []), ("afl-old", [])]
     assert sum(1 + len(g["more"]) for g in groups) == len(rows)
     assert js(tmp_path, ["foldSame", []]) == [[]]
+
+
+def test_stale_text_flags_a_stopped_collection(tmp_path):
+    """마지막 수집이 기준 시간보다 오래되면 "수집 지연" 을 띄운다: 48시간 전까지는 시간, 그 뒤는 일. 기준이 0 이거나 시각을 못 읽으면 띄우지 않는다."""
+    built = "2026-11-27 23:39 UTC"
+    def at(day, hour, minute=0):
+        return int(datetime(2026, 11, day, hour, minute, tzinfo=timezone.utc).timestamp() * 1000)
+    got = js(tmp_path, ["staleText", built, at(28, 17, 39), 26], ["staleText", built, at(29, 1, 39), 26], ["staleText", built, at(29, 2, 39), 26],
+             ["staleText", built, at(29, 23, 38), 26], ["staleText", built, at(29, 23, 39), 26], ["staleText", built, at(30, 2, 54), 26],
+             ["staleText", built, at(30, 2, 54), 0], ["staleText", "", at(30, 2, 54), 26], ["staleText", built, at(27, 20, 0), 26])
+    assert got == ["", "", "수집 지연 27시간", "수집 지연 47시간", "수집 지연 2일", "수집 지연 2일", "", "", ""]
