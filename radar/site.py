@@ -322,6 +322,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .tag.high { background: var(--high-tint); color: var(--high); font-weight: 700; }
 .tag.medium { background: var(--mid-tint); color: var(--mid); font-weight: 700; }
 .tag.low { background: var(--low-tint); color: var(--low); font-weight: 700; }
+button.tag { min-height: 28px; border: 1px solid var(--line); }
 button.tag:hover { color: var(--ink); }
 .tag.chip { background: var(--card); border: 1px solid var(--line); color: var(--muted); padding-block: 1px; }   /* 상태 칩은 중립 (초록은 행동 · 선택에만) */
 main { padding-block: 22px 72px; }
@@ -351,7 +352,7 @@ main { padding-block: 22px 72px; }
 .hero-list button { border: 0; background: none; padding: 3px 0; width: 100%; text-align: left; font: inherit; font-size: var(--t13); color: var(--ink);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hero-list button:hover { color: var(--brand-strong); text-decoration: underline; }
-.btn { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 10px; padding: 7px 13px;
+.btn { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 10px; min-height: 40px; padding: 0 14px; font-weight: 700;
   display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none; white-space: nowrap; }
 .btn:hover { border-color: var(--muted); }
 .btn:disabled { opacity: .45; cursor: default; }
@@ -360,7 +361,7 @@ main { padding-block: 22px 72px; }
 .btn.big { font-size: var(--t17); height: 48px; padding: 0 20px; }
 .btn.on { border-color: var(--brand); color: var(--brand); background: var(--brand-tint); font-weight: 700; }
 .btn.on .ic { fill: currentColor; }
-.btn.small { font-size: var(--t13); padding: 5px 10px; }
+.btn.small { font-size: var(--t13); min-height: 36px; padding: 0 10px; }
 
 /* ② 제목 ③ 숫자 줄 ④ 거르기 */
 .bar { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
@@ -368,11 +369,12 @@ main { padding-block: 22px 72px; }
 .bar .btn { align-self: center; }
 h1 { margin: 0; font-size: var(--t24); letter-spacing: -0.02em; line-height: 1.3; }
 .cnt { color: var(--muted); }
-.nums, .numrow { display: flex; align-items: center; gap: 6px 22px; flex-wrap: wrap; }
+.nums, .numrow { display: flex; align-items: center; gap: 6px 24px; flex-wrap: wrap; }
 .nums { padding-block: 12px; }
-.numb { border: 0; background: none; padding: 0; display: inline-flex; align-items: baseline; gap: 7px; color: var(--muted); font-size: var(--t13); }
+.numb { border: 0; background: none; padding: 0 0 2px; border-bottom: 2px solid transparent; display: inline-flex; align-items: baseline; gap: 7px; color: var(--muted); font-size: var(--t13); }
 .numb b { font-size: var(--t19); color: var(--ink); font-variant-numeric: tabular-nums; }
 .numb:hover b { color: var(--brand); }
+.numb.cur { border-bottom-color: var(--brand); }
 .numb.hot b { color: var(--high); }
 .fresh { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; font-size: var(--t13); color: var(--muted); }
 .fresh .iconbtn { width: 30px; height: 30px; }
@@ -471,6 +473,7 @@ footer { margin-top: 32px; color: var(--muted); font-size: var(--t13); }
 .sh { display: flex; gap: 10px; align-items: flex-start; border-bottom: 1px solid var(--line);
   padding: calc(16px + env(safe-area-inset-top, 0px)) max(20px, env(safe-area-inset-right, 0px)) 14px 20px; }
 .sh > div { flex: 1; min-width: 0; display: grid; gap: 8px; }
+.sh .iconbtn { width: 36px; height: 36px; }
 .sh h2 { margin: 0; font-size: var(--t19); line-height: 1.4; letter-spacing: -0.01em; }
 .sb { flex: 1; overflow-y: auto; padding: 16px max(20px, env(safe-area-inset-right, 0px)) 20px 20px; display: grid; gap: 20px; align-content: start; }
 .sf { border-top: 1px solid var(--line); display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
@@ -1297,10 +1300,13 @@ PAGE_SCRIPT = r"""<script>
     ITEMS.forEach(function (i) {
       if (i.fresh) n.fresh++; if (inView(i, 'soon')) n.soon++; if (commentSoon(i)) n.comment++; if (i.priority === 'high' && live(i)) n.high++;
     });
-    [['새 소식', n.fresh, function () { clearFilters(); go('new'); }], [CFG.effective_soon_days + '일 안 시행', n.soon, function () { clearFilters(); go('soon'); }],
-      ['의견 마감 임박', n.comment, function () { clearFilters(); state.sort = 'due'; go('consult'); }, n.comment > 0],
-      ['영향 높음', n.high, function () { clearFilters(); state.seg = 'high'; savePrefs(); go('all'); }, n.high > 0]].forEach(function (s) {
-      var b = button('numb' + (s[3] ? ' hot' : '')); b.appendChild(document.createTextNode(s[0])); b.appendChild(el('b', null, s[1]));
+    var plain = !state.q && !state.agency && !state.region && !state.topic && !state.subject && !state.status;   // 숫자가 가리키는 화면 그대로인지
+    [['새 소식', n.fresh, function () { clearFilters(); go('new'); }, false, state.view === 'new' && !state.seg],
+      [CFG.effective_soon_days + '일 안 시행', n.soon, function () { clearFilters(); go('soon'); }, false, state.view === 'soon' && !state.seg],
+      ['의견 마감 임박', n.comment, function () { clearFilters(); state.sort = 'due'; go('consult'); }, n.comment > 0, state.view === 'consult' && !state.seg],
+      ['영향 높음', n.high, function () { clearFilters(); state.seg = 'high'; savePrefs(); go('all'); }, n.high > 0, state.view === 'all' && state.seg === 'high']].forEach(function (s) {
+      var b = button('numb' + (s[3] ? ' hot' : '') + (s[4] && plain ? ' cur' : '')); b.appendChild(document.createTextNode(s[0])); b.appendChild(el('b', null, s[1]));
+      if (s[4] && plain) b.setAttribute('aria-current', 'true');
       b.addEventListener('click', s[2]); box.appendChild(b);
     });
   }
@@ -1644,9 +1650,10 @@ PAGE_SCRIPT = r"""<script>
     var g = $('s-go'); g.hidden = !i.url; if (i.url) g.href = i.url; else g.removeAttribute('href');
     $('s-copy').hidden = !i.url;
     syncMarks(); syncStep();
-    var sh = $('sheet'); sh.inert = false; sh.classList.add('on'); $('scrim').classList.add('on');
+    var sh = $('sheet'); sh.inert = false; sh.classList.add('on'); $('scrim').classList.add('on'); behind(true);
     markSelected(); if (!same) $('s-x').focus();
   }
+  function behind(on) { document.querySelector('.app').inert = on; }   // 서랍 · 추가 창이 열린 동안 뒤 화면은 Tab · 클릭이 닿지 않는다
   function stepAt() { for (var k = 0; k < SHOWN.length; k++) if (OPEN && SHOWN[k].key === OPEN.key) return k; return -1; }   // 지금 목록에서 열린 소식의 자리
   function syncStep() {               // 서랍 바닥의 "n / N" · 이전 · 다음. 목록에 없는 소식(맨 위 카드로 연 지난 소식 등)이면 꺼 둔다
     var at = stepAt();
@@ -1678,7 +1685,7 @@ PAGE_SCRIPT = r"""<script>
   function closeSheet() {
     if (!OPEN) return;
     OPEN = null; var sh = $('sheet'); sh.classList.remove('on'); sh.inert = true; delete $('s-body').dataset.key;
-    $('scrim').classList.remove('on'); markSelected();
+    $('scrim').classList.remove('on'); behind(false); markSelected();
     if (lastFocus && document.contains(lastFocus)) lastFocus.focus();
   }
   function markSelected() {
@@ -1760,11 +1767,11 @@ PAGE_SCRIPT = r"""<script>
     delete sel.dataset.touched; ADD.koSrc = 'manual'; $('a-ko-src').hidden = true;
     try { var last = localStorage.getItem('regradar-last-agency'); if (last && R.agencies[last]) sel.value = last; } catch (e) { /* 없으면 자동 */ }
     $('a-sum').hidden = !APP.sample; addPreview();
-    var box = $('addbox'); box.inert = false; box.classList.add('on'); $('scrim').classList.add('on'); $('a-paste').focus();
+    var box = $('addbox'); box.inert = false; box.classList.add('on'); $('scrim').classList.add('on'); behind(true); $('a-paste').focus();
   }
   function closeAdd() {
     var box = $('addbox'); if (!box.classList.contains('on')) return;
-    box.classList.remove('on'); box.inert = true; $('scrim').classList.remove('on');
+    box.classList.remove('on'); box.inert = true; $('scrim').classList.remove('on'); behind(false);
     if (lastFocus && document.contains(lastFocus)) lastFocus.focus();
   }
 
