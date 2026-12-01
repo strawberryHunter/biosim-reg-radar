@@ -346,3 +346,13 @@ def test_sheet_steps_from_the_place_a_reviewed_notice_left():
     assert "stepPlace(SHOWN.map(function (i) { return i.key; }), OPEN ? OPEN.key : '', STEP)" in script
     assert "p.gone ? '– / ' + SHOWN.length : ''" in script and "to = SHOWN[dir < 0 ? p.prev : p.next]" in script
     assert "OPEN = null; STEP = null;" in script
+
+
+def test_unseen_view_lists_unreviewed_notices_across_new_and_past():
+    """"미확인" 화면: 팀 검토 기록이 있을 때만 메뉴 · 숫자에 뜨고, 새 소식 · 지난 소식을 가리지 않으며 보관은 뺀다."""
+    script = site.PAGE_SCRIPT
+    assert "unseen: { nav: '미확인', empty: '보통 이상 미확인 없음' }" in script and "var LISTS = { 'new': 1, unseen: 1," in script
+    assert "if (view === 'unseen') return !!APP.db && !isOld(i) && reviewOpen(i.priority, triStatus(i));" in script
+    assert "if (v === 'unseen' && !APP.db) return;" in script                                   # 메뉴
+    assert ".concat(APP.db ? [['미확인 보통 이상', n.unseen, function () { clearFilters(); go('unseen'); }" in script   # 숫자 줄 맨 끝
+    assert "if (state.view === 'unseen' && APP.loaded && !APP.db) { go('new'); return; }" in script
