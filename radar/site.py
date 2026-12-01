@@ -703,6 +703,7 @@ PAGE_BODY = """<div class="app">
             <dt><code>/</code></dt><dd>검색</dd>
             <dt><code>Esc</code></dt><dd>상세 · 추가 · 메뉴 닫기</dd>
             <dt>팀 공유</dt><dd>Claude 아티팩트에서 열면 검토 · 요약 · 할 일 · 추가한 소식을 팀 공용으로 기록.</dd>
+            <dt>미확인</dt><dd>보통 이상 중 아무도 검토 표시를 하지 않은 소식. 표시하면 목록에서 빠짐.</dd>
             <dt>이 브라우저</dt><dd>파일로 열면 이 브라우저에만 기록. 저장한 소식 · 브리핑은 항상 개인별.</dd>
             <dt>요약</dt><dd>Claude 에는 소식 제목 · 본문만 전달. 성분 목록 · 메모는 보내지 않음.</dd>
             <dt>규칙 변경</dt><dd>쌓인 소식도 지금 규칙으로 다시 계산. 달라진 소식은 영향도 근거에 수집 당시 값 표시.</dd>
@@ -1027,6 +1028,16 @@ PAGE_SCRIPT = r"""<script>
   function countLabel(total, view, soonCount, soonDays) {   // 목록 제목 옆 건수. "의견수렴 중" 은 마감 임박 건수를 같이 적는다 (첫 화면 숫자 "의견 마감 임박" 이 여는 화면)
     return total + '건' + (view === 'consult' && soonCount > 0 ? ' · ' + soonDays + '일 안 마감 ' + soonCount + '건' : '');
   }
+  function reviewOpen(priority, status) {     // 검토 대기: 보통 이상인데 아무도 검토 표시를 하지 않은 소식 ("미확인" 화면 · 숫자)
+    return status === 'new' && (priority === 'high' || priority === 'medium');
+  }
+  function stepPlace(keys, openKey, last) {   // 서랍의 이전 · 다음이 갈 자리(없으면 -1). 열린 소식이 목록에서 빠졌으면(검토 표시로 거르기에서 벗어남) 빠지기 전 자리 last = { key, at } 를 기준으로 한다
+    var at = keys.indexOf(openKey), n = keys.length;
+    if (at >= 0) return { at: at, prev: at - 1, next: at + 1 < n ? at + 1 : -1, gone: false };
+    if (!last || last.key !== openKey) return { at: -1, prev: -1, next: -1, gone: false };
+    var slot = Math.min(last.at, n);          // 빠진 자리로 올라온 소식이 "다음"
+    return { at: -1, prev: slot - 1, next: slot < n ? slot : -1, gone: true };
+  }
   function storeChip(loaded, db, canWrite) {   // 기록 위치 표시. 팀 기록을 볼 수만 있는 사람의 저장은 그 브라우저에 남는다
     return !loaded ? '불러오는 중' : !db ? '이 브라우저 기록' : canWrite ? '팀 공유' : '팀 공유 · 보기';
   }
@@ -1046,6 +1057,7 @@ PAGE_SCRIPT = r"""<script>
   var DUE = { comment: '의견 마감', effective: '시행' };
   var VIEWS = {
     'new': { nav: '새 소식', empty: '새 소식 없음' },
+    unseen: { nav: '미확인', empty: '보통 이상 미확인 없음' },      // 팀 검토 기록이 있는 화면(아티팩트)에서만
     soon: { nav: '시행 임박', empty: CFG.effective_soon_days + '일 안 시행 없음' },
     consult: { nav: '의견수렴 중', empty: '의견수렴 중인 소식 없음' },
     past: { nav: '지난 소식', empty: '지난 소식 없음' },
@@ -1054,7 +1066,7 @@ PAGE_SCRIPT = r"""<script>
     saved: { nav: '저장', empty: '저장한 소식 없음 · 카드의 책갈피로 저장' },
     brief: { nav: '주간 브리핑' }, rules: { nav: '알림 규칙' }, feeds: { nav: '수집 상태' }, help: { nav: '사용법' }
   };
-  var LISTS = { 'new': 1, soon: 1, consult: 1, past: 1, archive: 1, all: 1, saved: 1 };
+  var LISTS = { 'new': 1, unseen: 1, soon: 1, consult: 1, past: 1, archive: 1, all: 1, saved: 1 };
   var ICONS = {
     search: 'M11 4a7 7 0 1 1 0 14a7 7 0 0 1 0-14zM20 20l-3.5-3.5', menu: 'M4 7h16M4 12h16M4 17h16', close: 'M6 6l12 12M18 6L6 18',
     plus: 'M12 5v14M5 12h14', left: 'M14.5 6l-6 6l6 6', right: 'M9.5 6l6 6l-6 6', down: 'M6 9.5l6 6l6-6',
@@ -1218,6 +1230,7 @@ PAGE_SCRIPT = r"""<script>
   function live(i) { return !isOld(i); }
   function inView(i, view) {
     if (view === 'new') return i.fresh;
+    if (view === 'unseen') return !!APP.db && !isOld(i) && reviewOpen(i.priority, triStatus(i));   // 새 소식 · 지난 소식을 가리지 않는다: 하루 건너뛰어도 남은 것이 보인다
     if (view === 'past') return !i.fresh && !isOld(i);
     if (view === 'archive') return isOld(i);
     if (view === 'all') return !isOld(i);                  // 기관 · 주제 · 영향도로 모아 볼 때도 보관은 뺀다 (검색은 전체)
@@ -1353,15 +1366,17 @@ PAGE_SCRIPT = r"""<script>
   function clearFilters() { ['seg', 'agency', 'region', 'topic', 'subject', 'status'].forEach(function (k) { state[k] = ''; }); state.limit = 30; savePrefs(); }
   function drawNums() {
     var box = $('nums'); box.replaceChildren();
-    var n = { fresh: 0, soon: 0, comment: 0, high: 0 };
+    var n = { fresh: 0, soon: 0, comment: 0, high: 0, unseen: 0 };
     ITEMS.forEach(function (i) {
       if (i.fresh) n.fresh++; if (inView(i, 'soon')) n.soon++; if (commentSoon(i)) n.comment++; if (i.priority === 'high' && live(i)) n.high++;
+      if (inView(i, 'unseen')) n.unseen++;
     });
     var plain = !state.q && !state.agency && !state.region && !state.topic && !state.subject && !state.status;   // 숫자가 가리키는 화면 그대로인지
     [['새 소식', n.fresh, function () { clearFilters(); go('new'); }, false, state.view === 'new' && !state.seg],
       [CFG.effective_soon_days + '일 안 시행', n.soon, function () { clearFilters(); go('soon'); }, false, state.view === 'soon' && !state.seg],
       ['의견 마감 임박', n.comment, function () { clearFilters(); state.sort = 'due'; go('consult'); }, n.comment > 0, state.view === 'consult' && !state.seg],
-      ['영향 높음', n.high, function () { clearFilters(); state.seg = 'high'; savePrefs(); go('all'); }, n.high > 0, state.view === 'all' && state.seg === 'high']].forEach(function (s) {
+      ['영향 높음', n.high, function () { clearFilters(); state.seg = 'high'; savePrefs(); go('all'); }, n.high > 0, state.view === 'all' && state.seg === 'high']]
+      .concat(APP.db ? [['미확인 보통 이상', n.unseen, function () { clearFilters(); go('unseen'); }, false, state.view === 'unseen' && !state.seg]] : []).forEach(function (s) {
       var b = button('numb' + (s[3] ? ' hot' : '') + (s[4] && plain ? ' cur' : '')); b.appendChild(document.createTextNode(s[0])); b.appendChild(el('b', null, s[1]));
       if (s[4] && plain) b.setAttribute('aria-current', 'true');
       b.addEventListener('click', s[2]); box.appendChild(b);
@@ -1399,7 +1414,7 @@ PAGE_SCRIPT = r"""<script>
   function drawList() {
     var v = VIEWS[state.view], base = ITEMS.filter(match);
     var rows = base.filter(function (i) { return !state.seg || i.priority === state.seg; }).sort(SORTS[state.sort] || SORTS.score);
-    var parts = [state.q ? '검색 "' + state.q + '"' : v.nav + (state.view === 'soon' ? ' ' + CFG.effective_soon_days + '일' : '')];
+    var parts = [state.q ? '검색 "' + state.q + '"' : v.nav + (state.view === 'soon' ? ' ' + CFG.effective_soon_days + '일' : state.view === 'unseen' ? ' 보통 이상' : '')];
     if (state.agency) parts.push(state.agency); if (state.subject) parts.push(state.subject);
     $('list-title').textContent = parts.join(' · '); $('count').textContent = countLabel(rows.length, state.view, rows.filter(commentSoon).length, CFG.comment_soon_days);
     drawSeg(base); drawSelects();
@@ -1452,10 +1467,11 @@ PAGE_SCRIPT = r"""<script>
   }
   function drawNav() {
     var nv = $('nav-views'); nv.replaceChildren();
-    ['new', 'soon', 'consult', 'past', 'archive'].forEach(function (v) {
+    ['new', 'unseen', 'soon', 'consult', 'past', 'archive'].forEach(function (v) {
+      if (v === 'unseen' && !APP.db) return;
       var n = ITEMS.filter(function (i) { return inView(i, v); }).length;
       nv.appendChild(navButton(VIEWS[v].nav, n, { current: state.view === v && !state.q, zero: !n,
-        small: v === 'soon' ? CFG.effective_soon_days + '일' : v === 'archive' ? CFG.archive_after_days + '일 지남' : '',
+        small: v === 'soon' ? CFG.effective_soon_days + '일' : v === 'unseen' ? '보통 이상' : v === 'archive' ? CFG.archive_after_days + '일 지남' : '',
         click: function () { state.q = ''; $('f-q').value = ''; go(v); } }));
     });
     var ac = counts(ITEMS.filter(live), 'agency'), na = $('nav-agency'), order = R && R.agencies ? Object.keys(R.agencies) : [];
@@ -1500,6 +1516,7 @@ PAGE_SCRIPT = r"""<script>
     if (i) openSheet(i);
   }
   function render() {
+    if (state.view === 'unseen' && APP.loaded && !APP.db) { go('new'); return; }   // 검토 기록이 없는 화면(파일로 연 화면)에는 "미확인" 이 없다
     var list = !!LISTS[state.view];
     $('v-list').hidden = !list;
     ['brief', 'rules', 'feeds', 'help'].forEach(function (v) { $('v-' + v).hidden = state.view !== v; });
@@ -1722,15 +1739,20 @@ PAGE_SCRIPT = r"""<script>
     markSelected(); if (!same) $('s-x').focus();
   }
   function behind(on) { document.querySelector('.app').inert = on; }   // 서랍 · 추가 창이 열린 동안 뒤 화면은 Tab · 클릭이 닿지 않는다
-  function stepAt() { for (var k = 0; k < SHOWN.length; k++) if (OPEN && SHOWN[k].key === OPEN.key) return k; return -1; }   // 지금 목록에서 열린 소식의 자리
+  var STEP = null;                    // 열린 소식이 목록에 있던 마지막 자리 { key, at }
+  function stepNow() {                // 지금 목록에서 열린 소식의 자리와 이전 · 다음
+    var p = stepPlace(SHOWN.map(function (i) { return i.key; }), OPEN ? OPEN.key : '', STEP);
+    if (p.at >= 0) STEP = { key: OPEN.key, at: p.at };
+    return p;
+  }
   function syncStep() {               // 서랍 바닥의 "n / N" · 이전 · 다음. 목록에 없는 소식(맨 위 카드로 연 지난 소식 등)이면 꺼 둔다
-    var at = stepAt();
-    $('s-pos').textContent = at < 0 ? '' : (at + 1) + ' / ' + SHOWN.length;
-    $('s-prev').disabled = at <= 0; $('s-next').disabled = at < 0 || at >= SHOWN.length - 1;
+    var p = stepNow();                // 검토 표시로 목록에서 빠진 소식은 "– / N": 이전 · 다음은 빠진 자리에서 이어 간다
+    $('s-pos').textContent = p.at >= 0 ? (p.at + 1) + ' / ' + SHOWN.length : p.gone ? '– / ' + SHOWN.length : '';
+    $('s-prev').disabled = p.prev < 0; $('s-next').disabled = p.next < 0;
   }
   function stepSheet(dir) {           // 서랍을 닫지 않고 목록의 앞 · 뒤 소식으로
-    var at = stepAt(), to = SHOWN[at + dir], had = document.activeElement;
-    if (at < 0 || !to) return;
+    var p = stepNow(), to = SHOWN[dir < 0 ? p.prev : p.next], had = document.activeElement;
+    if (!to) return;
     openSheet(to);
     if (had && (had.id === 's-prev' || had.id === 's-next') && !had.disabled) had.focus();   // 같은 버튼을 이어서 누를 수 있게
   }
@@ -1752,7 +1774,7 @@ PAGE_SCRIPT = r"""<script>
   }
   function closeSheet() {
     if (!OPEN) return;
-    OPEN = null; var sh = $('sheet'); sh.classList.remove('on'); sh.inert = true; delete $('s-body').dataset.key;
+    OPEN = null; STEP = null; var sh = $('sheet'); sh.classList.remove('on'); sh.inert = true; delete $('s-body').dataset.key;
     $('scrim').classList.remove('on'); behind(false); markSelected();
     if (lastFocus && document.contains(lastFocus)) lastFocus.focus();
   }

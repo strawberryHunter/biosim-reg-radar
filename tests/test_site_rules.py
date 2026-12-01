@@ -26,7 +26,7 @@ FIELDS = ("topic", "molecules", "biosimilar", "score", "priority", "owner", "act
 HARNESS = r"""
 const fs = require('fs');
 const block = fs.readFileSync(process.argv[2], 'utf8'), input = JSON.parse(fs.readFileSync(process.argv[3], 'utf8'));
-const names = 'dayDiff addDays ddayText weekRange makeRules nextDue archived staleText datesPatch isSoon heroKey tailTitles pickHero foldSame splitLows scoreParts csvText tsvText icsText calendarUrl briefText parsePaste clipText emptyNext countLabel briefSort storeChip deadlineOpen';
+const names = 'dayDiff addDays ddayText weekRange makeRules nextDue archived staleText datesPatch isSoon heroKey tailTitles pickHero foldSame splitLows scoreParts csvText tsvText icsText calendarUrl briefText parsePaste clipText emptyNext countLabel briefSort storeChip deadlineOpen stepPlace reviewOpen';
 const T = new Function(block + '\nreturn {' + names.split(' ').join(',') + '};')();
 const rx = T.makeRules(input.rules);
 const arg = a => (a && a.__fn__ === 'all') ? (() => true) : a;
@@ -463,3 +463,27 @@ def test_draft_only_feed_makes_final_looking_guidance_a_draft(tmp_path):
         a = classify(Announcement(id="x", agency="EMA", region="EU", published="2026-12-01", title=t, summary="", url=url, default_topic=dt), WL)
         assert a.topic == topic, t
         assert g == {k: getattr(a, k) for k in FIELDS}, t
+
+
+def test_step_place_keeps_going_after_the_open_notice_leaves_the_list(tmp_path):
+    """서랍의 이전 · 다음: 열린 소식이 검토 표시로 목록에서 빠지면, 빠진 자리로 올라온 소식이 "다음" 이다 (닫고 다시 열지 않는다)."""
+    keys = ["a", "b", "c", "d"]
+    got = js(tmp_path, ["stepPlace", keys, "a", None], ["stepPlace", keys, "c", None], ["stepPlace", keys, "d", None],
+             ["stepPlace", ["b", "c", "d"], "a", {"key": "a", "at": 0}],      # 첫 소식이 빠짐: 다음 = 새 첫 소식, 이전 없음
+             ["stepPlace", ["a", "b", "d"], "c", {"key": "c", "at": 2}],      # 가운데가 빠짐: 다음 = 그 자리로 올라온 d, 이전 = b
+             ["stepPlace", ["a", "b", "c"], "d", {"key": "d", "at": 3}],      # 마지막이 빠짐: 다음 없음, 이전 = c
+             ["stepPlace", [], "a", {"key": "a", "at": 0}],                   # 하나 남은 소식이 빠짐: 갈 곳 없음
+             ["stepPlace", keys, "x", {"key": "a", "at": 0}],                 # 목록에 있던 적 없는 소식(맨 위 카드로 연 것): 꺼 둔다
+             ["stepPlace", keys, "x", None])
+    assert got[:3] == [{"at": 0, "prev": -1, "next": 1, "gone": False}, {"at": 2, "prev": 1, "next": 3, "gone": False},
+                       {"at": 3, "prev": 2, "next": -1, "gone": False}]
+    assert got[3:7] == [{"at": -1, "prev": -1, "next": 0, "gone": True}, {"at": -1, "prev": 1, "next": 2, "gone": True},
+                        {"at": -1, "prev": 2, "next": -1, "gone": True}, {"at": -1, "prev": -1, "next": -1, "gone": True}]
+    assert got[7] == got[8] == {"at": -1, "prev": -1, "next": -1, "gone": False}
+
+
+def test_review_open_is_medium_or_higher_with_no_review_mark(tmp_path):
+    """"미확인" 화면 · 숫자: 보통 이상이고 검토 표시가 아직 없는 소식만. 낮음과 표시한 소식(확인함 · 조치 필요 · 해당 없음)은 아니다."""
+    got = js(tmp_path, ["reviewOpen", "high", "new"], ["reviewOpen", "medium", "new"], ["reviewOpen", "low", "new"],
+             ["reviewOpen", "high", "seen"], ["reviewOpen", "medium", "action"], ["reviewOpen", "medium", "na"])
+    assert got == [True, True, False, False, False, False]
