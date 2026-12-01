@@ -1781,6 +1781,7 @@ PAGE_SCRIPT = r"""<script>
     var auto = (a.url ? RX.agencyFromUrl(a.url) : '') || RX.agencyFromText(a.title + '\n' + a.body);   // 주소의 사이트 → 원문에 먼저 나오는 기관 → 지난번 기관
     if (!sel.dataset.touched) sel.value = auto || ADD.last;
     ADD.bulk = a.parsed.bulk ? a.parsed.urls : null;
+    $('a-name').placeholder = ADD.bulk ? '' : a.title;   // 제목 칸을 비워 두면 쓰일 제목 (원문의 첫 줄)
     $('a-save').textContent = ADD.bulk ? ADD.bulk.length + '건 추가' : '추가';
     box.replaceChildren(); $('a-err').replaceChildren();
     if (ADD.bulk) { box.appendChild(el('span', 'tag info', '주소 ' + ADD.bulk.length + '건')); return; }

@@ -264,6 +264,7 @@ def test_page_is_an_app_with_sidebar_views_and_detail_sheet():
     assert "[APP.db ? triageBlock(i) : null, summaryBlock(i), datesBlock(i)" in script                               # 상세: 검토가 맨 위 (소식마다 굴려 내려가지 않게)
     assert 'id="s-meta"' in body and "meta.replaceChildren(prioTag(i), statusLine(i))" in script                   # 상세 제목 아래에 카드와 같은 등급 · 일정 줄
     assert "|| RX.agencyFromText(a.title + '\\n' + a.body)" in script and "sel.value = auto || ADD.last" in script   # 기관: 주소 → 원문 → 지난번 기관
+    assert "$('a-name').placeholder = ADD.bulk ? '' : a.title" in script                                             # 비워 둔 제목 칸에 쓰일 제목이 보인다
     assert "summary: RX.keepBody(title, body, ADD_KEEP)" in script                                                   # 저장하는 본문과
     assert "RX.classify(a.title, RX.keepBody(a.title, a.body, ADD_KEEP), region, a.url)" in script                   # 미리보기가 분류하는 본문이 같다
     assert "d.open = !n.ko" in script                                                                                # 요약이 없으면 원문 발췌를 펼쳐 둔다
