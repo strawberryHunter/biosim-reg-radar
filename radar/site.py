@@ -813,6 +813,7 @@ PAGE_SCRIPT = r"""<script>
       var text = title + ' ' + (summary || ''), topic = detectTopic(title);
       if (topic === 'other') topic = detectTopic(text);
       if (topic === 'other' && defaultTopic) topic = defaultTopic;   // 유형 단어가 없으면 피드의 기본 유형
+      else if (topic === 'guidance_final' && defaultTopic === 'guidance_draft') topic = 'guidance_draft';   // 초안만 싣는 피드: 최종으로 읽혀도 초안
       var mols = detectMolecules(title), bio = bioRx.test(text);
       var out = !mols.length && !bio && outOfScope(title, url, section);
       if (out) topic = 'other';                    // 범위 밖은 기타로. 성분·바이오시밀러 언급이 있으면 그대로

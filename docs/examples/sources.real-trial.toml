@@ -111,6 +111,8 @@ region = "EU"
 language = "en"
 url = "https://www.ema.europa.eu/en/public-consultations.xml"
 enabled = true
+# 이 피드는 의견을 받고 있는 문서만 싣는다. 제목에 "draft" 가 없는 문서도 초안으로 본다 (마감일은 피드에 없다).
+default_topic = "guidance_draft"
 
 [[sources]]
 agency = "EMA"
