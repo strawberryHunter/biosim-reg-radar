@@ -65,7 +65,7 @@ enabled = false
 
 # FDA Purple Book 월간 데이터 파일 (허가된 생물의약품 목록: 바이오시밀러·상호교체 지정 포함).
 # RSS 가 아니라 CSV 파일이라 type = "purplebook". 파일 맨 위 "이번 달 바뀐 것" 구역(N/R/U)만 공지로 바꾼다.
-# url 은 {year}·{month} 자리표시가 들어간 파일 주소 틀이다. 이번 달 → 지난달 순서로, 월 이름 대·소문자를 모두 시도한다.
+# url 은 {year}·{month} 자리표시가 들어간 파일 주소 틀이다. 이번 달 → 지난달 → 두 달 전 순서로, 월 이름 대·소문자를 모두 시도한다.
 # 2026-11 조사 때 확인한 파일 주소 형식:
 #   https://www.accessdata.fda.gov/drugsatfda_docs/PurpleBook/{year}/purplebook-search-{month}-data-download.csv
 # Purple Book 페이지에는 이용 조건 문구가 없었다. FDA 웹사이트 정책(저작권 없음)이 적용되는지 확인한 뒤 켠다 (TODO.md 0단계).

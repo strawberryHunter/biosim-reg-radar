@@ -164,10 +164,16 @@ def parse_purplebook(data: bytes, file_url: str, fetched_on: str) -> list[Announ
 
 # ---------- 수집 ----------
 
+MONTHS_BACK = 2   # 한 달 치 파일은 다음 달 중에 올라온다. 월초에는 지난달 파일도 아직 없어 두 달 전 파일이 가장 새 것이다
+
+
 def candidate_urls(template: str, run_date: str) -> list[str]:
-    """이번 달 → 지난달 순서로, 월 이름 대·소문자 두 가지(FDA 파일명이 섞여 있다)를 시도할 주소들."""
+    """이번 달 → 지난달 → 두 달 전 순서로, 월 이름 대·소문자 두 가지(FDA 파일명이 섞여 있다)를 시도할 주소들."""
     d = date.fromisoformat(run_date)
-    months = [(d.year, d.month), (d.year - 1, 12) if d.month == 1 else (d.year, d.month - 1)]
+    months = []
+    for back in range(MONTHS_BACK + 1):
+        n = d.year * 12 + (d.month - 1) - back
+        months.append((n // 12, n % 12 + 1))
     out = []
     for y, m in months:
         for name in (MONTHS[m - 1], MONTHS[m - 1].lower()):
