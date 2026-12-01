@@ -127,7 +127,7 @@ after_days = 30
 exclude_title = ["식품(?!\\s*[.·ㆍ,/]?\\s*의약품)", "농산물", "수산물", "축산물", "식용란", "메주", "향미유", "위생용품", "화장품", "의료기기", "초음파", "인체조직", "조직은행",
                  "medical device", "devices; ", "device exemption", "510\\(k\\)", "dietary supplement", "infant formula", "cosmetic(?! act)", "tobacco", "veterinary",
                  "animal drug", "color additive", "seafood", "(human|animal|processed|pet|baby) food", "food (additive|traceability|safety|labeling|contact)",
-                 "generally recognized as safe", "foods", "dietary ingredient", "in vitro diagnostic", "surgical device",
+                 "generally recognized as safe", "foods", "dietary ingredient", "in vitro diagnostic", "surgical device", "device application",
                  "over-the-counter monograph", "OTC monograph"]
 exclude_url = ["/medical-devices/", "/tobacco-products/", "/animal-veterinary/", "/food/", "/cosmetics/", "/radiation-emitting-products/"]
 # 피드가 항목마다 붙인 분류 칸(RSS category, 없으면 dc:creator)의 단어(정규식, 대소문자 무시). 캐나다 회수 피드의 "Medical devices" 가 여기에 맞는다.
