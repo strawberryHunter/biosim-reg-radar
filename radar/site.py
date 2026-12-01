@@ -981,6 +981,9 @@ PAGE_SCRIPT = r"""<script>
   function emptyNext(view, pastCount) {     // 비어 있는 "새 소식" 에서 다음에 갈 곳. 지난 소식이 없거나 다른 화면이면 빈 문자열
     return view === 'new' && pastCount > 0 ? '지난 소식 ' + pastCount + '건 보기' : '';
   }
+  function countLabel(total, view, soonCount, soonDays) {   // 목록 제목 옆 건수. "의견수렴 중" 은 마감 임박 건수를 같이 적는다 (첫 화면 숫자 "의견 마감 임박" 이 여는 화면)
+    return total + '건' + (view === 'consult' && soonCount > 0 ? ' · ' + soonDays + '일 안 마감 ' + soonCount + '건' : '');
+  }
   function storeChip(loaded, db, canWrite) {   // 기록 위치 표시. 팀 기록을 볼 수만 있는 사람의 저장은 그 브라우저에 남는다
     return !loaded ? '불러오는 중' : !db ? '이 브라우저 기록' : canWrite ? '팀 공유' : '팀 공유 · 보기';
   }
@@ -1355,7 +1358,7 @@ PAGE_SCRIPT = r"""<script>
     var rows = base.filter(function (i) { return !state.seg || i.priority === state.seg; }).sort(SORTS[state.sort] || SORTS.score);
     var parts = [state.q ? '검색 "' + state.q + '"' : v.nav + (state.view === 'soon' ? ' ' + CFG.effective_soon_days + '일' : '')];
     if (state.agency) parts.push(state.agency); if (state.subject) parts.push(state.subject);
-    $('list-title').textContent = parts.join(' · '); $('count').textContent = rows.length + '건';
+    $('list-title').textContent = parts.join(' · '); $('count').textContent = countLabel(rows.length, state.view, rows.filter(commentSoon).length, CFG.comment_soon_days);
     drawSeg(base); drawSelects();
     var list = $('list'); list.replaceChildren(); SHOWN = rows;
     if (!rows.length) {

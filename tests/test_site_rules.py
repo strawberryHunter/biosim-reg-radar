@@ -26,7 +26,7 @@ FIELDS = ("topic", "molecules", "biosimilar", "score", "priority", "owner", "act
 HARNESS = r"""
 const fs = require('fs');
 const block = fs.readFileSync(process.argv[2], 'utf8'), input = JSON.parse(fs.readFileSync(process.argv[3], 'utf8'));
-const names = 'dayDiff addDays ddayText weekRange makeRules nextDue archived staleText datesPatch isSoon heroKey tailTitles pickHero foldSame splitLows scoreParts csvText tsvText icsText calendarUrl briefText parsePaste emptyNext storeChip deadlineOpen';
+const names = 'dayDiff addDays ddayText weekRange makeRules nextDue archived staleText datesPatch isSoon heroKey tailTitles pickHero foldSame splitLows scoreParts csvText tsvText icsText calendarUrl briefText parsePaste emptyNext countLabel storeChip deadlineOpen';
 const T = new Function(block + '\nreturn {' + names.split(' ').join(',') + '};')();
 const rx = T.makeRules(input.rules);
 const arg = a => (a && a.__fn__ === 'all') ? (() => true) : a;
@@ -260,6 +260,13 @@ def test_page_reads_feed_type_before_body_like_python(tmp_path):
         a = classify(Announcement(id="x", agency="FDA", region="US", published="2026-12-01", title=t, summary=body, url=url, default_topic=dt), WL)
         assert a.topic == topic, t
         assert g == {k: getattr(a, k) for k in FIELDS}, t
+
+
+def test_consult_count_also_says_how_many_close_soon(tmp_path):
+    """첫 화면 숫자 "의견 마감 임박 4" 를 누르면 "의견수렴 중" 16건이 열린다. 건수 옆에 그 4건을 같이 적는다. 다른 화면과 0건일 때는 건수만."""
+    got = js(tmp_path, ["countLabel", 16, "consult", 4, 14], ["countLabel", 16, "consult", 0, 14], ["countLabel", 54, "new", 4, 14],
+             ["countLabel", 0, "consult", 0, 14], ["countLabel", 3, "consult", 3, 7])
+    assert got == ["16건 · 14일 안 마감 4건", "16건", "54건", "0건", "3건 · 7일 안 마감 3건"]
 
 
 def test_archived_moves_only_old_notices_with_nothing_pending(tmp_path):
