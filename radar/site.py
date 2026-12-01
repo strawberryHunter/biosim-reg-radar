@@ -810,6 +810,16 @@ PAGE_SCRIPT = r"""<script>
       }
       return [c.length ? c.sort()[c.length - 1] : '', e.length ? e.sort()[0] : ''];
     }
+    function keepBody(title, body, limit) {     // "소식 추가" 가 남길 본문: 앞 limit 자(낱말 경계) + 잘린 뒤쪽에서만 찾은 날짜 한 줄. 남긴 글로 다시 계산해도 붙여넣은 글 전체와 같은 날짜가 나온다
+      var all = extractDates(title + ' ' + body), head = clipText(body, limit);
+      for (;;) {
+        var got = extractDates(title + ' ' + head);
+        var tail = [all[0] && all[0] !== got[0] ? '의견 마감 ' + all[0] : '', all[1] && all[1] !== got[1] ? '시행 ' + all[1] : ''].filter(Boolean).join(' · ');
+        var out = tail ? (head ? head + '\n' : '') + tail : head, chk = extractDates(title + ' ' + out);
+        if (!head || (chk[0] === all[0] && chk[1] === all[1])) return out;
+        head = head.slice(0, Math.max(0, head.lastIndexOf('\n')));   // 잘린 자리의 날짜가 다르게 읽히면 그 줄을 뺀다
+      }
+    }
     function classify(title, summary, region, url, section, defaultTopic) { // radar.classify.classify 와 같은 순서
       var text = title + ' ' + (summary || ''), topic = detectTopic(title);
       if (topic === 'other') topic = defaultTopic || detectTopic(text);   // 제목에 유형 단어가 없으면 피드 · 문서 종류가 먼저, 본문은 그다음
@@ -832,8 +842,19 @@ PAGE_SCRIPT = r"""<script>
       });
       return hit;
     }
-    return { detectTopic: detectTopic, detectMolecules: detectMolecules, detectSubjects: detectSubjects, extractDates: extractDates,
-      classify: classify, agencyFromUrl: agencyFromUrl, outOfScope: outOfScope, sectionOut: sectionOut };
+    function agencyFromText(text) {             // 글에서 가장 먼저 나오는 기관. 정식 이름([agency_names]) · 표시 이름은 대소문자 무시, 코드(3자 이상)는 대문자 낱말로만. 없으면 ''
+      var low = text.toLowerCase(), hit = '', at = -1;
+      Object.keys(R.agencies).forEach(function (a) {
+        var names = ((R.agency_names || {})[a] || []).concat(R.agencies[a][1] === a ? [] : [R.agencies[a][1]]), pos = -1;
+        names.forEach(function (n) { var k = low.indexOf(String(n).toLowerCase()); if (k >= 0 && (pos < 0 || k < pos)) pos = k; });
+        var m = a.length >= 3 && /^[A-Z]+$/.test(a) ? new RegExp('(^|[^A-Za-z])' + a + '(?![A-Za-z])').exec(text) : null;
+        if (m && (pos < 0 || m.index + m[1].length < pos)) pos = m.index + m[1].length;
+        if (pos >= 0 && (at < 0 || pos < at)) { at = pos; hit = a; }
+      });
+      return hit;
+    }
+    return { detectTopic: detectTopic, detectMolecules: detectMolecules, detectSubjects: detectSubjects, extractDates: extractDates, keepBody: keepBody,
+      classify: classify, agencyFromUrl: agencyFromUrl, agencyFromText: agencyFromText, outOfScope: outOfScope, sectionOut: sectionOut };
   }
   function nextDue(cd, ed, today) {             // 아직 안 지난 날짜 중 가장 가까운 것. 없으면 null
     var out = null;
@@ -853,6 +874,12 @@ PAGE_SCRIPT = r"""<script>
     if (!m || !(hours > 0)) return '';
     var h = Math.floor((nowMs - Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5])) / 3600e3);
     return h <= hours ? '' : '수집 지연 ' + (h >= 48 ? Math.floor(h / 24) + '일' : h + '시간');
+  }
+  function clipText(text, limit) {              // radar.feedparse.clip_text 와 같다: limit 자를 넘으면 마지막 낱말 경계에서 자르고 "…" 를 붙인다
+    if (text.length <= limit) return text;
+    var cut = text.slice(0, limit - 1), at = cut.lastIndexOf(' ');
+    if (text.charAt(limit - 1) !== ' ' && at >= Math.floor(limit / 2)) cut = cut.slice(0, at);
+    return cut.replace(/[ ,;:]+$/, '') + '…';
   }
   function datesPatch(found, dates) {           // 붙여넣은 본문에서 찾은 날짜([의견 마감, 시행])만 덮어쓴다. 못 찾은 쪽은 그대로
     var out = Object.assign({}, dates || {});
@@ -967,9 +994,14 @@ PAGE_SCRIPT = r"""<script>
   }
   function parsePaste(text) {                   // 붙여넣은 글 → {urls: [{url, title}], body}. 주소만 여러 줄이면 여러 건
     var lines = String(text || '').split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean), urls = [], rest = [];
-    lines.forEach(function (line) {
+    var found = lines.map(function (line) {
       var m = /https?:\/\/[^\s<>"']+/.exec(line);
-      if (m) urls.push({ url: m[0], title: line.replace(m[0], '').replace(/^[\s\-–—|·:,\t]+|[\s\-–—|·:,\t]+$/g, '') });
+      return m ? { url: m[0], title: line.replace(m[0], '').replace(/^[\s\-–—|·:,\t]+|[\s\-–—|·:,\t]+$/g, '') } : null;
+    });
+    // 모든 줄에 주소가 있으면 주소 목록. 글이 섞여 있으면 원문이다: 주소만 있는 줄과 "제목 + 주소" 꼴의 첫 줄만 소식 주소이고, 문장 안의 주소는 본문에 둔다
+    var list = found.every(Boolean);
+    lines.forEach(function (line, n) {
+      if (found[n] && (list || !found[n].title || n === 0)) urls.push(found[n]);
       else rest.push(line);
     });
     return { urls: urls, body: rest.join('\n'), bulk: urls.length >= 2 && !rest.length };
@@ -1739,20 +1771,22 @@ PAGE_SCRIPT = r"""<script>
   }
 
   // ---------- 소식 추가 ----------
-  var ADD = { bulk: null, koSrc: 'manual' };
+  var ADD = { bulk: null, koSrc: 'manual', last: '' }, ADD_KEEP = 600;   // 붙여넣은 본문은 앞 600자만 남긴다 (미리보기도 남길 글로 분류한다)
   function addRead() {
     var p = parsePaste($('a-paste').value), name = $('a-name').value.trim();
     return { parsed: p, url: p.urls[0] ? p.urls[0].url : '', title: name || (p.urls[0] && p.urls[0].title) || p.body.split('\n')[0].slice(0, 200) || '', body: p.body };
   }
   function addPreview() {
-    var a = addRead(), box = $('a-preview'), sel = $('a-agency'), auto = a.url ? RX.agencyFromUrl(a.url) : '';
-    if (auto && !sel.dataset.touched) sel.value = auto;
+    var a = addRead(), box = $('a-preview'), sel = $('a-agency');
+    var auto = (a.url ? RX.agencyFromUrl(a.url) : '') || RX.agencyFromText(a.title + '\n' + a.body);   // 주소의 사이트 → 원문에 먼저 나오는 기관 → 지난번 기관
+    if (!sel.dataset.touched) sel.value = auto || ADD.last;
     ADD.bulk = a.parsed.bulk ? a.parsed.urls : null;
+    $('a-name').placeholder = ADD.bulk ? '' : a.title;   // 제목 칸을 비워 두면 쓰일 제목 (원문의 첫 줄)
     $('a-save').textContent = ADD.bulk ? ADD.bulk.length + '건 추가' : '추가';
     box.replaceChildren(); $('a-err').replaceChildren();
     if (ADD.bulk) { box.appendChild(el('span', 'tag info', '주소 ' + ADD.bulk.length + '건')); return; }
     if (!a.title && !a.body) { box.appendChild(el('span', 'who', '붙여넣으면 분류 표시')); return; }
-    var region = sel.value && R.agencies[sel.value] ? R.agencies[sel.value][0] : '', c = RX.classify(a.title, a.body, region, a.url);
+    var region = sel.value && R.agencies[sel.value] ? R.agencies[sel.value][0] : '', c = RX.classify(a.title, RX.keepBody(a.title, a.body, ADD_KEEP), region, a.url);
     box.appendChild(el('span', 'tag ' + c.priority, PRIO[c.priority] + ' ' + c.score));
     box.appendChild(el('span', 'tag', topicName(c.topic)));
     if (!c.molecules.length && !c.biosimilar && RX.outOfScope(a.title, a.url)) box.appendChild(el('span', 'tag', '범위 밖'));
@@ -1768,7 +1802,7 @@ PAGE_SCRIPT = r"""<script>
   function newKey() { return 'a' + Date.now().toString(16) + Math.floor(Math.random() * 0xffff).toString(16); }
   function addDoc(title, url, body, agency, ko, koSrc) {
     var key = newKey();
-    write('added', key, { title: title.slice(0, 300), url: url, summary: body.slice(0, 600), agency: agency, region: R.agencies[agency] ? R.agencies[agency][0] : '',
+    write('added', key, { title: title.slice(0, 300), url: url, summary: RX.keepBody(title, body, ADD_KEEP), agency: agency, region: R.agencies[agency] ? R.agencies[agency][0] : '',
       published: TODAY, found: TODAY, by: APP.me, at: new Date().toISOString() });
     if (ko) setNote(key, { ko: ko, koSrc: koSrc });
     return key;
@@ -1782,8 +1816,8 @@ PAGE_SCRIPT = r"""<script>
       closeAdd(); toast(n + '건 추가' + (n < ADD.bulk.length ? ' · 이미 있는 ' + (ADD.bulk.length - n) + '건 제외' : '')); go('new'); return;
     }
     if (!a.title) return addError('제목 없음 · 제목이나 원문 필요');
-    if (!agency) return addError('기관 미확인 · 기관 선택 필요');
     if (a.url && dup(a.url)) return addError('이미 있는 소식', dup(a.url));
+    if (!agency) return addError('기관 미확인 · 기관 선택 필요');
     var key = addDoc(a.title, a.url, a.body, agency, $('a-ko').value.trim(), ADD.koSrc);
     try { localStorage.setItem('regradar-last-agency', agency); } catch (e) { /* 기억 못 해도 추가는 됨 */ }
     closeAdd(); toast('추가함'); clearFilters(); state.q = ''; $('f-q').value = ''; OPEN_NEXT = key; go('new');
@@ -1792,10 +1826,10 @@ PAGE_SCRIPT = r"""<script>
     if (!RX) return;
     closeSheet(); closeMenu(); lastFocus = document.activeElement;
     ['a-paste', 'a-name', 'a-ko'].forEach(function (id) { $(id).value = ''; });
-    var sel = $('a-agency'); sel.replaceChildren(); option(sel, '', '자동 (주소로 판정)');
+    var sel = $('a-agency'); sel.replaceChildren(); option(sel, '', '자동 (주소 · 원문으로 판정)');
     Object.keys(R.agencies).forEach(function (k) { option(sel, k, k === R.agencies[k][1] ? k : k + ' · ' + R.agencies[k][1]); });
-    delete sel.dataset.touched; ADD.koSrc = 'manual'; $('a-ko-src').hidden = true;
-    try { var last = localStorage.getItem('regradar-last-agency'); if (last && R.agencies[last]) sel.value = last; } catch (e) { /* 없으면 자동 */ }
+    delete sel.dataset.touched; ADD.koSrc = 'manual'; ADD.last = ''; $('a-ko-src').hidden = true;
+    try { var last = localStorage.getItem('regradar-last-agency'); if (last && R.agencies[last]) ADD.last = last; } catch (e) { /* 없으면 자동 */ }
     $('a-sum').hidden = !APP.sample; addPreview();
     var box = $('addbox'); box.inert = false; box.classList.add('on'); $('scrim').classList.add('on'); behind(true); $('a-paste').focus();
   }

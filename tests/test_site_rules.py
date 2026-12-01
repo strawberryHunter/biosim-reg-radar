@@ -26,7 +26,7 @@ FIELDS = ("topic", "molecules", "biosimilar", "score", "priority", "owner", "act
 HARNESS = r"""
 const fs = require('fs');
 const block = fs.readFileSync(process.argv[2], 'utf8'), input = JSON.parse(fs.readFileSync(process.argv[3], 'utf8'));
-const names = 'dayDiff addDays ddayText weekRange makeRules nextDue archived staleText datesPatch isSoon heroKey tailTitles pickHero foldSame splitLows scoreParts csvText tsvText icsText calendarUrl briefText parsePaste emptyNext countLabel briefSort storeChip deadlineOpen';
+const names = 'dayDiff addDays ddayText weekRange makeRules nextDue archived staleText datesPatch isSoon heroKey tailTitles pickHero foldSame splitLows scoreParts csvText tsvText icsText calendarUrl briefText parsePaste clipText emptyNext countLabel briefSort storeChip deadlineOpen';
 const T = new Function(block + '\nreturn {' + names.split(' ').join(',') + '};')();
 const rx = T.makeRules(input.rules);
 const arg = a => (a && a.__fn__ === 'all') ? (() => true) : a;
@@ -186,7 +186,59 @@ def test_brief_text_and_paste_parsing(tmp_path):
     assert text == "[브리핑] 1건\n\n■ 핵심\n1. 핵심 하나\n\n■ FDA (1건)\n- T1\n  상호교체 · 영향도 높음 12점\n  요약: 첫 줄 / 둘째 줄\n  할 일: RA · 검토\n  https://example.org/1\n"
     assert one == {"urls": [{"url": "https://www.fda.gov/a", "title": ""}], "body": "", "bulk": False}
     assert many["bulk"] and many["urls"] == [{"url": "https://www.fda.gov/a", "title": "Draft guidance"}, {"url": "https://www.ema.europa.eu/b", "title": ""}]
-    assert not mixed["bulk"] and mixed["body"] == "제목 줄\n셋째 줄" and mixed["urls"][0]["url"] == "https://example.org/x"
+    assert not mixed["bulk"] and mixed["urls"] == [] and mixed["body"] == "제목 줄\n본문 줄 https://example.org/x 참고\n셋째 줄"
+
+
+def test_address_inside_a_pasted_document_is_not_the_notice_address(tmp_path):
+    """원문 안의 문장에 든 주소(의견 제출처 등)는 본문이다. 예전: 그 줄이 소식의 제목 · 주소가 됐다."""
+    doc = ("Draft Guidance for Industry; Availability\nAGENCY: Example Agency.\n"
+           "Federal eRulemaking Portal: https://www.regulations.gov. Follow the instructions for submitting comments.")
+    inside, own_line, first_line, kr = js(
+        tmp_path, ["parsePaste", doc], ["parsePaste", "제목 줄\nhttps://www.fda.gov/a\n본문 줄"],
+        ["parsePaste", "Draft guidance - https://www.fda.gov/a\n본문 줄 https://example.org/x 참고\n셋째 줄"],
+        ["parsePaste", "일부개정고시(안) 행정예고\n2027년 1월 30일까지 통합입법예고시스템(http://opinion.lawmaking.go.kr)을 통하여 의견 제출"])
+    assert inside["urls"] == [] and inside["body"] == doc and not inside["bulk"]
+    assert own_line["urls"] == [{"url": "https://www.fda.gov/a", "title": ""}] and own_line["body"] == "제목 줄\n본문 줄"
+    assert first_line["urls"] == [{"url": "https://www.fda.gov/a", "title": "Draft guidance"}] and first_line["body"] == "본문 줄 https://example.org/x 참고\n셋째 줄"
+    assert kr["urls"] == [] and kr["body"].startswith("일부개정고시(안) 행정예고\n2027년 1월 30일까지")
+
+
+def test_agency_from_pasted_text(tmp_path):
+    """주소 없이 원문만 붙여넣어도 글에서 가장 먼저 나오는 기관을 고른다. 예전: 기관을 손으로 고르거나, 지난번 기관이 그대로 들어갔다."""
+    got = js(tmp_path, ["rx.agencyFromText", "Draft Guidance\nAGENCY: Food and Drug Administration, HHS."],
+             ["rx.agencyFromText", "At its monthly meeting, EMA’s safety committee (PRAC) reviewed the ICH guideline"],
+             ["rx.agencyFromText", "식품의약품안전처 공고 제2026-000호"], ["rx.agencyFromText", "식약처는 개정안을 행정예고함"],
+             ["rx.agencyFromText", "Health Canada has completed a safety review"], ["rx.agencyFromText", "The FDA and the EMA agreed"],
+             ["rx.agencyFromText", "people who attended, which was held"], ["rx.agencyFromText", "World Health Organization prequalification"],
+             ["rx.agencyFromText", ""])
+    assert got == ["FDA", "EMA", "MFDS", "MFDS", "HC", "FDA", "", "WHO", ""]
+
+
+def test_page_clips_text_like_python(tmp_path):
+    from radar.feedparse import clip_text
+    texts = ["short", "alpha, beta gamma", "alpha, beta gamma delta", "nospacesatallinthisverylongword", "one two  three four five six", "가나다 라마바 사아자 차카타 파하"]
+    got = js(tmp_path, *[["clipText", t, n] for t in texts for n in (12, 17, 20)])
+    assert got == [clip_text(t, n) for t in texts for n in (12, 17, 20)]
+    assert got[texts.index("alpha, beta gamma delta") * 3] == "alpha, beta…"
+
+
+def test_pasted_body_keeps_dates_found_after_the_cut(tmp_path):
+    """예전: 앞 600자만 남겨서, 미리보기에 뜬 의견 마감일 · 시행일이 저장한 뒤 사라졌다."""
+    title, filler = "Draft Guidance for Industry; Availability", "The agency is announcing the availability of a draft guidance for industry. " * 9
+    long = (f"{title}\nSUMMARY: {filler}\nDATES: Submit either electronic or written comments on the draft guidance by January 19, 2027.\n"
+            "The guidance is effective March 1, 2027.")
+    at_cut = "가" * 580 + " 의견 제출 기한 2027. 1. 30.까지\n" + "나" * 40          # 600자 한도가 날짜 가운데에 걸린다
+    short = f"{title}\nComments are due by January 19, 2027."
+    kept, kept_cut, kept_short, dates, dates_cut, cls = js(
+        tmp_path, ["rx.keepBody", title, long, 600], ["rx.keepBody", "제목", at_cut, 600], ["rx.keepBody", title, short, 600],
+        ["rx.extractDates", f"{title} {long}"], ["rx.extractDates", f"제목 {at_cut}"], ["rx.classify", title, long, "US", ""])
+    assert len(long) > 600 and extract_dates(f"{title} {long}") == ("2027-01-19", "2027-03-01") == tuple(dates)
+    assert kept.endswith("…\n의견 마감 2027-01-19 · 시행 2027-03-01") and len(kept.split("\n의견 마감")[0]) <= 600
+    assert extract_dates(f"{title} {kept}") == ("2027-01-19", "2027-03-01")          # 남긴 글을 파이썬이 다시 읽어도 같다
+    assert tuple(dates_cut) == ("2027-01-30", "") == extract_dates(f"제목 {kept_cut}")
+    assert kept_short == short                                                       # 한도 안의 글은 그대로
+    again = js(tmp_path, ["rx.classify", title, kept, "US", ""])[0]
+    assert (again["comment_due"], again["effective"]) == (cls["comment_due"], cls["effective"])
 
 
 def test_agency_from_url(tmp_path):
