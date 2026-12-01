@@ -248,11 +248,13 @@ def test_page_feed_default_topic_matches_python(tmp_path):
 
 
 def test_page_reads_feed_type_before_body_like_python(tmp_path):
-    """제목 → 피드 · 문서 종류 → 본문 순서와 기본 유형 "other" 도 페이지와 파이썬이 같은 답을 낸다."""
+    """제목 → 피드 · 문서 종류 → 본문 순서, 기본 유형 "other", "request for information" 도 페이지와 파이썬이 같은 답을 낸다."""
     url, safe, appr = "https://example.org/doc", "The amendments do not change safety requirements.", "Conduct relating to an approved drug product."
     cases = [("SYN Testing Terminology", safe, "guidance_final", "guidance_final"),                                 # 전: safety
              ("SYN Testing Terminology", safe, "", "safety"),                                                       # 기본 유형이 없으면 본문
-             ("SYN Person; Final Debarment Order", appr, "other", "other")]                                         # 전: approval
+             ("SYN Person; Final Debarment Order", appr, "other", "other"),                                         # 전: approval
+             ("SYN Framework; Public Meeting; Request for Information and Comments", "", "", "guidance_draft"),     # 전: other
+             ("SYN Design and Safety Considerations; Request for Information", "", "other", "guidance_draft")]      # 전: safety
     got = js(tmp_path, *[["rx.classify", t, body, "US", url, "", dt] for t, body, dt, _ in cases])
     for (t, body, dt, topic), g in zip(cases, got):
         a = classify(Announcement(id="x", agency="FDA", region="US", published="2026-12-01", title=t, summary=body, url=url, default_topic=dt), WL)

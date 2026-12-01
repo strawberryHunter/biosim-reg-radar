@@ -22,7 +22,7 @@ TOPIC_RULES: list[tuple[str, str]] = [
     # MFDS 는 초안을 행정예고·입법예고·고시안 형태로 낸다.
     ("guidance_draft", r"draft (guidance|reflection|guideline)|guid(ance|eline)\b.*\bdraft\b"
                        r"|comments open|consultation on .*guid"
-                       r"|concept paper|request for comments?"
+                       r"|concept paper|request for (information|comments?)"
                        r"|개정안|제정안|고시안|개정령안|의견조회|행정예고|입법예고"
                        # 일본어: "案" 단독은 "案内"(안내)에도 걸려서 괄호 안의 案·改正案 등으로만 잡는다.
                        r"|[（(]案[）)]|改正案|制定案|案に(関する|つい)|意見の?募集|パブリックコメント"),

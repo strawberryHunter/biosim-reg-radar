@@ -197,13 +197,16 @@ def test_abstract_words_do_not_decide_the_topic(tmp_path):
     docs = [notice | {"document_number": "2026-91001", "title": "SYN Person; Final Debarment Order",
                       "abstract": "Synthetic. Conduct relating to an approved drug product."},
             rule | {"document_number": "2026-91002", "title": "SYN Testing Terminology",
-                    "abstract": "Synthetic. The amendments do not change safety requirements."}]
+                    "abstract": "Synthetic. The amendments do not change safety requirements."},
+            notice | {"document_number": "2026-91003", "abstract": "Synthetic.",
+                      "title": "SYN Framework Initiative; Public Meeting; Request for Information and Comments"}]
     assert (notice["type"], rule["type"]) == ("Notice", "Rule")
     _, sources = load_sources(write_cfg(tmp_path))
     sources[0].opener = Server({RECENT: json.dumps({"results": docs}).encode(), OPEN: b'{"results": []}'})
     got = {a.id[-1]: classify(a, WL) for a in collect(sources, 0, fetched_on=TODAY).items}
     assert (got["1"].default_topic, got["1"].topic, got["1"].priority) == ("other", "other", "low")   # 전: approval · 보통
     assert (got["2"].default_topic, got["2"].topic) == ("guidance_final", "guidance_final")            # 전: safety (담당 PV)
+    assert got["3"].topic == "guidance_draft"                                                           # 전: 기타. "Request for Comments" 와 같은 종류
 
 
 def test_document_still_open_for_comment_is_kept_past_the_window(tmp_path):
