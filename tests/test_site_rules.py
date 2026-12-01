@@ -26,7 +26,7 @@ FIELDS = ("topic", "molecules", "biosimilar", "score", "priority", "owner", "act
 HARNESS = r"""
 const fs = require('fs');
 const block = fs.readFileSync(process.argv[2], 'utf8'), input = JSON.parse(fs.readFileSync(process.argv[3], 'utf8'));
-const names = 'dayDiff addDays ddayText weekRange makeRules nextDue archived staleText datesPatch isSoon heroKey tailTitles pickHero foldSame splitLows scoreParts csvText tsvText icsText calendarUrl briefText parsePaste emptyNext countLabel storeChip deadlineOpen';
+const names = 'dayDiff addDays ddayText weekRange makeRules nextDue archived staleText datesPatch isSoon heroKey tailTitles pickHero foldSame splitLows scoreParts csvText tsvText icsText calendarUrl briefText parsePaste emptyNext countLabel briefSort storeChip deadlineOpen';
 const T = new Function(block + '\nreturn {' + names.split(' ').join(',') + '};')();
 const rx = T.makeRules(input.rules);
 const arg = a => (a && a.__fn__ === 'all') ? (() => true) : a;
@@ -260,6 +260,23 @@ def test_page_reads_feed_type_before_body_like_python(tmp_path):
         a = classify(Announcement(id="x", agency="FDA", region="US", published="2026-12-01", title=t, summary=body, url=url, default_topic=dt), WL)
         assert a.topic == topic, t
         assert g == {k: getattr(a, k) for k in FIELDS}, t
+
+
+def test_briefing_order_is_grade_then_deadline_then_score(tmp_path):
+    """브리핑 순서(맨 앞 3건이 "핵심"): 등급이 먼저다. 같은 등급 안에서는 임박한 일정, 그다음 점수. 임박하지 않은 일정은 순서에 영향이 없다."""
+    cfg = {"comment_soon_days": 14, "effective_soon_days": 30}
+    due = lambda left: {"kind": "comment", "left": left, "date": "2026-12-08"}
+    low_soon = {"priority": "low", "score": 4, "due": due(7)}
+    mid_late = {"priority": "medium", "score": 7, "due": due(30)}
+    mid_soon = {"priority": "medium", "score": 6, "due": due(10)}
+    mid_none = {"priority": "medium", "score": 8, "due": None}
+    high_none = {"priority": "high", "score": 12, "due": None}
+    got = js(tmp_path, ["briefSort", low_soon, mid_late, cfg], ["briefSort", mid_soon, mid_late, cfg], ["briefSort", mid_none, mid_late, cfg],
+             ["briefSort", high_none, mid_soon, cfg], ["briefSort", mid_late, mid_late, cfg])
+    assert got[0] > 0                 # 전: 마감이 가까운 낮음 고시가 보통 초안보다 앞 (핵심에 실림)
+    assert got[1] < 0                 # 같은 등급이면 임박한 일정이 먼저
+    assert got[2] < 0                 # 둘 다 임박하지 않으면 점수
+    assert got[3] < 0 and got[4] == 0
 
 
 def test_consult_count_also_says_how_many_close_soon(tmp_path):
