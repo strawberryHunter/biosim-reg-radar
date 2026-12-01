@@ -1489,7 +1489,8 @@ PAGE_SCRIPT = r"""<script>
     }
     b.appendChild(ta);
     if (i.summary) {
-      var d = el('details', 'excerpt'); d.appendChild(el('summary', null, '원문 발췌')); d.appendChild(el('p', null, i.summary)); b.appendChild(d);
+      var d = el('details', 'excerpt'); d.open = !n.ko;   // 요약이 아직 없으면 펼쳐 둔다 (무슨 문서인지 알 수 있는 글이 이것뿐)
+      d.appendChild(el('summary', null, '원문 발췌')); d.appendChild(el('p', null, i.summary)); b.appendChild(d);
     }
     return b;
   }
