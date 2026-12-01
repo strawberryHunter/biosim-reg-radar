@@ -300,6 +300,8 @@ def classify(a: Announcement, wl: dict) -> Announcement:
     a.topic = detect_topic(a.title) if detect_topic(a.title) != "other" else detect_topic(text)
     if a.topic == "other" and a.default_topic:
         a.topic = a.default_topic   # 유형 단어가 없으면 피드의 기본 유형 (회수 전용 피드의 공지는 "recall" 이 없어도 안전성)
+    elif a.topic == "guidance_final" and a.default_topic == "guidance_draft":
+        a.topic = "guidance_draft"  # 초안만 싣는 피드(의견수렴 목록 · 규칙안): 제목에 "draft" 가 없어 최종으로 읽혀도 초안이다
     mol_cfg = wl["molecules"]
     a.molecules = detect_molecules(a.title, mol_cfg["portfolio"], mol_cfg.get("aliases"))
     a.biosimilar = bool(BIOSIMILAR_RE.search(text))

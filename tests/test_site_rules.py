@@ -342,3 +342,20 @@ def test_deadline_menus_count_open_dates_in_scope_only(tmp_path):
              ["deadlineOpen", "2026-12-15", today, 14, False], ["deadlineOpen", "2027-03-08", today, None, False],            # 기간 밖 / 기간 없음
              ["deadlineOpen", "", today, None, False])
     assert got == [True, False, True, False, False, True, False]
+
+
+def test_draft_only_feed_makes_final_looking_guidance_a_draft(tmp_path):
+    """초안만 싣는 피드(의견수렴 목록 · 규칙안): 제목이 최종 가이던스로 읽혀도 초안이다. 다른 유형과 범위 밖은 그대로. 페이지와 파이썬이 같다."""
+    url = "https://example.org/doc"
+    cases = [("Implementation of the SYN voucher - Guidance on scientific considerations", "guidance_draft", "guidance_draft"),
+             ("Implementation of the SYN voucher - Guidance on scientific considerations", "", "guidance_final"),
+             ("SYN outline of information on capacity to supply", "guidance_draft", "guidance_draft"),          # 유형 단어 없음 → 기본 유형
+             ("Draft guideline on SYN risk assessment", "guidance_draft", "guidance_draft"),
+             ("SYN Pharma recalls one lot of SYN-12 injection", "guidance_draft", "safety"),                    # 다른 유형은 그대로
+             ("Guideline on veterinary SYN residue studies", "guidance_draft", "other"),                        # 범위 밖
+             ("SYN Records Amendments; Guidance for Industry", "guidance_final", "guidance_final")]
+    got = js(tmp_path, *[["rx.classify", t, "", "EU", url, "", dt] for t, dt, _ in cases])
+    for (t, dt, topic), g in zip(cases, got):
+        a = classify(Announcement(id="x", agency="EMA", region="EU", published="2026-12-01", title=t, summary="", url=url, default_topic=dt), WL)
+        assert a.topic == topic, t
+        assert g == {k: getattr(a, k) for k in FIELDS}, t
