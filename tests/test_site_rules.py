@@ -203,6 +203,19 @@ def test_address_inside_a_pasted_document_is_not_the_notice_address(tmp_path):
     assert kr["urls"] == [] and kr["body"].startswith("일부개정고시(안) 행정예고\n2027년 1월 30일까지")
 
 
+def test_title_lines_followed_by_address_lines_are_several_notices(tmp_path):
+    """목록에서 복사한 "제목 줄 + 주소 줄" 묶음. 예전: 첫 주소 한 건만 들어가고 나머지 제목이 그 소식의 본문이 됐다."""
+    pairs, bare, doc, tail = js(
+        tmp_path, ["parsePaste", "Draft guidance A\nhttps://www.fda.gov/a\n\nGuideline B\nhttps://www.ema.europa.eu/b\nhttps://www.fda.gov/c"],
+        ["parsePaste", "제목\nhttps://www.fda.gov/a"], ["parsePaste", "제목\n본문 줄\nhttps://www.fda.gov/a\nhttps://www.fda.gov/b"],
+        ["parsePaste", "제목 A\nhttps://www.fda.gov/a\n제목 B\nhttps://www.fda.gov/b\n맺음말"])
+    assert pairs == {"urls": [{"url": "https://www.fda.gov/a", "title": "Draft guidance A"}, {"url": "https://www.ema.europa.eu/b", "title": "Guideline B"},
+                              {"url": "https://www.fda.gov/c", "title": ""}], "body": "", "bulk": True}
+    assert not bare["bulk"] and bare["urls"] == [{"url": "https://www.fda.gov/a", "title": ""}] and bare["body"] == "제목"      # 주소 한 개는 한 건
+    assert not doc["bulk"] and doc["body"] == "제목\n본문 줄"                                                                   # 글 줄이 연달아 오면 원문
+    assert not tail["bulk"] and tail["body"] == "제목 A\n제목 B\n맺음말"                                                        # 맨 끝이 글이면 원문
+
+
 def test_agency_from_pasted_text(tmp_path):
     """주소 없이 원문만 붙여넣어도 글에서 가장 먼저 나오는 기관을 고른다. 예전: 기관을 손으로 고르거나, 지난번 기관이 그대로 들어갔다."""
     got = js(tmp_path, ["rx.agencyFromText", "Draft Guidance\nAGENCY: Food and Drug Administration, HHS."],

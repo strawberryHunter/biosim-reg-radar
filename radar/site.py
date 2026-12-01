@@ -1000,6 +1000,12 @@ PAGE_SCRIPT = r"""<script>
     });
     // 모든 줄에 주소가 있으면 주소 목록. 글이 섞여 있으면 원문이다: 주소만 있는 줄과 "제목 + 주소" 꼴의 첫 줄만 소식 주소이고, 문장 안의 주소는 본문에 둔다
     var list = found.every(Boolean);
+    // 목록에서 복사한 모양: 주소만 있는 줄이 2개 이상이고 글 줄마다 바로 다음 줄이 주소만 있는 줄이면, 글 줄은 그 주소의 제목이고 여러 건이다
+    var only = function (n) { return !!found[n] && !found[n].title; };
+    if (!list && lines.filter(function (line, n) { return only(n); }).length >= 2 && lines.every(function (line, n) { return only(n) || (!found[n] && only(n + 1)); })) {
+      lines.forEach(function (line, n) { if (only(n)) urls.push({ url: found[n].url, title: n && !found[n - 1] ? lines[n - 1] : '' }); });
+      return { urls: urls, body: '', bulk: true };
+    }
     lines.forEach(function (line, n) {
       if (found[n] && (list || !found[n].title || n === 0)) urls.push(found[n]);
       else rest.push(line);
