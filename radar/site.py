@@ -982,6 +982,10 @@ PAGE_SCRIPT = r"""<script>
   function emptyNext(view, pastCount) {     // 비어 있는 "새 소식" 에서 다음에 갈 곳. 지난 소식이 없거나 다른 화면이면 빈 문자열
     return view === 'new' && pastCount > 0 ? '지난 소식 ' + pastCount + '건 보기' : '';
   }
+  function briefSort(a, b, cfg) {             // 브리핑 순서: 등급(높음 → 보통 → 낮음) → 임박한 일정(남은 날이 적은 순) → 점수. 맨 앞 3건이 "핵심"
+    var tier = { high: 0, medium: 1, low: 2 }, left = function (i) { return i.due && isSoon(i.due, cfg) ? i.due.left : 1e9; };
+    return (tier[a.priority] - tier[b.priority]) || (left(a) - left(b)) || (b.score - a.score);
+  }
   function countLabel(total, view, soonCount, soonDays) {   // 목록 제목 옆 건수. "의견수렴 중" 은 마감 임박 건수를 같이 적는다 (첫 화면 숫자 "의견 마감 임박" 이 여는 화면)
     return total + '건' + (view === 'consult' && soonCount > 0 ? ' · ' + soonDays + '일 안 마감 ' + soonCount + '건' : '');
   }
@@ -1803,9 +1807,7 @@ PAGE_SCRIPT = r"""<script>
 
   // ---------- 주간 브리핑 ----------
   function briefItems() {
-    return ITEMS.filter(function (i) { return inBrief(i.key); }).sort(function (a, b) {
-      return ((a.due && isSoon(a.due, CFG) ? a.due.left : 1e9) - (b.due && isSoon(b.due, CFG) ? b.due.left : 1e9)) || (b.score - a.score);
-    });
+    return ITEMS.filter(function (i) { return inBrief(i.key); }).sort(function (a, b) { return briefSort(a, b, CFG); });
   }
   function metaLine(i) {
     var m = [topicName(i.topic), '영향도 ' + PRIO[i.priority] + ' ' + i.score + '점'];
