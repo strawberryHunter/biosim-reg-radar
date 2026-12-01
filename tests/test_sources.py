@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from radar.cli import run
-from radar.feedparse import SECTION_MAX_CHARS, SUMMARY_MAX_CHARS, clean_text, normalize_date, parse_feed, to_utf8
+from radar.feedparse import SECTION_MAX_CHARS, SUMMARY_MAX_CHARS, clean_text, clip_text, normalize_date, parse_feed, to_utf8
 from radar.sources import RSSSource
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -95,6 +95,16 @@ def test_html_and_double_escaped_entities_are_removed():
 def test_clean_text_collapses_whitespace():
     assert clean_text("<p>a&nbsp;&nbsp;b</p>\n\n<br>c") == "a b c"
     assert clean_text(None) == ""
+
+
+def test_clip_text_ends_at_a_word_and_says_it_was_cut():
+    """긴 글은 낱말 가운데가 아니라 낱말 사이에서 끊고 "…" 를 붙인다. 짧은 글은 그대로, 결과는 길이 한도를 넘지 않는다."""
+    assert clip_text("short text", 20) == "short text"
+    assert clip_text("the agency is issuing a rule", 20) == "the agency is…"                 # 전: "the agency is issuin"
+    assert clip_text("alpha, beta gamma", 12) == "alpha, beta…" and clip_text("alpha, beta gamma", 8) == "alpha…"
+    long = "word " * 400
+    assert len(clip_text(long)) <= SUMMARY_MAX_CHARS and clip_text(long).endswith("word…")
+    assert clip_text("가" * 30, 10) == "가" * 9 + "…"                                          # 공백이 없는 글은 한도에 맞춰 자른다
 
 
 def test_item_without_title_is_kept():
