@@ -26,7 +26,7 @@ FIELDS = ("topic", "molecules", "biosimilar", "score", "priority", "owner", "act
 HARNESS = r"""
 const fs = require('fs');
 const block = fs.readFileSync(process.argv[2], 'utf8'), input = JSON.parse(fs.readFileSync(process.argv[3], 'utf8'));
-const names = 'dayDiff addDays ddayText weekRange makeRules nextDue archived staleText datesPatch isSoon heroKey tailTitles pickHero foldSame splitLows scoreParts csvText tsvText icsText calendarUrl briefText parsePaste emptyNext countLabel briefSort storeChip deadlineOpen';
+const names = 'dayDiff addDays ddayText weekRange makeRules nextDue archived staleText datesPatch isSoon heroKey tailTitles pickHero foldSame splitLows scoreParts csvText tsvText icsText calendarUrl briefText parsePaste clipText emptyNext countLabel briefSort storeChip deadlineOpen';
 const T = new Function(block + '\nreturn {' + names.split(' ').join(',') + '};')();
 const rx = T.makeRules(input.rules);
 const arg = a => (a && a.__fn__ === 'all') ? (() => true) : a;
@@ -201,6 +201,33 @@ def test_address_inside_a_pasted_document_is_not_the_notice_address(tmp_path):
     assert own_line["urls"] == [{"url": "https://www.fda.gov/a", "title": ""}] and own_line["body"] == "제목 줄\n본문 줄"
     assert first_line["urls"] == [{"url": "https://www.fda.gov/a", "title": "Draft guidance"}] and first_line["body"] == "본문 줄 https://example.org/x 참고\n셋째 줄"
     assert kr["urls"] == [] and kr["body"].startswith("일부개정고시(안) 행정예고\n2027년 1월 30일까지")
+
+
+def test_page_clips_text_like_python(tmp_path):
+    from radar.feedparse import clip_text
+    texts = ["short", "alpha, beta gamma", "alpha, beta gamma delta", "nospacesatallinthisverylongword", "one two  three four five six", "가나다 라마바 사아자 차카타 파하"]
+    got = js(tmp_path, *[["clipText", t, n] for t in texts for n in (12, 17, 20)])
+    assert got == [clip_text(t, n) for t in texts for n in (12, 17, 20)]
+    assert got[texts.index("alpha, beta gamma delta") * 3] == "alpha, beta…"
+
+
+def test_pasted_body_keeps_dates_found_after_the_cut(tmp_path):
+    """예전: 앞 600자만 남겨서, 미리보기에 뜬 의견 마감일 · 시행일이 저장한 뒤 사라졌다."""
+    title, filler = "Draft Guidance for Industry; Availability", "The agency is announcing the availability of a draft guidance for industry. " * 9
+    long = (f"{title}\nSUMMARY: {filler}\nDATES: Submit either electronic or written comments on the draft guidance by January 19, 2027.\n"
+            "The guidance is effective March 1, 2027.")
+    at_cut = "가" * 580 + " 의견 제출 기한 2027. 1. 30.까지\n" + "나" * 40          # 600자 한도가 날짜 가운데에 걸린다
+    short = f"{title}\nComments are due by January 19, 2027."
+    kept, kept_cut, kept_short, dates, dates_cut, cls = js(
+        tmp_path, ["rx.keepBody", title, long, 600], ["rx.keepBody", "제목", at_cut, 600], ["rx.keepBody", title, short, 600],
+        ["rx.extractDates", f"{title} {long}"], ["rx.extractDates", f"제목 {at_cut}"], ["rx.classify", title, long, "US", ""])
+    assert len(long) > 600 and extract_dates(f"{title} {long}") == ("2027-01-19", "2027-03-01") == tuple(dates)
+    assert kept.endswith("…\n의견 마감 2027-01-19 · 시행 2027-03-01") and len(kept.split("\n의견 마감")[0]) <= 600
+    assert extract_dates(f"{title} {kept}") == ("2027-01-19", "2027-03-01")          # 남긴 글을 파이썬이 다시 읽어도 같다
+    assert tuple(dates_cut) == ("2027-01-30", "") == extract_dates(f"제목 {kept_cut}")
+    assert kept_short == short                                                       # 한도 안의 글은 그대로
+    again = js(tmp_path, ["rx.classify", title, kept, "US", ""])[0]
+    assert (again["comment_due"], again["effective"]) == (cls["comment_due"], cls["effective"])
 
 
 def test_agency_from_url(tmp_path):

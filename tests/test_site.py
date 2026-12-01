@@ -263,6 +263,8 @@ def test_page_is_an_app_with_sidebar_views_and_detail_sheet():
     assert "row('피드 기본 유형', '유형 단어 없음', '유형 → ' + topicName(i.topic), true)" in script                 # 피드 기본 유형을 따른 소식의 근거
     assert "[APP.db ? triageBlock(i) : null, summaryBlock(i), datesBlock(i)" in script                               # 상세: 검토가 맨 위 (소식마다 굴려 내려가지 않게)
     assert 'id="s-meta"' in body and "meta.replaceChildren(prioTag(i), statusLine(i))" in script                   # 상세 제목 아래에 카드와 같은 등급 · 일정 줄
+    assert "summary: RX.keepBody(title, body, ADD_KEEP)" in script                                                   # 저장하는 본문과
+    assert "RX.classify(a.title, RX.keepBody(a.title, a.body, ADD_KEEP), region, a.url)" in script                   # 미리보기가 분류하는 본문이 같다
     assert "d.open = !n.ko" in script                                                                                # 요약이 없으면 원문 발췌를 펼쳐 둔다
     assert 'id="s-prev"' in body and 'id="s-next"' in body and "stepSheet(e.key === 'ArrowLeft' ? -1 : 1)" in script   # 서랍 이전 · 다음 + ← →
     assert "splitLows(groups, state.view === 'new' && !state.q && !anyFilter())" in script and "'낮음 ' + sp.n + '건'" in script   # 첫 화면의 낮음 한 줄

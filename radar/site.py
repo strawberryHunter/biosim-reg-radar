@@ -810,6 +810,16 @@ PAGE_SCRIPT = r"""<script>
       }
       return [c.length ? c.sort()[c.length - 1] : '', e.length ? e.sort()[0] : ''];
     }
+    function keepBody(title, body, limit) {     // "소식 추가" 가 남길 본문: 앞 limit 자(낱말 경계) + 잘린 뒤쪽에서만 찾은 날짜 한 줄. 남긴 글로 다시 계산해도 붙여넣은 글 전체와 같은 날짜가 나온다
+      var all = extractDates(title + ' ' + body), head = clipText(body, limit);
+      for (;;) {
+        var got = extractDates(title + ' ' + head);
+        var tail = [all[0] && all[0] !== got[0] ? '의견 마감 ' + all[0] : '', all[1] && all[1] !== got[1] ? '시행 ' + all[1] : ''].filter(Boolean).join(' · ');
+        var out = tail ? (head ? head + '\n' : '') + tail : head, chk = extractDates(title + ' ' + out);
+        if (!head || (chk[0] === all[0] && chk[1] === all[1])) return out;
+        head = head.slice(0, Math.max(0, head.lastIndexOf('\n')));   // 잘린 자리의 날짜가 다르게 읽히면 그 줄을 뺀다
+      }
+    }
     function classify(title, summary, region, url, section, defaultTopic) { // radar.classify.classify 와 같은 순서
       var text = title + ' ' + (summary || ''), topic = detectTopic(title);
       if (topic === 'other') topic = defaultTopic || detectTopic(text);   // 제목에 유형 단어가 없으면 피드 · 문서 종류가 먼저, 본문은 그다음
@@ -832,7 +842,7 @@ PAGE_SCRIPT = r"""<script>
       });
       return hit;
     }
-    return { detectTopic: detectTopic, detectMolecules: detectMolecules, detectSubjects: detectSubjects, extractDates: extractDates,
+    return { detectTopic: detectTopic, detectMolecules: detectMolecules, detectSubjects: detectSubjects, extractDates: extractDates, keepBody: keepBody,
       classify: classify, agencyFromUrl: agencyFromUrl, outOfScope: outOfScope, sectionOut: sectionOut };
   }
   function nextDue(cd, ed, today) {             // 아직 안 지난 날짜 중 가장 가까운 것. 없으면 null
@@ -853,6 +863,12 @@ PAGE_SCRIPT = r"""<script>
     if (!m || !(hours > 0)) return '';
     var h = Math.floor((nowMs - Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5])) / 3600e3);
     return h <= hours ? '' : '수집 지연 ' + (h >= 48 ? Math.floor(h / 24) + '일' : h + '시간');
+  }
+  function clipText(text, limit) {              // radar.feedparse.clip_text 와 같다: limit 자를 넘으면 마지막 낱말 경계에서 자르고 "…" 를 붙인다
+    if (text.length <= limit) return text;
+    var cut = text.slice(0, limit - 1), at = cut.lastIndexOf(' ');
+    if (text.charAt(limit - 1) !== ' ' && at >= Math.floor(limit / 2)) cut = cut.slice(0, at);
+    return cut.replace(/[ ,;:]+$/, '') + '…';
   }
   function datesPatch(found, dates) {           // 붙여넣은 본문에서 찾은 날짜([의견 마감, 시행])만 덮어쓴다. 못 찾은 쪽은 그대로
     var out = Object.assign({}, dates || {});
@@ -1744,7 +1760,7 @@ PAGE_SCRIPT = r"""<script>
   }
 
   // ---------- 소식 추가 ----------
-  var ADD = { bulk: null, koSrc: 'manual' };
+  var ADD = { bulk: null, koSrc: 'manual' }, ADD_KEEP = 600;   // 붙여넣은 본문은 앞 600자만 남긴다 (미리보기도 남길 글로 분류한다)
   function addRead() {
     var p = parsePaste($('a-paste').value), name = $('a-name').value.trim();
     return { parsed: p, url: p.urls[0] ? p.urls[0].url : '', title: name || (p.urls[0] && p.urls[0].title) || p.body.split('\n')[0].slice(0, 200) || '', body: p.body };
@@ -1757,7 +1773,7 @@ PAGE_SCRIPT = r"""<script>
     box.replaceChildren(); $('a-err').replaceChildren();
     if (ADD.bulk) { box.appendChild(el('span', 'tag info', '주소 ' + ADD.bulk.length + '건')); return; }
     if (!a.title && !a.body) { box.appendChild(el('span', 'who', '붙여넣으면 분류 표시')); return; }
-    var region = sel.value && R.agencies[sel.value] ? R.agencies[sel.value][0] : '', c = RX.classify(a.title, a.body, region, a.url);
+    var region = sel.value && R.agencies[sel.value] ? R.agencies[sel.value][0] : '', c = RX.classify(a.title, RX.keepBody(a.title, a.body, ADD_KEEP), region, a.url);
     box.appendChild(el('span', 'tag ' + c.priority, PRIO[c.priority] + ' ' + c.score));
     box.appendChild(el('span', 'tag', topicName(c.topic)));
     if (!c.molecules.length && !c.biosimilar && RX.outOfScope(a.title, a.url)) box.appendChild(el('span', 'tag', '범위 밖'));
@@ -1773,7 +1789,7 @@ PAGE_SCRIPT = r"""<script>
   function newKey() { return 'a' + Date.now().toString(16) + Math.floor(Math.random() * 0xffff).toString(16); }
   function addDoc(title, url, body, agency, ko, koSrc) {
     var key = newKey();
-    write('added', key, { title: title.slice(0, 300), url: url, summary: body.slice(0, 600), agency: agency, region: R.agencies[agency] ? R.agencies[agency][0] : '',
+    write('added', key, { title: title.slice(0, 300), url: url, summary: RX.keepBody(title, body, ADD_KEEP), agency: agency, region: R.agencies[agency] ? R.agencies[agency][0] : '',
       published: TODAY, found: TODAY, by: APP.me, at: new Date().toISOString() });
     if (ko) setNote(key, { ko: ko, koSrc: koSrc });
     return key;
