@@ -32,6 +32,12 @@ def ann(title: str, region: str = "KR", url: str = "https://example.org/x") -> A
     ("Over-the-Counter Monograph Order Requests: Format and Content", "", True),                      # 일반의약품 모노그래프는 생물의약품과 무관
     ("OTC Monograph Drug User Fee Rates", "", True),
     ("Nonprescription Drug Product With an Additional Condition for Nonprescription Use", "", False),   # 모노그래프가 아닌 일반의약품 공지는 그대로
+    ("SYN Salt Substitutes To Reduce the Sodium Content in Standardized Foods", "", True),              # 연방관보에서 보통으로 새던 식품 · 기기 문서
+    ("SYN Notifications for a New Dietary Ingredient; Guidance for Industry; Availability", "", True),
+    ("Validation of SYN In Vitro Diagnostic Devices; Guidance for Industry; Availability", "", True),
+    ("SYN Robotically-Assisted Surgical Devices-Premarket Submissions; Draft Guidance; Availability", "", True),
+    ("SYN Delivery Performance for Devices Intended To Deliver Drugs and Biological Products; Draft Guidance", "", False),   # 약물 전달 기기(자동주사기)는 그대로
+    ("Food and Drug Administration SYN User Fee Rates for Fiscal Year 2027", "", False),               # 기관 이름의 Food 는 아님
     ("Voluntary Nationwide Recall of Ibuprofen 800mg Tablets", "http://www.fda.gov/safety/recalls/x", False),
     ("Recall notice: SYN-2 prefilled syringe lot (particulate matter)", "https://example.org/fda/1", False),
 ])
