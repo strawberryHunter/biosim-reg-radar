@@ -9,6 +9,9 @@
 받은 날짜는 요약 끝에 정해진 문장("Comments close on 2026-12-30.")으로 적는다. 날짜 찾기 규칙
 (radar/classify.py extract_dates)이 그 문장을 읽으므로, 규칙을 고친 뒤 다시 계산해도 같은 값이 나온다.
 
+의견 마감일 칸이 게시일보다 이르면 그 문서의 마감일이 아니다. 의견 기간 연장 · 재개 고시에서 API 가 연장 전 고시의
+게시일을 줄 때가 있다(2024-01 ~ 2026-11 FDA 연장 · 재개 고시 40건 중 5건). 그때는 DATES 문장(dates 칸)에서 다시 읽는다.
+
 federalregister.gov 의 웹 페이지(HTML)는 읽지 않는다. 사이트가 자동 접근을 API 로만 받는다
 (2026-11-30 응답: "programmatic access to these sites is limited to access to our extensive developer APIs").
 """
@@ -21,12 +24,13 @@ import urllib.request
 from datetime import date, timedelta
 from typing import Callable
 
+from .classify import extract_dates
 from .feedparse import SECTION_MAX_CHARS, clip_text
 from .fetch import RetryPolicy, ValidatorCache, download
 from .models import Announcement
 
 FIELDS = ("document_number", "title", "type", "abstract", "html_url", "publication_date",
-          "comments_close_on", "effective_on")
+          "comments_close_on", "effective_on", "dates")
 PER_PAGE = 100
 MAX_PAGES = 5              # 한 물음에 500건. 넘으면 조용히 자르지 않고 멈춘다
 # 문서 종류가 유형을 말해 준다: 제목에서 유형을 못 정했을 때 쓴다 (radar/classify.py default_topic)
@@ -53,6 +57,15 @@ def dates_sentence(comments_close_on: str, effective_on: str) -> str:
     return " ".join(parts)
 
 
+def comment_close(api_close: str, published: str, dates_text: str) -> str:
+    """의견 마감일. API 칸이 게시일 이후면 그대로. 게시일보다 이르면 DATES 문장을 날짜 찾기 규칙으로 다시 읽고,
+    거기서도 게시일 이후 날짜를 못 찾으면 "" (틀린 날짜를 싣지 않는다)."""
+    if not api_close or api_close >= published:
+        return api_close
+    found = extract_dates(dates_text)[0]
+    return found if found >= published else ""
+
+
 def _date_field(row: dict, key: str) -> str:
     """날짜 칸: 없으면 "", 있으면 YYYY-MM-DD 여야 한다. 다른 모양이면 응답 형식이 바뀐 것이라 멈춘다."""
     v = row.get(key)
@@ -68,12 +81,13 @@ def doc_to_announcement(row: dict, agency: str, region: str) -> Announcement:
     missing = [k for k in ("document_number", "title", "html_url", "publication_date") if not row.get(k)]
     if missing:
         raise ValueError(f"연방관보 응답 형식이 다릅니다: 문서 {row.get('document_number') or '(번호 없음)'} 에 {missing} 없음")
-    close, effective = _date_field(row, "comments_close_on"), _date_field(row, "effective_on")
+    published, effective = _date_field(row, "publication_date"), _date_field(row, "effective_on")
+    close = comment_close(_date_field(row, "comments_close_on"), published, " ".join(str(row.get("dates") or "").split()))
     kind = str(row.get("type") or "")
     abstract = clip_text(" ".join(str(row.get("abstract") or "").split()))
     return Announcement(
         id=f"FR-{row['document_number']}", agency=agency, region=region,
-        published=_date_field(row, "publication_date"), title=" ".join(str(row["title"]).split()),
+        published=published, title=" ".join(str(row["title"]).split()),
         summary=" ".join(p for p in (abstract, dates_sentence(close, effective)) if p),
         url=row["html_url"], language="en", section=kind[:SECTION_MAX_CHARS],
         default_topic=DEFAULT_TOPIC_BY_TYPE.get(kind, ""), comment_due=close, effective=effective,

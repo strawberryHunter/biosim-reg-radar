@@ -15,7 +15,7 @@ import pytest
 
 from radar import cli
 from radar.classify import classify, load_watchlist
-from radar.fedreg import (MAX_PAGES, FederalRegisterSource, dates_sentence, doc_to_announcement, parse_documents,
+from radar.fedreg import (MAX_PAGES, FederalRegisterSource, comment_close, dates_sentence, doc_to_announcement, parse_documents,
                           query_urls)
 from radar.fetch import RetryPolicy
 from radar.models import Announcement, DigestMeta
@@ -62,7 +62,7 @@ def test_query_urls_ask_for_recent_and_for_open_comment_periods():
     recent, open_ = query_urls(BASE, TODAY, 14)
     assert recent.startswith(BASE + "&conditions%5Bpublication_date%5D%5Bgte%5D=2026-11-16&per_page=100&order=newest")
     assert open_.startswith(BASE + "&conditions%5Bcomment_date%5D%5Bgte%5D=2026-11-30&")
-    for f in ("comments_close_on", "effective_on", "document_number", "abstract"):
+    for f in ("comments_close_on", "effective_on", "document_number", "abstract", "dates"):
         assert f"&fields%5B%5D={f}" in recent and f"&fields%5B%5D={f}" in open_
     assert query_urls("https://example.org/d.json", TODAY, 7)[0].startswith("https://example.org/d.json?conditions")
 
@@ -90,6 +90,26 @@ def test_dates_sentence_is_read_back_by_the_date_rules():
         fresh = classify(Announcement(id=a.id, agency=a.agency, region=a.region, published=a.published, title=a.title,
                                       summary=a.summary, url=a.url), WL)
         assert (fresh.comment_due, fresh.effective) == api, a.title
+
+
+def test_comment_close_before_publication_is_read_from_the_dates_text():
+    """의견 기간 연장 고시: API 의 마감일 칸이 연장 전 고시의 게시일(이 문서의 게시일보다 이름)이면 DATES 문장에서 다시 읽는다."""
+    row = json.loads((FX / "recent.json").read_text(encoding="utf-8"))["results"][0] | {
+        "publication_date": "2026-11-27", "comments_close_on": "2026-10-28",
+        "dates": "The agency is extending the comment period on the draft published October 28, 2026.\n"
+                 "Either electronic or written comments must be submitted by December 28, 2026."}
+    a = doc_to_announcement(row, "FDA", "US")
+    assert a.comment_due == "2026-12-28" and a.summary.endswith("Comments close on 2026-12-28.")
+    fresh = classify(Announcement(id=a.id, agency=a.agency, region=a.region, published=a.published, title=a.title,
+                                  summary=a.summary, url=a.url), WL)
+    assert fresh.comment_due == "2026-12-28"                     # 요약에 적은 문장으로 다시 계산해도 같은 날짜
+    for dates in (None, "", "The draft was published October 28, 2026."):   # 다시 읽을 글이 없거나 게시일 이후 날짜가 없으면 틀린 날짜를 싣지 않는다
+        b = doc_to_announcement(row | {"dates": dates}, "FDA", "US")
+        assert b.comment_due == "" and "Comments close" not in b.summary
+    later = doc_to_announcement(row | {"comments_close_on": "2026-12-15"}, "FDA", "US")
+    assert later.comment_due == "2026-12-15"                     # 게시일 이후의 마감일은 DATES 문장에 다른 날짜가 있어도 API 값 그대로
+    assert comment_close("2026-11-27", "2026-11-27", "") == "2026-11-27"   # 게시일 당일은 그대로
+    assert comment_close("", "2026-11-27", "Comments must be submitted by December 28, 2026.") == ""   # 칸이 비어 있으면 글에서 지어내지 않는다
 
 
 def test_long_abstract_is_cut_but_the_dates_stay():
