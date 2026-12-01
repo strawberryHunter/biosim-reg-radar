@@ -111,15 +111,21 @@ def test_ids_urls_and_dates():
 
 # ---------- 최신 파일 찾기 ----------
 
-def test_candidate_urls_try_this_month_then_last_month_in_both_cases():
+def test_candidate_urls_try_this_month_then_two_months_back_in_both_cases():
     t = "https://example.org/{year}/purplebook-search-{month}-data-download.csv"
     assert candidate_urls(t, "2026-11-05") == [
         "https://example.org/2026/purplebook-search-November-data-download.csv",
         "https://example.org/2026/purplebook-search-november-data-download.csv",
         "https://example.org/2026/purplebook-search-October-data-download.csv",
         "https://example.org/2026/purplebook-search-october-data-download.csv",
+        "https://example.org/2026/purplebook-search-September-data-download.csv",
+        "https://example.org/2026/purplebook-search-september-data-download.csv",
     ]
-    assert candidate_urls(t, "2027-01-03")[2] == "https://example.org/2026/purplebook-search-December-data-download.csv"
+    january = candidate_urls(t, "2027-01-03")                    # 해가 바뀌는 달
+    assert january[0] == "https://example.org/2027/purplebook-search-January-data-download.csv"
+    assert january[2] == "https://example.org/2026/purplebook-search-December-data-download.csv"
+    assert january[4] == "https://example.org/2026/purplebook-search-November-data-download.csv"
+    assert candidate_urls(t, "2027-02-01")[4] == "https://example.org/2026/purplebook-search-December-data-download.csv"
 
 
 class Server:
@@ -160,8 +166,16 @@ def test_falls_back_to_lowercase_month_file_name():
     low = OCT.replace("October", "october")
     server = Server({low: CSV})
     got = source(server).fetch(fetched_on=TODAY)
-    assert len(got) == 8 and server.seen == candidate_urls(TEMPLATE, TODAY)
+    assert len(got) == 8 and server.seen == candidate_urls(TEMPLATE, TODAY)[:4]      # 찾으면 더 오래된 달은 묻지 않는다
     assert got[0].url.startswith(low + "?bla=")
+
+
+def test_month_start_finds_the_file_from_two_months_back():
+    """월초: 이번 달 · 지난달 파일이 아직 없으면 두 달 전 파일을 받는다 (2026-12-01 실제 수집에서 404 로 실패했다)."""
+    server = Server({OCT: CSV})
+    got = source(server).fetch(fetched_on="2026-12-01")
+    assert len(got) == 8 and server.seen[-1] == OCT and len(server.seen) == 5
+    assert [u.rsplit("-search-", 1)[1].split("-")[0] for u in server.seen] == ["December", "december", "November", "november", "October"]
 
 
 def test_all_candidates_missing_raises_404():
