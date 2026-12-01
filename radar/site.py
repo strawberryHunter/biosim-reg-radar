@@ -842,8 +842,19 @@ PAGE_SCRIPT = r"""<script>
       });
       return hit;
     }
+    function agencyFromText(text) {             // 글에서 가장 먼저 나오는 기관. 정식 이름([agency_names]) · 표시 이름은 대소문자 무시, 코드(3자 이상)는 대문자 낱말로만. 없으면 ''
+      var low = text.toLowerCase(), hit = '', at = -1;
+      Object.keys(R.agencies).forEach(function (a) {
+        var names = ((R.agency_names || {})[a] || []).concat(R.agencies[a][1] === a ? [] : [R.agencies[a][1]]), pos = -1;
+        names.forEach(function (n) { var k = low.indexOf(String(n).toLowerCase()); if (k >= 0 && (pos < 0 || k < pos)) pos = k; });
+        var m = a.length >= 3 && /^[A-Z]+$/.test(a) ? new RegExp('(^|[^A-Za-z])' + a + '(?![A-Za-z])').exec(text) : null;
+        if (m && (pos < 0 || m.index + m[1].length < pos)) pos = m.index + m[1].length;
+        if (pos >= 0 && (at < 0 || pos < at)) { at = pos; hit = a; }
+      });
+      return hit;
+    }
     return { detectTopic: detectTopic, detectMolecules: detectMolecules, detectSubjects: detectSubjects, extractDates: extractDates, keepBody: keepBody,
-      classify: classify, agencyFromUrl: agencyFromUrl, outOfScope: outOfScope, sectionOut: sectionOut };
+      classify: classify, agencyFromUrl: agencyFromUrl, agencyFromText: agencyFromText, outOfScope: outOfScope, sectionOut: sectionOut };
   }
   function nextDue(cd, ed, today) {             // 아직 안 지난 날짜 중 가장 가까운 것. 없으면 null
     var out = null;
@@ -1760,14 +1771,15 @@ PAGE_SCRIPT = r"""<script>
   }
 
   // ---------- 소식 추가 ----------
-  var ADD = { bulk: null, koSrc: 'manual' }, ADD_KEEP = 600;   // 붙여넣은 본문은 앞 600자만 남긴다 (미리보기도 남길 글로 분류한다)
+  var ADD = { bulk: null, koSrc: 'manual', last: '' }, ADD_KEEP = 600;   // 붙여넣은 본문은 앞 600자만 남긴다 (미리보기도 남길 글로 분류한다)
   function addRead() {
     var p = parsePaste($('a-paste').value), name = $('a-name').value.trim();
     return { parsed: p, url: p.urls[0] ? p.urls[0].url : '', title: name || (p.urls[0] && p.urls[0].title) || p.body.split('\n')[0].slice(0, 200) || '', body: p.body };
   }
   function addPreview() {
-    var a = addRead(), box = $('a-preview'), sel = $('a-agency'), auto = a.url ? RX.agencyFromUrl(a.url) : '';
-    if (auto && !sel.dataset.touched) sel.value = auto;
+    var a = addRead(), box = $('a-preview'), sel = $('a-agency');
+    var auto = (a.url ? RX.agencyFromUrl(a.url) : '') || RX.agencyFromText(a.title + '\n' + a.body);   // 주소의 사이트 → 원문에 먼저 나오는 기관 → 지난번 기관
+    if (!sel.dataset.touched) sel.value = auto || ADD.last;
     ADD.bulk = a.parsed.bulk ? a.parsed.urls : null;
     $('a-save').textContent = ADD.bulk ? ADD.bulk.length + '건 추가' : '추가';
     box.replaceChildren(); $('a-err').replaceChildren();
@@ -1803,8 +1815,8 @@ PAGE_SCRIPT = r"""<script>
       closeAdd(); toast(n + '건 추가' + (n < ADD.bulk.length ? ' · 이미 있는 ' + (ADD.bulk.length - n) + '건 제외' : '')); go('new'); return;
     }
     if (!a.title) return addError('제목 없음 · 제목이나 원문 필요');
-    if (!agency) return addError('기관 미확인 · 기관 선택 필요');
     if (a.url && dup(a.url)) return addError('이미 있는 소식', dup(a.url));
+    if (!agency) return addError('기관 미확인 · 기관 선택 필요');
     var key = addDoc(a.title, a.url, a.body, agency, $('a-ko').value.trim(), ADD.koSrc);
     try { localStorage.setItem('regradar-last-agency', agency); } catch (e) { /* 기억 못 해도 추가는 됨 */ }
     closeAdd(); toast('추가함'); clearFilters(); state.q = ''; $('f-q').value = ''; OPEN_NEXT = key; go('new');
@@ -1813,10 +1825,10 @@ PAGE_SCRIPT = r"""<script>
     if (!RX) return;
     closeSheet(); closeMenu(); lastFocus = document.activeElement;
     ['a-paste', 'a-name', 'a-ko'].forEach(function (id) { $(id).value = ''; });
-    var sel = $('a-agency'); sel.replaceChildren(); option(sel, '', '자동 (주소로 판정)');
+    var sel = $('a-agency'); sel.replaceChildren(); option(sel, '', '자동 (주소 · 원문으로 판정)');
     Object.keys(R.agencies).forEach(function (k) { option(sel, k, k === R.agencies[k][1] ? k : k + ' · ' + R.agencies[k][1]); });
-    delete sel.dataset.touched; ADD.koSrc = 'manual'; $('a-ko-src').hidden = true;
-    try { var last = localStorage.getItem('regradar-last-agency'); if (last && R.agencies[last]) sel.value = last; } catch (e) { /* 없으면 자동 */ }
+    delete sel.dataset.touched; ADD.koSrc = 'manual'; ADD.last = ''; $('a-ko-src').hidden = true;
+    try { var last = localStorage.getItem('regradar-last-agency'); if (last && R.agencies[last]) ADD.last = last; } catch (e) { /* 없으면 자동 */ }
     $('a-sum').hidden = !APP.sample; addPreview();
     var box = $('addbox'); box.inert = false; box.classList.add('on'); $('scrim').classList.add('on'); behind(true); $('a-paste').focus();
   }

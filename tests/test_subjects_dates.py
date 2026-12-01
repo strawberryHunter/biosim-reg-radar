@@ -55,6 +55,7 @@ def test_rules_for_page_carries_what_the_page_classifier_needs():
     r = rules_for_page(WL)
     assert r["topics"] == WL["topics"] and r["regions"] == WL["regions"]["weights"] and r["thresholds"] == WL["thresholds"]
     assert r["agencies"]["MFDS"] == ["KR", "식약처", "mfds.go.kr"] and r["dates"]["window"] == 60
+    assert r["agency_names"]["MFDS"][0] == "식품의약품안전처" and set(r["agency_names"]) <= set(r["agencies"])
     assert set(r["checklists"]) == set(WL["topics"])                               # 유형마다 할 일 목록이 있다
 
 
@@ -63,6 +64,8 @@ def test_rules_for_page_carries_what_the_page_classifier_needs():
     ({"subjects": {"임상": "clinical"}}, "[subjects] 임상"),
     ({"checklists": {"approval": "RA: 확인"}}, "[checklists] approval"),
     ({"agencies": {"FDA": ["US"]}}, "[agencies] FDA"),
+    ({"agency_names": {"FDA": "Food and Drug Administration"}}, "[agency_names] FDA"),
+    ({"agency_names": {"XYZ": ["Some Agency"]}}, "[agency_names] XYZ"),
     ({"deadlines": {"effective_soon_days": "30"}}, "[deadlines] effective_soon_days"),
 ])
 def test_watchlist_problems_in_new_sections_are_explained(patch, expected):
@@ -70,7 +73,7 @@ def test_watchlist_problems_in_new_sections_are_explained(patch, expected):
 
 
 def test_sections_are_optional():
-    wl = {k: v for k, v in WL.items() if k not in ("subjects", "checklists", "agencies", "deadlines")}
+    wl = {k: v for k, v in WL.items() if k not in ("subjects", "checklists", "agencies", "agency_names", "deadlines")}
     assert watchlist_problems(wl) == []
     a = classify(Announcement(id="x", agency="FDA", region="US", published="2026-11-24", title="Draft guidance", summary="", url=""), wl)
     assert a.subjects == []

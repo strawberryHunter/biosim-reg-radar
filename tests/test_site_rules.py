@@ -203,6 +203,17 @@ def test_address_inside_a_pasted_document_is_not_the_notice_address(tmp_path):
     assert kr["urls"] == [] and kr["body"].startswith("일부개정고시(안) 행정예고\n2027년 1월 30일까지")
 
 
+def test_agency_from_pasted_text(tmp_path):
+    """주소 없이 원문만 붙여넣어도 글에서 가장 먼저 나오는 기관을 고른다. 예전: 기관을 손으로 고르거나, 지난번 기관이 그대로 들어갔다."""
+    got = js(tmp_path, ["rx.agencyFromText", "Draft Guidance\nAGENCY: Food and Drug Administration, HHS."],
+             ["rx.agencyFromText", "At its monthly meeting, EMA’s safety committee (PRAC) reviewed the ICH guideline"],
+             ["rx.agencyFromText", "식품의약품안전처 공고 제2026-000호"], ["rx.agencyFromText", "식약처는 개정안을 행정예고함"],
+             ["rx.agencyFromText", "Health Canada has completed a safety review"], ["rx.agencyFromText", "The FDA and the EMA agreed"],
+             ["rx.agencyFromText", "people who attended, which was held"], ["rx.agencyFromText", "World Health Organization prequalification"],
+             ["rx.agencyFromText", ""])
+    assert got == ["FDA", "EMA", "MFDS", "MFDS", "HC", "FDA", "", "WHO", ""]
+
+
 def test_page_clips_text_like_python(tmp_path):
     from radar.feedparse import clip_text
     texts = ["short", "alpha, beta gamma", "alpha, beta gamma delta", "nospacesatallinthisverylongword", "one two  three four five six", "가나다 라마바 사아자 차카타 파하"]

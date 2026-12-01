@@ -97,6 +97,19 @@ WHO  = ["INT", "WHO", "who.int"]
 ICH  = ["INT", "ICH", "ich.org"]
 TGA  = ["AU", "TGA", "tga.gov.au"]
 
+[agency_names]
+# (선택) 기관 = ["원문에 나오는 정식 이름", ...]. "소식 추가" 에 주소 없이 원문만 붙여넣으면 글에서 가장 먼저 나오는 기관을 고른다.
+# 기관 코드(3자 이상, 대문자 낱말)와 [agencies] 의 표시 이름은 여기 적지 않아도 찾는다.
+FDA  = ["Food and Drug Administration"]
+EMA  = ["European Medicines Agency"]
+MFDS = ["식품의약품안전처", "Ministry of Food and Drug Safety"]
+PMDA = ["Pharmaceuticals and Medical Devices Agency", "医薬品医療機器総合機構"]
+NMPA = ["National Medical Products Administration", "国家药品监督管理局"]
+HC   = ["Santé Canada"]
+WHO  = ["World Health Organization"]
+ICH  = ["International Council for Harmonisation"]
+TGA  = ["Therapeutic Goods Administration"]
+
 [deadlines]
 # 홈페이지에서 "임박" 으로 보는 기간(일). 점수에는 쓰지 않는다. 맨 위 카드·숫자 줄·"시행 임박" 메뉴가 이 값을 쓴다.
 effective_soon_days = 30
