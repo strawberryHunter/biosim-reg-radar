@@ -95,7 +95,7 @@ def test_dates_sentence_is_read_back_by_the_date_rules():
 def test_long_abstract_is_cut_but_the_dates_stay():
     row = json.loads((FX / "recent.json").read_text(encoding="utf-8"))["results"][0] | {"abstract": "word " * 400}
     a = doc_to_announcement(row, "FDA", "US")
-    assert len(a.summary) < 560 and a.summary.endswith("Comments close on 2027-01-26.")
+    assert len(a.summary) < 560 and a.summary.endswith("word… Comments close on 2027-01-26.")   # 초록은 낱말 사이에서 끊고 "…", 날짜 문장은 그 뒤
 
 
 def test_document_type_gives_the_topic_only_when_the_title_does_not():

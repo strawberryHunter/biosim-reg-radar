@@ -474,6 +474,7 @@ footer { margin-top: 32px; color: var(--muted); font-size: var(--t13); }
   padding: calc(16px + env(safe-area-inset-top, 0px)) max(20px, env(safe-area-inset-right, 0px)) 14px 20px; }
 .sh > div { flex: 1; min-width: 0; display: grid; gap: 8px; }
 .sh .iconbtn { width: 36px; height: 36px; }
+.smeta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .sh h2 { margin: 0; font-size: var(--t19); line-height: 1.4; letter-spacing: -0.01em; }
 .sb { flex: 1; overflow-y: auto; padding: 16px max(20px, env(safe-area-inset-right, 0px)) 20px 20px; display: grid; gap: 20px; align-content: start; }
 .sf { border-top: 1px solid var(--line); display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
@@ -717,7 +718,7 @@ PAGE_BODY = """<div class="app">
 </div>
 <div class="scrim" id="scrim"></div>
 <aside id="sheet" role="dialog" aria-modal="true" aria-labelledby="s-title" inert>
-  <div class="sh"><div><div class="chead" id="s-head"></div><h2 id="s-title"></h2></div>
+  <div class="sh"><div><div class="chead" id="s-head"></div><h2 id="s-title"></h2><div class="smeta" id="s-meta"></div></div>
     <button type="button" class="iconbtn" id="s-star" aria-label="저장" title="저장" data-icon="bookmark"></button>
     <button type="button" class="iconbtn" id="s-x" aria-label="닫기" data-icon="close"></button></div>
   <div class="sb" id="s-body"></div>
@@ -1488,7 +1489,8 @@ PAGE_SCRIPT = r"""<script>
     }
     b.appendChild(ta);
     if (i.summary) {
-      var d = el('details', 'excerpt'); d.appendChild(el('summary', null, '원문 발췌')); d.appendChild(el('p', null, i.summary)); b.appendChild(d);
+      var d = el('details', 'excerpt'); d.open = !n.ko;   // 요약이 아직 없으면 펼쳐 둔다 (무슨 문서인지 알 수 있는 글이 이것뿐)
+      d.appendChild(el('summary', null, '원문 발췌')); d.appendChild(el('p', null, i.summary)); b.appendChild(d);
     }
     return b;
   }
@@ -1618,6 +1620,7 @@ PAGE_SCRIPT = r"""<script>
     });
     b.appendChild(st);
     var ta = el('textarea'); ta.id = 's-note'; ta.placeholder = '메모'; ta.setAttribute('aria-label', '메모'); ta.value = t.note || ''; ta.disabled = !APP.canWrite;
+    ta.style.minHeight = '42px'; ta.style.height = (20 + 22 * Math.min(4, ta.value.split('\n').length)) + 'px';   // 맨 위 칸이라 낮게: 적힌 줄 수만큼, 4줄까지
     ta.addEventListener('change', function () { saveTriage(i.key, triStatus(i), ta.value); });
     b.appendChild(ta); b.appendChild(el('div', 'who', whoText(t)));
     return b;
@@ -1662,9 +1665,14 @@ PAGE_SCRIPT = r"""<script>
     OPEN = i;
     var h = $('s-head'); h.replaceChildren(); head(h, i);
     $('s-title').textContent = i.title;
+    var meta = $('s-meta'); meta.replaceChildren(prioTag(i), statusLine(i));   // 카드와 같은 줄: 다음으로 넘기며 볼 때 등급 · 일정 · 유형이 스크롤 없이 보인다
+    if (i.scoped) meta.insertBefore(el('span', 'tag', '범위 밖'), meta.lastChild);
     var body = $('s-body'), keep = body.scrollTop, same = body.dataset.key === i.key; body.dataset.key = i.key;
-    body.replaceChildren.apply(body, [summaryBlock(i), datesBlock(i), todoBlock(i), changeBlock(i), scoreBlock(i), APP.db ? triageBlock(i) : null, sourceBlock(i)].filter(Boolean));
+    var a = document.activeElement, tri = same && a && a.classList.contains('stb') && body.contains(a);   // 검토 버튼을 누른 뒤 다시 그려도 초점을 그 자리에 둔다
+    // 검토가 맨 위: 소식마다 굴려 내려가지 않고 표시한다 (2026-12-01 실제 54건으로 재 보니 검토 칸이 화면 아래 1205px 에 있었다)
+    body.replaceChildren.apply(body, [APP.db ? triageBlock(i) : null, summaryBlock(i), datesBlock(i), todoBlock(i), changeBlock(i), scoreBlock(i), sourceBlock(i)].filter(Boolean));
     body.scrollTop = same ? keep : 0;
+    if (tri) { var on = body.querySelector('.stb[aria-pressed="true"]'); if (on) on.focus(); }
     var g = $('s-go'); g.hidden = !i.url; if (i.url) g.href = i.url; else g.removeAttribute('href');
     $('s-copy').hidden = !i.url;
     syncMarks(); syncStep();

@@ -261,6 +261,9 @@ def test_page_is_an_app_with_sidebar_views_and_detail_sheet():
     assert "c.dataset.more = more.map(" in script and "(c.dataset.more || '')" in script                          # 묶인 소식을 열면 그 묶음 카드를 표시
     assert not re.search(r"catch\(function \(\w*\) \{\s*(/\*.*?\*/)?\s*\}\)", script)                           # 오류를 버리는 빈 catch 없음
     assert "row('피드 기본 유형', '유형 단어 없음', '유형 → ' + topicName(i.topic), true)" in script                 # 피드 기본 유형을 따른 소식의 근거
+    assert "[APP.db ? triageBlock(i) : null, summaryBlock(i), datesBlock(i)" in script                               # 상세: 검토가 맨 위 (소식마다 굴려 내려가지 않게)
+    assert 'id="s-meta"' in body and "meta.replaceChildren(prioTag(i), statusLine(i))" in script                   # 상세 제목 아래에 카드와 같은 등급 · 일정 줄
+    assert "d.open = !n.ko" in script                                                                                # 요약이 없으면 원문 발췌를 펼쳐 둔다
     assert 'id="s-prev"' in body and 'id="s-next"' in body and "stepSheet(e.key === 'ArrowLeft' ? -1 : 1)" in script   # 서랍 이전 · 다음 + ← →
     assert "splitLows(groups, state.view === 'new' && !state.q && !anyFilter())" in script and "'낮음 ' + sp.n + '건'" in script   # 첫 화면의 낮음 한 줄
     assert script.count("behind(true)") == 2 and script.count("behind(false)") == 2 and ".numb.cur { border-bottom-color: var(--brand); }" in site.PAGE_HEAD   # 뒤 화면 잠금, 숫자 줄 밑줄

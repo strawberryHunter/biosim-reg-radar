@@ -21,7 +21,7 @@ import urllib.request
 from datetime import date, timedelta
 from typing import Callable
 
-from .feedparse import SECTION_MAX_CHARS, SUMMARY_MAX_CHARS
+from .feedparse import SECTION_MAX_CHARS, clip_text
 from .fetch import RetryPolicy, ValidatorCache, download
 from .models import Announcement
 
@@ -70,7 +70,7 @@ def doc_to_announcement(row: dict, agency: str, region: str) -> Announcement:
         raise ValueError(f"연방관보 응답 형식이 다릅니다: 문서 {row.get('document_number') or '(번호 없음)'} 에 {missing} 없음")
     close, effective = _date_field(row, "comments_close_on"), _date_field(row, "effective_on")
     kind = str(row.get("type") or "")
-    abstract = " ".join(str(row.get("abstract") or "").split())[:SUMMARY_MAX_CHARS]
+    abstract = clip_text(" ".join(str(row.get("abstract") or "").split()))
     return Announcement(
         id=f"FR-{row['document_number']}", agency=agency, region=region,
         published=_date_field(row, "publication_date"), title=" ".join(str(row["title"]).split()),

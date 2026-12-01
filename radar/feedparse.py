@@ -59,6 +59,18 @@ def to_utf8(data: bytes, charset_hint: str | None = None) -> bytes:
 
 # ---------- 텍스트 ----------
 
+def clip_text(text: str, limit: int = SUMMARY_MAX_CHARS) -> str:
+    """limit 자를 넘는 글은 마지막 낱말 경계에서 자르고 "…" 를 붙인다 (낱말 가운데에서 끊지 않는다). 결과는 limit 자를 넘지 않는다.
+
+    뒤쪽 절반에 공백이 없는 글(일본어 등)은 limit 자에 맞춰 자른다."""
+    if len(text) <= limit:
+        return text
+    cut = text[:limit - 1]
+    if text[limit - 1] != " " and " " in cut[limit // 2:]:   # 낱말 가운데에서 끊겼으면 그 낱말을 뺀다
+        cut = cut.rsplit(" ", 1)[0]
+    return cut.rstrip(" ,;:") + "…"
+
+
 def clean_text(raw: str | None) -> str:
     """HTML 태그·엔티티를 걷어내고 공백을 한 칸으로 줄인다. 이중 이스케이프(&amp;amp;)까지 푼다."""
     text = html.unescape(raw or "")
@@ -146,7 +158,7 @@ def _to_announcement(el: ET.Element, agency: str, region: str, language: str, fe
     title = clean_text(_child_text(el, "title")) or NO_TITLE
     link = _entry_link(el)
     published = _entry_date(el)
-    summary = clean_text(_child_text(el, "description", "summary", "content"))[:SUMMARY_MAX_CHARS]
+    summary = clip_text(clean_text(_child_text(el, "description", "summary", "content")))
     raw_id = _child_text(el, "guid", "id") or link or _fallback_id(agency, title, published or fetched_on)
     return Announcement(
         id=raw_id, agency=agency, region=region, published=published or fetched_on,
