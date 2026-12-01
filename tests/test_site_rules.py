@@ -186,7 +186,21 @@ def test_brief_text_and_paste_parsing(tmp_path):
     assert text == "[브리핑] 1건\n\n■ 핵심\n1. 핵심 하나\n\n■ FDA (1건)\n- T1\n  상호교체 · 영향도 높음 12점\n  요약: 첫 줄 / 둘째 줄\n  할 일: RA · 검토\n  https://example.org/1\n"
     assert one == {"urls": [{"url": "https://www.fda.gov/a", "title": ""}], "body": "", "bulk": False}
     assert many["bulk"] and many["urls"] == [{"url": "https://www.fda.gov/a", "title": "Draft guidance"}, {"url": "https://www.ema.europa.eu/b", "title": ""}]
-    assert not mixed["bulk"] and mixed["body"] == "제목 줄\n셋째 줄" and mixed["urls"][0]["url"] == "https://example.org/x"
+    assert not mixed["bulk"] and mixed["urls"] == [] and mixed["body"] == "제목 줄\n본문 줄 https://example.org/x 참고\n셋째 줄"
+
+
+def test_address_inside_a_pasted_document_is_not_the_notice_address(tmp_path):
+    """원문 안의 문장에 든 주소(의견 제출처 등)는 본문이다. 예전: 그 줄이 소식의 제목 · 주소가 됐다."""
+    doc = ("Draft Guidance for Industry; Availability\nAGENCY: Example Agency.\n"
+           "Federal eRulemaking Portal: https://www.regulations.gov. Follow the instructions for submitting comments.")
+    inside, own_line, first_line, kr = js(
+        tmp_path, ["parsePaste", doc], ["parsePaste", "제목 줄\nhttps://www.fda.gov/a\n본문 줄"],
+        ["parsePaste", "Draft guidance - https://www.fda.gov/a\n본문 줄 https://example.org/x 참고\n셋째 줄"],
+        ["parsePaste", "일부개정고시(안) 행정예고\n2027년 1월 30일까지 통합입법예고시스템(http://opinion.lawmaking.go.kr)을 통하여 의견 제출"])
+    assert inside["urls"] == [] and inside["body"] == doc and not inside["bulk"]
+    assert own_line["urls"] == [{"url": "https://www.fda.gov/a", "title": ""}] and own_line["body"] == "제목 줄\n본문 줄"
+    assert first_line["urls"] == [{"url": "https://www.fda.gov/a", "title": "Draft guidance"}] and first_line["body"] == "본문 줄 https://example.org/x 참고\n셋째 줄"
+    assert kr["urls"] == [] and kr["body"].startswith("일부개정고시(안) 행정예고\n2027년 1월 30일까지")
 
 
 def test_agency_from_url(tmp_path):

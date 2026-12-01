@@ -967,9 +967,14 @@ PAGE_SCRIPT = r"""<script>
   }
   function parsePaste(text) {                   // 붙여넣은 글 → {urls: [{url, title}], body}. 주소만 여러 줄이면 여러 건
     var lines = String(text || '').split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean), urls = [], rest = [];
-    lines.forEach(function (line) {
+    var found = lines.map(function (line) {
       var m = /https?:\/\/[^\s<>"']+/.exec(line);
-      if (m) urls.push({ url: m[0], title: line.replace(m[0], '').replace(/^[\s\-–—|·:,\t]+|[\s\-–—|·:,\t]+$/g, '') });
+      return m ? { url: m[0], title: line.replace(m[0], '').replace(/^[\s\-–—|·:,\t]+|[\s\-–—|·:,\t]+$/g, '') } : null;
+    });
+    // 모든 줄에 주소가 있으면 주소 목록. 글이 섞여 있으면 원문이다: 주소만 있는 줄과 "제목 + 주소" 꼴의 첫 줄만 소식 주소이고, 문장 안의 주소는 본문에 둔다
+    var list = found.every(Boolean);
+    lines.forEach(function (line, n) {
+      if (found[n] && (list || !found[n].title || n === 0)) urls.push(found[n]);
       else rest.push(line);
     });
     return { urls: urls, body: rest.join('\n'), bulk: urls.length >= 2 && !rest.length };
