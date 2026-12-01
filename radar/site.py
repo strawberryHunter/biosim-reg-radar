@@ -1785,12 +1785,17 @@ PAGE_SCRIPT = r"""<script>
   function addPreview() {
     var a = addRead(), box = $('a-preview'), sel = $('a-agency');
     var auto = (a.url ? RX.agencyFromUrl(a.url) : '') || RX.agencyFromText(a.title + '\n' + a.body);   // 주소의 사이트 → 원문에 먼저 나오는 기관 → 지난번 기관
-    if (!sel.dataset.touched) sel.value = auto || ADD.last;
+    if (!sel.dataset.touched) sel.value = a.parsed.bulk ? '' : auto || ADD.last;   // 여러 건은 건마다 정한다. 기관 칸은 못 정한 건에만 쓰므로 고르기 전에는 비워 둔다
     ADD.bulk = a.parsed.bulk ? a.parsed.urls : null;
     $('a-name').placeholder = ADD.bulk ? '' : a.title;   // 제목 칸을 비워 두면 쓰일 제목 (원문의 첫 줄)
     $('a-save').textContent = ADD.bulk ? ADD.bulk.length + '건 추가' : '추가';
     box.replaceChildren(); $('a-err').replaceChildren();
-    if (ADD.bulk) { box.appendChild(el('span', 'tag info', '주소 ' + ADD.bulk.length + '건')); return; }
+    if (ADD.bulk) {
+      box.appendChild(el('span', 'tag info', '주소 ' + ADD.bulk.length + '건'));
+      var unknown = sel.value ? 0 : ADD.bulk.filter(function (u) { return !(RX.agencyFromUrl(u.url) || RX.agencyFromText(u.title)); }).length;
+      if (unknown) box.appendChild(el('span', 'tag', '기관 미확인 ' + unknown + '건'));   // 기관 칸에서 고르면 이 건들에 들어간다
+      return;
+    }
     if (!a.title && !a.body) { box.appendChild(el('span', 'who', '붙여넣으면 분류 표시')); return; }
     var region = sel.value && R.agencies[sel.value] ? R.agencies[sel.value][0] : '', c = RX.classify(a.title, RX.keepBody(a.title, a.body, ADD_KEEP), region, a.url);
     box.appendChild(el('span', 'tag ' + c.priority, PRIO[c.priority] + ' ' + c.score));
@@ -1818,7 +1823,7 @@ PAGE_SCRIPT = r"""<script>
     function dup(url) { return ITEMS.filter(function (i) { return i.url && i.url === url; })[0]; }
     if (ADD.bulk) {
       var n = 0;
-      ADD.bulk.forEach(function (u) { if (!dup(u.url)) { addDoc(u.title || u.url.replace(/^https?:\/\//, ''), u.url, '', RX.agencyFromUrl(u.url), '', ''); n++; } });
+      ADD.bulk.forEach(function (u) { if (!dup(u.url)) { addDoc(u.title || u.url.replace(/^https?:\/\//, ''), u.url, '', RX.agencyFromUrl(u.url) || RX.agencyFromText(u.title) || agency, '', ''); n++; } });   // 기관: 주소 → 제목 → 기관 칸
       closeAdd(); toast(n + '건 추가' + (n < ADD.bulk.length ? ' · 이미 있는 ' + (ADD.bulk.length - n) + '건 제외' : '')); go('new'); return;
     }
     if (!a.title) return addError('제목 없음 · 제목이나 원문 필요');
