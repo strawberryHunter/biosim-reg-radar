@@ -72,7 +72,7 @@ def apply_rules(row: dict, text: str | None, wl: dict) -> dict:
                               title=row["title"], summary=text or "", url=row["url"] or "", section=row.get("section") or "",
                               default_topic=row.get("default_topic") or ""), wl)
     if text is None:
-        if detect_topic(a.title) == "other":
+        if detect_topic(a.title) == "other" and not a.default_topic:
             a.topic = row["topic"]
         a.biosimilar = a.biosimilar or bool(row["biosimilar"])
         if not a.molecules and not a.biosimilar and out_of_scope(a.title, a.url, wl.get("scope", {}), a.section):
@@ -811,8 +811,7 @@ PAGE_SCRIPT = r"""<script>
     }
     function classify(title, summary, region, url, section, defaultTopic) { // radar.classify.classify 와 같은 순서
       var text = title + ' ' + (summary || ''), topic = detectTopic(title);
-      if (topic === 'other') topic = detectTopic(text);
-      if (topic === 'other' && defaultTopic) topic = defaultTopic;   // 유형 단어가 없으면 피드의 기본 유형
+      if (topic === 'other') topic = defaultTopic || detectTopic(text);   // 제목에 유형 단어가 없으면 피드 · 문서 종류가 먼저, 본문은 그다음
       else if (topic === 'guidance_final' && defaultTopic === 'guidance_draft') topic = 'guidance_draft';   // 초안만 싣는 피드: 최종으로 읽혀도 초안
       var mols = detectMolecules(title), bio = bioRx.test(text);
       var out = !mols.length && !bio && outOfScope(title, url, section);
@@ -1582,7 +1581,7 @@ PAGE_SCRIPT = r"""<script>
   function scoreBlock(i) {
     var b = blk('영향도 근거'), why = el('div', 'why');
     if (i.scoped) why.appendChild(row('범위 밖', RX.sectionOut(i.section) ? '피드 분류 ' + i.section : '의약품 아닌 소식', '유형 → 기타', true));
-    else if (i.default_topic && i.topic === i.default_topic && RX.detectTopic(i.title + ' ' + i.summary) === 'other')   // 제목 · 본문에 유형 단어가 없어 피드 설정을 따른 소식
+    else if (i.default_topic && i.default_topic !== 'other' && i.topic === i.default_topic && RX.detectTopic(i.title) === 'other')   // 제목에 유형 단어가 없어 피드 · 문서 종류를 따른 소식
       why.appendChild(row('피드 기본 유형', '유형 단어 없음', '유형 → ' + topicName(i.topic), true));
     scoreParts(R, BONUS, i).forEach(function (p) {
       if (p[0] === 'topic') why.appendChild(row('유형', topicName(i.topic), p[1] + '점'));

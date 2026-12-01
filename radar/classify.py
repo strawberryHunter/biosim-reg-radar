@@ -297,9 +297,12 @@ def rate(a: Announcement, wl: dict) -> Announcement:
 
 def classify(a: Announcement, wl: dict) -> Announcement:
     text = f"{a.title} {a.summary}"
-    a.topic = detect_topic(a.title) if detect_topic(a.title) != "other" else detect_topic(text)
-    if a.topic == "other" and a.default_topic:
-        a.topic = a.default_topic   # 유형 단어가 없으면 피드의 기본 유형 (회수 전용 피드의 공지는 "recall" 이 없어도 안전성)
+    a.topic = detect_topic(a.title)
+    if a.topic == "other":
+        # 제목에 유형 단어가 없으면 피드 · 문서 종류의 기본 유형이 먼저, 본문은 기본 유형이 없을 때만 읽는다.
+        # 본문의 단어는 문서 성격이 아닐 때가 많다 (규칙 초록의 "safety", 자격 박탈 명령 초록의 "approved").
+        # 기본 유형이 "other" 면 본문을 읽지 않고 기타로 둔다.
+        a.topic = a.default_topic or detect_topic(text)
     elif a.topic == "guidance_final" and a.default_topic == "guidance_draft":
         a.topic = "guidance_draft"  # 초안만 싣는 피드(의견수렴 목록 · 규칙안): 제목에 "draft" 가 없어 최종으로 읽혀도 초안이다
     mol_cfg = wl["molecules"]
