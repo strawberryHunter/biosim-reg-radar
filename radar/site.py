@@ -1430,11 +1430,11 @@ PAGE_SCRIPT = r"""<script>
     }
   }
   function exportRows(rows) {         // Excel · CSV 로 나가는 표
-    var out = [['기관', '국가', '문서 유형', '제목', '영향도', '점수', '성분', '주제', '게시일', '의견 마감', '시행일', '담당', '권장 조치', '검토', '메모', '요약', '링크']];
+    var out = [['기관', '국가', '문서 유형', '제목', '영향도', '점수', '성분', '주제', '게시일', '의견 마감', '시행일', '담당', '권장 조치', '검토', '메모', '요약', '링크', '범위']];   // 새 열은 맨 끝에만 붙인다 (앞 열의 자리가 바뀌면 붙여넣는 쪽 표가 어긋난다)
     rows.forEach(function (i) {
       var t = S.triage[i.key] || {};
       out.push([i.agency, regionName(i.region), topicName(i.topic), i.title, PRIO[i.priority], i.score, i.molecules.join(', '), i.subjects.join(', '),
-        i.published, i.cd, i.ed, i.owner, i.action, APP.db ? TRI_LABEL[triStatus(i)] : '', t.note || '', note(i.key).ko || '', i.url]);
+        i.published, i.cd, i.ed, i.owner, i.action, APP.db ? TRI_LABEL[triStatus(i)] : '', t.note || '', note(i.key).ko || '', i.url, i.scoped ? '범위 밖' : '']);
     });
     return out;
   }

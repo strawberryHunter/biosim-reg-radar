@@ -36,6 +36,8 @@ def ann(title: str, region: str = "KR", url: str = "https://example.org/x") -> A
     ("SYN Notifications for a New Dietary Ingredient; Guidance for Industry; Availability", "", True),
     ("Validation of SYN In Vitro Diagnostic Devices; Guidance for Industry; Availability", "", True),
     ("SYN Robotically-Assisted Surgical Devices-Premarket Submissions; Draft Guidance; Availability", "", True),
+    ("2027 SYN Biological Device Application Approvals", "", True),                                      # 기기 승인 목록 페이지가 "허가 · 보통" 으로 새던 것
+    ("2027 SYN Biological License Application Approvals", "", False),                                    # 생물의약품 허가 목록은 그대로
     ("SYN Delivery Performance for Devices Intended To Deliver Drugs and Biological Products; Draft Guidance", "", False),   # 약물 전달 기기(자동주사기)는 그대로
     ("Food and Drug Administration SYN User Fee Rates for Fiscal Year 2027", "", False),               # 기관 이름의 Food 는 아님
     ("Voluntary Nationwide Recall of Ibuprofen 800mg Tablets", "http://www.fda.gov/safety/recalls/x", False),

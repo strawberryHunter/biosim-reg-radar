@@ -331,3 +331,10 @@ def test_page_wording_stays_terse():
     assert "개인 프로젝트 · 셀트리온과 무관" in site.PAGE_BODY
     home = site.PAGE_BODY[site.PAGE_BODY.index('id="v-list"'):site.PAGE_BODY.index('id="v-brief"')]
     assert "<p" not in home.replace('<p class="hero-why"', "")          # 첫 화면에는 문단이 없다 (맨 위 카드의 근거 한 줄만)
+
+
+def test_export_table_ends_with_scope_column():
+    """Excel · CSV 로 나가는 표: 앞 17열의 자리는 그대로이고 맨 끝이 '범위' 열이다 (범위 밖 소식만 '범위 밖', 나머지는 빈 칸)."""
+    script = site.PAGE_SCRIPT
+    assert "'담당', '권장 조치', '검토', '메모', '요약', '링크', '범위']]" in script
+    assert "i.url, i.scoped ? '범위 밖' : '']);" in script
