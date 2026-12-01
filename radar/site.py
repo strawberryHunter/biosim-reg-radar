@@ -1027,6 +1027,13 @@ PAGE_SCRIPT = r"""<script>
   function countLabel(total, view, soonCount, soonDays) {   // 목록 제목 옆 건수. "의견수렴 중" 은 마감 임박 건수를 같이 적는다 (첫 화면 숫자 "의견 마감 임박" 이 여는 화면)
     return total + '건' + (view === 'consult' && soonCount > 0 ? ' · ' + soonDays + '일 안 마감 ' + soonCount + '건' : '');
   }
+  function stepPlace(keys, openKey, last) {   // 서랍의 이전 · 다음이 갈 자리(없으면 -1). 열린 소식이 목록에서 빠졌으면(검토 표시로 거르기에서 벗어남) 빠지기 전 자리 last = { key, at } 를 기준으로 한다
+    var at = keys.indexOf(openKey), n = keys.length;
+    if (at >= 0) return { at: at, prev: at - 1, next: at + 1 < n ? at + 1 : -1, gone: false };
+    if (!last || last.key !== openKey) return { at: -1, prev: -1, next: -1, gone: false };
+    var slot = Math.min(last.at, n);          // 빠진 자리로 올라온 소식이 "다음"
+    return { at: -1, prev: slot - 1, next: slot < n ? slot : -1, gone: true };
+  }
   function storeChip(loaded, db, canWrite) {   // 기록 위치 표시. 팀 기록을 볼 수만 있는 사람의 저장은 그 브라우저에 남는다
     return !loaded ? '불러오는 중' : !db ? '이 브라우저 기록' : canWrite ? '팀 공유' : '팀 공유 · 보기';
   }
@@ -1722,15 +1729,20 @@ PAGE_SCRIPT = r"""<script>
     markSelected(); if (!same) $('s-x').focus();
   }
   function behind(on) { document.querySelector('.app').inert = on; }   // 서랍 · 추가 창이 열린 동안 뒤 화면은 Tab · 클릭이 닿지 않는다
-  function stepAt() { for (var k = 0; k < SHOWN.length; k++) if (OPEN && SHOWN[k].key === OPEN.key) return k; return -1; }   // 지금 목록에서 열린 소식의 자리
+  var STEP = null;                    // 열린 소식이 목록에 있던 마지막 자리 { key, at }
+  function stepNow() {                // 지금 목록에서 열린 소식의 자리와 이전 · 다음
+    var p = stepPlace(SHOWN.map(function (i) { return i.key; }), OPEN ? OPEN.key : '', STEP);
+    if (p.at >= 0) STEP = { key: OPEN.key, at: p.at };
+    return p;
+  }
   function syncStep() {               // 서랍 바닥의 "n / N" · 이전 · 다음. 목록에 없는 소식(맨 위 카드로 연 지난 소식 등)이면 꺼 둔다
-    var at = stepAt();
-    $('s-pos').textContent = at < 0 ? '' : (at + 1) + ' / ' + SHOWN.length;
-    $('s-prev').disabled = at <= 0; $('s-next').disabled = at < 0 || at >= SHOWN.length - 1;
+    var p = stepNow();                // 검토 표시로 목록에서 빠진 소식은 "– / N": 이전 · 다음은 빠진 자리에서 이어 간다
+    $('s-pos').textContent = p.at >= 0 ? (p.at + 1) + ' / ' + SHOWN.length : p.gone ? '– / ' + SHOWN.length : '';
+    $('s-prev').disabled = p.prev < 0; $('s-next').disabled = p.next < 0;
   }
   function stepSheet(dir) {           // 서랍을 닫지 않고 목록의 앞 · 뒤 소식으로
-    var at = stepAt(), to = SHOWN[at + dir], had = document.activeElement;
-    if (at < 0 || !to) return;
+    var p = stepNow(), to = SHOWN[dir < 0 ? p.prev : p.next], had = document.activeElement;
+    if (!to) return;
     openSheet(to);
     if (had && (had.id === 's-prev' || had.id === 's-next') && !had.disabled) had.focus();   // 같은 버튼을 이어서 누를 수 있게
   }
@@ -1752,7 +1764,7 @@ PAGE_SCRIPT = r"""<script>
   }
   function closeSheet() {
     if (!OPEN) return;
-    OPEN = null; var sh = $('sheet'); sh.classList.remove('on'); sh.inert = true; delete $('s-body').dataset.key;
+    OPEN = null; STEP = null; var sh = $('sheet'); sh.classList.remove('on'); sh.inert = true; delete $('s-body').dataset.key;
     $('scrim').classList.remove('on'); behind(false); markSelected();
     if (lastFocus && document.contains(lastFocus)) lastFocus.focus();
   }
