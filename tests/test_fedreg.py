@@ -190,6 +190,25 @@ def test_collect_skips_paperwork_notices_and_keeps_per_document_topics(tmp_path)
     assert topics["1"] == "safety"                                              # 문서가 주지 않으면 피드 설정
 
 
+def test_abstract_words_do_not_decide_the_topic(tmp_path):
+    """관보 초록의 단어("approved" · "safety")는 유형을 정하지 않는다: 제목 → 문서 종류 → 고시는 기타. 피드 설정이 없을 때의 기본값이다."""
+    rows = json.loads((FX / "recent.json").read_text(encoding="utf-8"))["results"]
+    notice, rule = rows[0], rows[5]
+    docs = [notice | {"document_number": "2026-91001", "title": "SYN Person; Final Debarment Order",
+                      "abstract": "Synthetic. Conduct relating to an approved drug product."},
+            rule | {"document_number": "2026-91002", "title": "SYN Testing Terminology",
+                    "abstract": "Synthetic. The amendments do not change safety requirements."},
+            notice | {"document_number": "2026-91003", "abstract": "Synthetic.",
+                      "title": "SYN Framework Initiative; Public Meeting; Request for Information and Comments"}]
+    assert (notice["type"], rule["type"]) == ("Notice", "Rule")
+    _, sources = load_sources(write_cfg(tmp_path))
+    sources[0].opener = Server({RECENT: json.dumps({"results": docs}).encode(), OPEN: b'{"results": []}'})
+    got = {a.id[-1]: classify(a, WL) for a in collect(sources, 0, fetched_on=TODAY).items}
+    assert (got["1"].default_topic, got["1"].topic, got["1"].priority) == ("other", "other", "low")   # 전: approval · 보통
+    assert (got["2"].default_topic, got["2"].topic) == ("guidance_final", "guidance_final")            # 전: safety (담당 PV)
+    assert got["3"].topic == "guidance_draft"                                                           # 전: 기타. "Request for Comments" 와 같은 종류
+
+
 def test_document_still_open_for_comment_is_kept_past_the_window(tmp_path):
     """의견을 아직 받고 있으면 게시일이 기간(--since)보다 오래돼도 싣는다. 마감이 지난 오래된 문서는 싣지 않는다."""
     def item(n, published, close):

@@ -18,7 +18,7 @@ class Announcement:
     date_estimated: bool = False
     # 피드가 항목에 붙인 분류 칸 (RSS category, 없으면 dc:creator). 범위 밖 판정(watchlist [scope] exclude_section)에만 쓴다
     section: str = ""
-    # 피드 설정(sources.toml 의 default_topic): 제목·본문에서 유형을 못 정했을 때 쓸 유형. 회수 전용 피드처럼 피드 자체가 유형을 말해 주는 경우
+    # 피드 설정(sources.toml 의 default_topic): 제목에서 유형을 못 정했을 때 쓸 유형 (본문보다 먼저). 회수 전용 피드처럼 피드 자체가 유형을 말해 주는 경우
     default_topic: str = ""
 
     # filled by the classifier

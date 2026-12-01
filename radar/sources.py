@@ -193,7 +193,7 @@ def _settings(path: str | Path, raw: dict) -> LiveSettings:
 def _build(s: dict, settings: LiveSettings, cache: ValidatorCache | None):
     src = _build_source(s, settings, cache)
     src.skip_patterns = [re.compile(p, re.I) for p in s.get("skip_title_patterns", [])]
-    src.default_topic = s.get("default_topic", "")
+    src.default_topic = s.get("default_topic", getattr(src, "default_topic", ""))   # 설정이 없으면 출처 종류의 기본값
     return src
 
 

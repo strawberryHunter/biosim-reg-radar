@@ -29,7 +29,7 @@ FIELDS = ("document_number", "title", "type", "abstract", "html_url", "publicati
           "comments_close_on", "effective_on")
 PER_PAGE = 100
 MAX_PAGES = 5              # 한 물음에 500건. 넘으면 조용히 자르지 않고 멈춘다
-# 문서 종류가 유형을 말해 준다: 제목 · 본문에서 유형을 못 정했을 때만 쓴다 (radar/classify.py default_topic)
+# 문서 종류가 유형을 말해 준다: 제목에서 유형을 못 정했을 때 쓴다 (radar/classify.py default_topic)
 DEFAULT_TOPIC_BY_TYPE = {"Proposed Rule": "guidance_draft", "Rule": "guidance_final"}
 ISO_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
 
@@ -96,6 +96,10 @@ class FederalRegisterSource:
     """sources.toml 의 type = "federalregister" 항목. url 은 기관 조건이 든 documents.json 주소."""
 
     kind = "federalregister"
+    # 문서 종류가 유형을 주지 않는 문서(고시)는 제목에 유형 단어가 없으면 기타로 둔다 (sources.toml 의 default_topic 으로 바꿀 수 있다).
+    # 관보 초록은 "safety" · "approved" 같은 단어를 늘 담아서 초록으로는 유형을 정하지 않는다
+    # (2026-08-20 ~ 11-30 FDA 문서 중 범위 안 74건: 초록 단어로 유형이 정해진 11건 가운데 맞는 것이 없었다)
+    default_topic = "other"
 
     def __init__(self, agency: str, region: str, url: str, lookback_days: int = 14, timeout: float = 20,
                  user_agent: str = "biosim-reg-radar/0.1", policy: RetryPolicy | None = None,

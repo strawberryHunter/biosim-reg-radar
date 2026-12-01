@@ -1,4 +1,4 @@
-"""sources.toml 의 default_topic: 제목·본문에 유형 단어가 없는 공지에 피드가 정해 주는 유형.
+"""sources.toml 의 default_topic: 제목에 유형 단어가 없는 공지에 피드가 정해 주는 유형 (본문보다 먼저).
 
 배경: 캐나다 회수 피드는 회수·안전성 경보만 싣는데, 제목과 본문에 "recall" 같은 단어가 없는 의약품 회수가
 "기타 · 낮음" 으로 들어왔다. 피드 자체가 유형을 말해 주므로 피드 설정으로 기본 유형을 준다. 합성 제목만 쓴다.
@@ -53,6 +53,23 @@ def test_default_topic_applies_only_when_no_topic_word_matches():
     assert classify(ann(worded, "safety"), WL).topic == classify(ann(worded), WL).topic != "safety"            # 유형 단어가 있으면 그 유형
     device = classify(ann("SYN infusion pump", "safety", section="Medical devices", summary="Delayed notifications may occur."), WL)
     assert (device.topic, device.priority, device.subjects) == ("other", "low", [])                            # 범위 밖 규칙은 그대로 내린다
+
+
+def test_feed_type_comes_before_words_in_the_body():
+    """제목에 유형 단어가 없으면 피드의 기본 유형이 먼저다. 본문은 기본 유형이 없을 때만 읽고, 기본 유형 "other" 는 본문을 읽지 않고 기타."""
+    body = "The product was approved in 2020."
+    assert classify(ann(QUIET, summary=body), WL).topic == "approval"                                          # 기본 유형이 없으면 전처럼 본문에서 찾는다
+    assert classify(ann(QUIET, "safety", summary=body), WL).topic == "safety"                                  # 전: approval (본문 단어가 먼저였다)
+    plain = classify(ann(QUIET, "other", summary=body), WL)
+    assert (plain.topic, plain.priority) == ("other", "low")
+
+
+def test_old_record_without_text_follows_the_feed_type():
+    """본문이 남지 않은 옛 기록: 기본 유형이 있으면 본문이 유형을 바꿀 수 없으니 지금 규칙의 답을 쓴다. 없으면 수집 당시 값을 둔다."""
+    row = {"id": "x", "agency": "HC", "region": "CA", "published": "2026-11-27", "title": QUIET, "url": "https://example.org/alert-recall/x",
+           "topic": "approval", "score": 4, "priority": "low", "biosimilar": False, "default_topic": "safety"}
+    assert site.apply_rules(dict(row), None, WL)["topic"] == "safety"
+    assert site.apply_rules(dict(row, default_topic=""), None, WL)["topic"] == "approval"
 
 
 def test_default_topic_travels_with_the_record_and_survives_rescoring(tmp_path):
