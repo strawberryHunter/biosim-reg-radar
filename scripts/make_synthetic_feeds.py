@@ -39,7 +39,7 @@ TEMPLATES_EN = [
     ("guidance_final", "Final guidance: quality considerations for demonstrating biosimilarity"),
     ("guidance_final", "Revised guideline on immunogenicity assessment of therapeutic proteins"),
     ("safety", "Safety communication: updated labeling for {mol} products (class-wide)"),
-    ("safety", "Recall notice: {code} prefilled syringe lot (particulate matter)"),
+    ("recall", "Recall notice: {code} prefilled syringe lot (particulate matter)"),
     ("inspection", "GMP inspection outcome published for biologics fill-finish site ({co})"),
     ("inspection", "Warning letter issued to drug substance manufacturer ({co})"),
     ("pricing", "Reimbursement decision for {mol} biosimilars - listing effective next quarter"),

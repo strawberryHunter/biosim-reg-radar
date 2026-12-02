@@ -356,3 +356,16 @@ def test_unseen_view_lists_unreviewed_notices_across_new_and_past():
     assert "if (v === 'unseen' && !APP.db) return;" in script                                   # 메뉴
     assert ".concat(APP.db ? [['미확인 보통 이상', n.unseen, function () { clearFilters(); go('unseen'); }" in script   # 숫자 줄 맨 끝
     assert "if (state.view === 'unseen' && APP.loaded && !APP.db) { go('new'); return; }" in script
+
+
+def test_recall_type_has_its_own_label_and_checklist(tmp_path):
+    """회수 유형: 쌓인 "안전성" 회수 공지가 페이지에서 회수로 나오고, 이름표 "회수" 와 QA 쪽 할 일(watchlist [checklists] recall)이 실린다."""
+    wl = load_watchlist(ROOT / "config/watchlist.toml")
+    old = item("r1", "SYN Pharma Issues Voluntary Nationwide Recall of One Lot of SYN-12 Capsules", priority="medium")
+    run_file(tmp_path, "2026-12-01", [old | {"topic": "safety", "score": 8, "biosimilar": False}])
+    data = site.site_data(site.load_runs(tmp_path), "t", wl=wl)
+    row = data["items"][0]
+    assert (row["topic"], row["score"], row["priority"], row["owner"]) == ("recall", 8, "medium", "QA / RA")
+    assert row["was"] == {"topic": "safety", "score": 8, "priority": "medium"}                  # 상세의 "수집 당시" 줄
+    assert [line.split(":")[0] for line in data["rules"]["checklists"]["recall"]] == ["QA", "RA"]
+    assert "safety: '안전성', recall: '회수', inspection:" in site.PAGE_SCRIPT                    # 카드 · 거르기 · 내보내기의 유형 이름

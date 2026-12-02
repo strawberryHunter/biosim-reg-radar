@@ -299,10 +299,27 @@ def test_stale_text_flags_a_stopped_collection(tmp_path):
     assert got == ["", "", "수집 지연 27시간", "수집 지연 47시간", "수집 지연 2일", "수집 지연 2일", "", "", ""]
 
 
+def test_page_recall_type_matches_python(tmp_path):
+    """회수 유형: 제목의 회수 표현 · 본문의 회수 표현 · 안전성 경보 · 범위 밖(의료기기) 모두 페이지("소식 추가")와 파이썬이 같은 답을 낸다."""
+    url = "https://example.org/alert-recall/x"
+    cases = [("SYN Senna: Affected lot may contain foreign matter", "Affected lot may contain foreign matter.", "", "safety"),
+             ("SYN Holdings, LLC Issues Recall and Consumer Safety Alert", "", "", ""),
+             ("SYN-12 Powder USP: Deficiencies in Good Manufacturing Practices", "Quality concerns of affected lots.", "", ""),
+             ("Health agency warns of rare risk of vision loss with SYN drugs", "", "", "safety"),
+             ("SYN infusion pump recall", "", "Medical devices", "safety")]
+    got = js(tmp_path, *[["rx.classify", t, body, "CA", url, s, dt] for t, body, s, dt in cases])
+    for (t, body, s, dt), g in zip(cases, got):
+        a = classify(Announcement(id="x", agency="HC", region="CA", published="2026-12-01", title=t, summary=body, url=url,
+                                  section=s, default_topic=dt), WL)
+        assert g == {k: getattr(a, k) for k in FIELDS}, t
+    assert [g["topic"] for g in got] == ["recall", "recall", "recall", "safety", "other"]
+    assert (got[0]["owner"], got[0]["action"]) == tuple(WL["topics"]["recall"][1:]) and got[0]["score"] == got[3]["score"]
+
+
 def test_page_feed_default_topic_matches_python(tmp_path):
     """피드 기본 유형(유형 단어가 없을 때만, 범위 밖 규칙보다 먼저)도 페이지와 파이썬이 같은 답을 낸다."""
-    body, url = "Quality concerns of affected lots.", "https://example.org/alert-recall/x"
-    cases = [("SYN-12 Crystalline Powder USP: affected lots", "", "safety"), ("SYN-12 Crystalline Powder USP: affected lots", "", ""),
+    body, url = "Quality concerns were reported.", "https://example.org/alert-recall/x"
+    cases = [("SYN-12 Crystalline Powder USP: quality concerns", "", "safety"), ("SYN-12 Crystalline Powder USP: quality concerns", "", ""),
              ("Health agency approves SYN-9 for a new indication", "", "safety"), ("SYN infusion pump", "Medical devices", "safety")]
     got = js(tmp_path, *[["rx.classify", t, body, "CA", url, s, dt] for t, s, dt in cases])
     for (t, s, dt), g in zip(cases, got):
@@ -455,7 +472,7 @@ def test_draft_only_feed_makes_final_looking_guidance_a_draft(tmp_path):
              ("Implementation of the SYN voucher - Guidance on scientific considerations", "", "guidance_final"),
              ("SYN outline of information on capacity to supply", "guidance_draft", "guidance_draft"),          # 유형 단어 없음 → 기본 유형
              ("Draft guideline on SYN risk assessment", "guidance_draft", "guidance_draft"),
-             ("SYN Pharma recalls one lot of SYN-12 injection", "guidance_draft", "safety"),                    # 다른 유형은 그대로
+             ("SYN Pharma recalls one lot of SYN-12 injection", "guidance_draft", "recall"),                    # 다른 유형은 그대로
              ("Guideline on veterinary SYN residue studies", "guidance_draft", "other"),                        # 범위 밖
              ("SYN Records Amendments; Guidance for Industry", "guidance_final", "guidance_final")]
     got = js(tmp_path, *[["rx.classify", t, "", "EU", url, "", dt] for t, dt, _ in cases])

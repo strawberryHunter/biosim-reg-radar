@@ -19,7 +19,7 @@ from radar.sources import collect, load_sources
 
 FX = Path(__file__).resolve().parent / "fixtures" / "feeds"
 WL = load_watchlist(os.environ["RADAR_WATCHLIST"])
-QUIET = "SYN-12 Crystalline Powder USP: affected lots"      # 유형 단어가 없는 제목
+QUIET = "SYN-12 Crystalline Powder USP: quality concerns"   # 유형 단어가 없는 제목
 
 
 def write_cfg(tmp_path: Path, extra: str) -> Path:
@@ -29,7 +29,7 @@ def write_cfg(tmp_path: Path, extra: str) -> Path:
     return p
 
 
-def ann(title: str, default_topic: str = "", section: str = "", summary: str = "Quality concerns of affected lots.") -> Announcement:
+def ann(title: str, default_topic: str = "", section: str = "", summary: str = "Quality concerns were reported.") -> Announcement:
     return Announcement(id=title, agency="HC", region="CA", published="2026-11-27", title=title, summary=summary,
                         url="https://example.org/alert-recall/x", section=section, default_topic=default_topic)
 
@@ -40,9 +40,9 @@ def test_feed_default_topic_is_checked_and_stamped_on_every_item(tmp_path):
     assert got.items and {a.default_topic for a in got.items} == {"safety"}
     _, (plain,) = load_sources(write_cfg(tmp_path, ""))
     assert {a.default_topic for a in collect([plain], 0, "2026-11-24", sleep=lambda _: None).items} == {""}   # 설정이 없으면 전과 같다
-    with pytest.raises(ValueError, match="default_topic 'recall' 는 없는 유형"):
-        load_sources(write_cfg(tmp_path, 'default_topic = "recall"'))                                          # 오타는 읽을 때 알린다
-    assert {"safety", "other"} <= set(TOPIC_IDS)
+    with pytest.raises(ValueError, match="default_topic 'advisory' 는 없는 유형"):
+        load_sources(write_cfg(tmp_path, 'default_topic = "advisory"'))                                          # 오타는 읽을 때 알린다
+    assert {"safety", "recall", "other"} <= set(TOPIC_IDS)
 
 
 def test_default_topic_applies_only_when_no_topic_word_matches():
@@ -70,6 +70,19 @@ def test_old_record_without_text_follows_the_feed_type():
            "topic": "approval", "score": 4, "priority": "low", "biosimilar": False, "default_topic": "safety"}
     assert site.apply_rules(dict(row), None, WL)["topic"] == "safety"
     assert site.apply_rules(dict(row, default_topic=""), None, WL)["topic"] == "approval"
+
+
+def test_old_recall_record_moves_to_the_recall_type_at_the_same_level():
+    """회수 유형이 생기기 전에 "안전성" 으로 쌓인 회수 공지: 제목으로 정해지므로 본문이 남지 않았어도 회수로 바뀐다. 점수 · 등급은 그대로."""
+    row = {"id": "x", "agency": "FDA", "region": "US", "published": "2026-11-25", "url": "https://example.org/safety/recalls/x",
+           "title": "SYN Pharma Issues Voluntary Nationwide Recall of One Lot of SYN-12 Capsules",
+           "topic": "safety", "score": 8, "priority": "medium", "biosimilar": False}
+    got = site.apply_rules(dict(row), None, WL)
+    assert (got["topic"], got["score"], got["priority"]) == ("recall", 8, "medium") and got["was"]["topic"] == "safety"
+    assert (got["owner"], got["action"]) == tuple(WL["topics"]["recall"][1:])
+    quiet = site.apply_rules(dict(row, title="SYN Implantable Ports"), None, WL)       # 제목에 유형 단어가 없는 옛 기록은 수집 당시 값
+    assert quiet["topic"] == "safety" and "was" not in quiet
+    assert classify(ann("SYN-12 Crystalline Powder USP: affected lots", "safety"), WL).topic == "recall"   # 회수 표현이 있으면 피드 기본 유형보다 먼저
 
 
 def test_default_topic_travels_with_the_record_and_survives_rescoring(tmp_path):
