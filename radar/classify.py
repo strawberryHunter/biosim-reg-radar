@@ -42,11 +42,18 @@ TOPIC_RULES: list[tuple[str, str]] = [
     ("approval", r"approv\w*.*\bindication\b|効能(・効果)?追加"),
     # GMP 인증서 회수는 제품 회수(recall)가 아니라 실사 결과다.
     ("inspection", r"\bgmp certificat"),
-    ("safety", r"safety|\brecall|labell?ing|boxed warning|new warnings?\b|\bprac\b|\bdhpc\b"
+    # 제품 회수(품질 결함)는 안전성(표시 변경 · 안전성 정보)과 할 일이 다르다: PV 의 표시 검토가 아니라 QA 의 원료 · 제조소 확인이다.
+    # safety 보다 앞에 둔다 ("Issues Recall and Consumer Safety Alert" 는 회수). 캐나다 회수 피드는 제목에 "recall" 없이
+    # "Affected lot may contain foreign matter" · "Out of Specification" 처럼 사유만 쓴다.
+    # 일본어 "回収" 단독은 수거함 공지에도 걸려서 제품 회수 표현으로 좁힌다.
+    ("recall", r"\brecall|affected lots?|foreign matter|out of specification"
+               r"|회수"
+               r"|自主回収|回収命令|製品回収"),
+    ("safety", r"safety|labell?ing|boxed warning|new warnings?\b|\bprac\b|\bdhpc\b"
                r"|dear health ?care professional|\brems\b"
-               r"|허가사항 변경|사용상의\s*주의사항|판매\s*중지|사용\s*중지|안전성|안전사용|회수"
-               # 일본어 "回収"·"安全性" 단독은 수거함·세미나 공지에도 걸려서 제품 회수·안전성 정보 표현으로 좁힌다.
-               r"|使用上の注意|添付文書.*改訂|自主回収|回収命令|製品回収|出荷停止"
+               r"|허가사항 변경|사용상의\s*주의사항|판매\s*중지|사용\s*중지|안전성|안전사용"
+               # 일본어 "安全性" 단독은 세미나 공지에도 걸려서 안전성 정보 표현으로 좁힌다.
+               r"|使用上の注意|添付文書.*改訂|出荷停止"
                r"|安全性(速報|情報)|安全性に関する(お知らせ|情報)|ブルーレター|イエローレター"),
     # 임상시험 승인·수수료 공지는 "approved" 가 들어가도 제품 허가가 아니다. approval 보다 앞에 둔다.
     ("other", r"\bIND\b|임상시험계획|fee schedule|수수료|治験|手数料"),

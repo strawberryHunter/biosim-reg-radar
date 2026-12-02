@@ -1049,7 +1049,7 @@ PAGE_SCRIPT = r"""<script>
   if (R && R.archive && typeof R.archive.after_days === 'number') CFG.archive_after_days = R.archive.after_days;   // watchlist [archive]
   var PRIO = { high: '높음', medium: '보통', low: '낮음' }, ORDER = { high: 0, medium: 1, low: 2 };
   var TOPIC = { approval: '허가 · 적응증', interchangeability: '상호교체', guidance_draft: '가이드라인 초안',
-    guidance_final: '가이드라인 확정', safety: '안전성', inspection: '실사 · GMP', pricing: '약가 · 급여',
+    guidance_final: '가이드라인 확정', safety: '안전성', recall: '회수', inspection: '실사 · GMP', pricing: '약가 · 급여',
     consultation: '의견수렴', other: '기타' };
   var REGION = { US: '미국', EU: 'EU', KR: '한국', JP: '일본', CA: '캐나다', AU: '호주', CN: '중국', INT: '국제' };
   var STATUS = { ok: '정상', unchanged: '변경 없음', failed: '실패' };

@@ -117,7 +117,7 @@ python -m radar.cli --since 2026-11-18 --date 2026-11-24 --out reports
 …
 ```
 
-- **분류**: 공지 유형 (허가 approval, 상호교체 interchangeability, 안전성 safety, 가이드라인 초안·최종, 실사, 약가 …)
+- **분류**: 공지 유형 (허가 approval, 상호교체 interchangeability, 안전성 safety, 회수 recall, 가이드라인 초안·최종, 실사, 약가 …)
 - **담당·권장 조치**: 유형별로 `config/watchlist.toml` 에 적어 둔 그대로입니다. 도구가 지어낸 말이 아닙니다
 - **`성분`**: 제목에서 우리 포트폴리오 성분이 발견되면 회색 글씨로 붙습니다
 
@@ -394,6 +394,6 @@ python -m radar.cli --source live --sources docs/examples/sources.real-trial.tom
 
 | 보인 현상 | 정할 것 |
 |---|---|
-| MedWatch·Health Canada 의 **의료기기·일반 소비재 회수**가 안전성(보통)으로 나옴 | 의료기기 공지를 뺄지, 낮출지 (`skip_title_patterns` 로 뺄 수 있음) |
+| MedWatch·Health Canada 의 **의료기기·일반 소비재 회수**가 안전성(보통)으로 나옴 (2026-12-02 부터 유형은 "회수", 점수는 그대로) | 의료기기 공지를 뺄지, 낮출지 (`skip_title_patterns` 로 뺄 수 있음). 회수 전체를 낮추려면 `[topics] recall` 의 가중치 하나 |
 | FDA 경고장(warning letter)이 제목에 단서가 없어 참고(낮음)로 나옴 | 주소(`/warning-letters/`)로 실사 유형을 붙일지 |
 | 우리 성분이 들어간 "정보 갱신"·"새 제형" 같은 FYI 가 점수상 높음까지 올라옴 | FYI 유형에도 성분·바이오시밀러 가산을 줄지 |

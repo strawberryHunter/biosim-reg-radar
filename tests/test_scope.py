@@ -53,19 +53,19 @@ def test_out_of_scope_notice_drops_to_other_and_low_but_is_kept():
     device = classify(ann("Breathing Systems Recall: Intersurgical Inc. Removes Tubes", "US", DEVICE_URL), WL)
     assert (device.topic, device.score, device.priority) == ("other", 4, "low")
     drug = classify(ann("Voluntary Nationwide Recall of Ibuprofen 800mg Tablets", "US", "http://www.fda.gov/safety/recalls/x"), WL)
-    assert (drug.topic, drug.score) == ("safety", 8)
+    assert (drug.topic, drug.score) == ("recall", 8)                               # 회수 5 + 미국 3
 
 
 def test_portfolio_molecule_or_biosimilar_mention_is_never_dropped():
     a = classify(ann("Recall: adalimumab autoinjector, medical device component", "US", DEVICE_URL), WL)
-    assert a.topic == "safety" and a.molecules == ["adalimumab"] and a.priority == "high"
+    assert a.topic == "recall" and a.molecules == ["adalimumab"] and a.priority == "high"
     b = classify(ann("Recall of biosimilar prefilled pen (medical device)", "US", DEVICE_URL), WL)
-    assert b.topic == "safety" and b.biosimilar
+    assert b.topic == "recall" and b.biosimilar
 
 
 def test_scope_section_is_optional_and_checked():
     wl = {k: v for k, v in WL.items() if k != "scope"}
-    assert watchlist_problems(wl) == [] and classify(ann("[보도참고] 제조일자 없는 한식메주 회수 조치"), wl).topic == "safety"
+    assert watchlist_problems(wl) == [] and classify(ann("[보도참고] 제조일자 없는 한식메주 회수 조치"), wl).topic == "recall"
     assert any("정규식 오류" in p for p in watchlist_problems(WL | {"scope": {"exclude_title": ["(식품"]}}))
     assert any("[scope] exclude_url" in p for p in watchlist_problems(WL | {"scope": {"exclude_url": "/food/"}}))
 
@@ -83,10 +83,10 @@ def test_feed_section_marks_a_notice_out_of_scope():
     assert out_of_scope("SYN infusion pump", url, WL["scope"]) is False                 # 분류 칸이 없는 피드는 전과 같다
     assert out_of_scope("SYN infusion pump", url, WL["scope"] | {"exclude_section": [".*"]}, "") is False   # 빈 칸은 어떤 단어에도 안 맞는다
     drug, device = hc("SYN infusion pump", "Drugs"), hc("SYN infusion pump", "Medical devices")
-    assert (drug.topic, drug.score, drug.priority) == ("safety", 6, "medium")           # 안전성 5 + 캐나다 1
+    assert (drug.topic, drug.score, drug.priority) == ("recall", 6, "medium")           # 회수 5 + 캐나다 1 (본문의 "Recall")
     assert (device.topic, device.score, device.priority) == ("other", 2, "low")
     kept = hc("SYN adalimumab autoinjector", "Medical devices")                         # 우리 성분은 내리지 않는다
-    assert kept.topic == "safety" and kept.molecules == ["adalimumab"]
+    assert kept.topic == "recall" and kept.molecules == ["adalimumab"]
 
 
 def test_exclude_section_is_checked():

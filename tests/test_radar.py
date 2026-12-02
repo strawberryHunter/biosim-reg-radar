@@ -21,7 +21,19 @@ def ann(title, region="US", summary=""):
 
 @pytest.mark.parametrize("title,topic", [
     ("Interchangeable designation granted for adalimumab biosimilar SYN-1", "interchangeability"),
-    ("Recall notice: SYN-2 prefilled syringe lot", "safety"),
+    ("Recall notice: SYN-2 prefilled syringe lot", "recall"),
+    # 회수는 안전성보다 먼저 (규칙 순서). 캐나다 회수 피드는 "recall" 없이 사유만 쓴다
+    ("SYN Holdings, LLC Issues Recall and Consumer Safety Alert", "recall"),
+    ("SYN Senna: Affected lot may contain foreign matter (silica-based)", "recall"),
+    ("SYN Collagen Lemon Lime: The affected lots may contain foreign matter", "recall"),
+    ("Various SYN Transdermal Patch and System: Out of Specification (Assay and Impurity)", "recall"),
+    ("SYN-9 주사제 회수 · 폐기 명령", "recall"),
+    ("인플릭시맙 제제 판매중지 및 회수 조치", "recall"),
+    # 회수 가이던스 · GMP 인증서 회수 · 안전성 정보는 회수 유형이 아니다
+    ("Product Recalls, Including Removals and Corrections; Guidance for Industry", "guidance_final"),
+    ("GMP certificate withdrawn after recall of SYN batches", "inspection"),
+    ("Health agency warns of rare but serious risk of vision loss with SYN drugs", "other"),
+    ("Safety communication: updated labeling for SYN products", "safety"),
     ("Draft guidance: comparative efficacy studies - comments open", "guidance_draft"),
     ("Final guidance: quality considerations for demonstrating biosimilarity", "guidance_final"),
     ("Marketing authorisation granted for rituximab biosimilar SYN-3", "approval"),
@@ -88,7 +100,7 @@ def ann(title, region="US", summary=""):
     ("承認申請書の記載方法に関する手引き", "guidance_final"),
     ("トシリズマブ製剤の使用上の注意の改訂について", "safety"),
     ("デノスマブ製剤の添付文書改訂のお知らせ", "safety"),
-    ("インフリキシマブ製剤 自主回収（クラスII）のお知らせ", "safety"),
+    ("インフリキシマブ製剤 自主回収（クラスII）のお知らせ", "recall"),
     ("安全性速報（ブルーレター）の発出について", "safety"),
     ("オマリズマブ製剤の出荷停止について", "safety"),
     ("アダリムマブ後続3の製造販売承認について", "approval"),
@@ -196,6 +208,19 @@ def test_end_to_end_writes_reports(tmp_path):
     slack = json.loads((tmp_path / "slack_2026-11-24.json").read_text(encoding="utf-8"))
     assert slack["blocks"]
     assert (tmp_path / "digest_2026-11-24.html").exists()
+
+
+def test_recall_scores_like_safety_but_goes_to_qa():
+    """회수(품질 결함)는 안전성과 가중치가 같아 등급이 그대로고, 담당 · 권장 조치 · 체크리스트만 QA 쪽이다. 저장소 기본 설정도 같다."""
+    for wl in (WL, load_watchlist(ROOT / "config/watchlist.toml")):
+        assert wl["topics"]["recall"][0] == wl["topics"]["safety"][0]
+        assert wl["topics"]["recall"][1].startswith("QA") and all(line.split(":")[0] in ("QA", "RA") for line in wl["checklists"]["recall"])
+    r = classify(ann("SYN Pharma Issues Voluntary Nationwide Recall of One Lot of SYN-12 Capsules"), WL)
+    s = classify(ann("Safety communication: updated labeling for SYN products"), WL)
+    assert (r.topic, s.topic) == ("recall", "safety") and (r.score, r.priority) == (s.score, s.priority) == (8, "medium")
+    assert (r.owner, r.action) == tuple(WL["topics"]["recall"][1:]) and (r.owner, r.action) != (s.owner, s.action)
+    body = classify(ann("SYN-12 Powder USP: Deficiencies in Good Manufacturing Practices", summary="Quality concerns of affected lots."), WL)
+    assert body.topic == "recall"                                    # 제목에 유형 단어가 없으면 본문의 회수 표현으로
 
 
 def test_rate_scores_whatever_topic_and_flags_are_set():
